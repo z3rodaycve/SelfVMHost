@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+* {
+  font-family: "Bricolage Grotesque", sans-serif;
+}
+
+body {
+  display: flex;
+  justify-content: center;
+  background-color: #432818;
+  
+  background-image: radial-gradient(
+    rgba(255, 230, 167, 0.12) 1px,
+    transparent 1px
+  );
+  background-size: 24px 24px;
+
+  color: #FFE6A7;
+}
+
+h1 {
+  font-size: 2rem;
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+.window {
+  border: 2px solid #BB9457;
+  border-radius: 5px;
+  background-color: #673d1f50;
+
+  box-shadow: 3px 2px 0px 2px #2b170c;
+}
+
+button {
+  background-color: #432818;
+  border-radius: 5px;
+  border: 2px solid #BB9457;
+  padding: 6px;
+  transition: 0.3s;
+}
+
+button:hover {
+  background-color: #3b2315;
+  cursor: pointer;
+}
+
+input {
+  border-radius: 5px;
+  padding: 4px;
+  border: 1px solid #BB9457;
+  box-shadow: 7px 7px 0px 2px #2b170c;
+}
+
+input:focus {
+  background-color: #432818;
+}
+
+input:focus-visible {
+  outline: 0;
+}
+
+.nav_btn {
+  padding: 8px;
+  padding-inline: 15px;
+  border: 1px solid #432818;
+  cursor: pointer;
+  border-radius: 15px;
+  transition: 0.3s;
+}
+
+.nav_btn:hover {
+  border: 1px solid #BB9457;
+  background-color: #3b2315;
+}
+
+.nav_btn.selected {
+  background-color: #3b2315;
+  border-bottom: 1px solid #BB9457;
+}
+
+
+.container {
+  background-color: #52311d;
+  border: 1px solid #764922;
+  border-radius: 15px;
+  padding: 10px;
+}
+
+.tag {
+  padding-inline: 10px;
+  border-radius: 30px;
+  background-color: #3b2315;
+  border: 1px solid #BB9457;
+}
+
+.status_ico {
+  width: 10px;
+  height: 10px;
+  border-radius: 10px;
+}
+
+.status_ico.green {
+  background-color: #606c38;
+}
+
+.status_ico.down {
+  background-color: #fb8b24;
+}
+
+.status_ico.red {
+  background-color: #880d1e;
+}
+
+.console {
+  background-color: #3b2315;
+  width: 80vw;
+  max-width: 1500px;
+
+  height: 10vw;
+  border-radius: 10px;
+  margin-block: 10px;
+  padding: 10px;
+}
