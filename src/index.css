@@ -4,19 +4,24 @@
   font-family: "Bricolage Grotesque", sans-serif;
 }
 
-body {
-  display: flex;
-  justify-content: center;
-  background-color: #432818;
-  
-  background-image: radial-gradient(
-    rgba(255, 230, 167, 0.12) 1px,
-    transparent 1px
-  );
-  background-size: 24px 24px;
-
-  color: #FFE6A7;
+*::selection {
+  background-color: var(--main-border);
 }
+
+:root {
+  --main-bg: #432818;
+  --darker-bg: #3b2315;
+  --main-text: #FFE6A7;
+  --main-border: #BB9457;
+}
+
+body {
+  background-color: var(--main-bg);
+  background-image: radial-gradient(rgba(255, 230, 167, 0.12) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--main-text);
+}
+
 
 h1 {
   font-size: 2rem;
@@ -26,36 +31,52 @@ h2 {
   font-size: 1.25rem;
 }
 
+.link {
+  text-decoration-line: underline;
+  text-underline-offset: 2px;
+}
+
 .window {
-  border: 2px solid #BB9457;
+  border: 2px solid var(--main-border);
   border-radius: 5px;
   background-color: #673d1f50;
-
   box-shadow: 3px 2px 0px 2px #2b170c;
 }
 
 button {
-  background-color: #432818;
+  background-color: var(--main-bg);
   border-radius: 5px;
-  border: 2px solid #BB9457;
-  padding: 6px;
+  border: 2px solid var(--main-border);
   transition: 0.3s;
+
+  padding: 6px;
 }
 
 button:hover {
-  background-color: #3b2315;
+  background-color: var(--darker-bg);
   cursor: pointer;
+}
+
+.circle {
+  border-radius: 100%;
+  padding: 2px;
+  padding-inline: 5px;
 }
 
 input {
   border-radius: 5px;
+  border: 1px solid var(--main-border);
+  box-shadow: 2.5px 2.5px 0px 2px #2b170c;
+
   padding: 4px;
-  border: 1px solid #BB9457;
-  box-shadow: 7px 7px 0px 2px #2b170c;
+}
+
+.noshadow {
+  box-shadow: none !important;
 }
 
 input:focus {
-  background-color: #432818;
+  background-color: var(--main-bg);
 }
 
 input:focus-visible {
@@ -63,43 +84,46 @@ input:focus-visible {
 }
 
 .nav_btn {
-  padding: 8px;
-  padding-inline: 15px;
-  border: 1px solid #432818;
+  border: 1px solid var(--main-bg);
   cursor: pointer;
   border-radius: 15px;
   transition: 0.3s;
+
+  padding: 8px;
+  padding-inline: 15px;
 }
 
 .nav_btn:hover {
-  border: 1px solid #BB9457;
-  background-color: #3b2315;
+  border: 1px solid var(--main-border);
+  background-color: var(--darker-bg);
 }
 
 .nav_btn.selected {
-  background-color: #3b2315;
-  border-bottom: 1px solid #BB9457;
+  background-color: var(--darker-bg);
+  border-bottom: 1px solid var(--main-border);
 }
 
-
-.container {
+.card {
   background-color: #52311d;
   border: 1px solid #764922;
   border-radius: 15px;
+
   padding: 10px;
 }
 
 .tag {
-  padding-inline: 10px;
   border-radius: 30px;
-  background-color: #3b2315;
-  border: 1px solid #BB9457;
+  background-color: var(--darker-bg);
+  border: 1px solid var(--main-border);
+
+  padding-inline: 10px;
 }
 
 .status_ico {
+  border-radius: 10px;
+
   width: 10px;
   height: 10px;
-  border-radius: 10px;
 }
 
 .status_ico.green {
@@ -115,12 +139,74 @@ input:focus-visible {
 }
 
 .console {
-  background-color: #3b2315;
-  width: 80vw;
-  max-width: 1500px;
+  background-color: var(--darker-bg);
 
-  height: 10vw;
+  width: calc(fit-content, 60vw);
+  max-width: 1500px;
+  min-height: 10vw;
+
   border-radius: 10px;
   margin-block: 10px;
   padding: 10px;
+}
+
+@media (max-width: 500px) {
+  .console {
+    width: 80vw;
+  }
+}
+
+.rows {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+table { 
+  width: 100%;
+}
+
+thead {
+  border-bottom: 2px solid var(--main-border);
+}
+
+th,
+td {
+  padding: 5px;
+  padding-inline: 15px;
+  text-align: center;
+}
+
+tr {
+  border-bottom: 1px solid #b59156;
+}
+
+tr:last-child {
+  border-bottom: 0px;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  background: #0101014b;
+}
+
+::-webkit-scrollbar {
+  width: 3px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--main-border);
+  border-radius: 10px;
+}
+
+select {
+  background-color: var(--darker-bg);
+  border: 1px solid var(--main-border);
+  border-radius: 5px;
+  min-inline-size: 12rem;
 }
