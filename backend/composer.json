@@ -1,0 +1,6 @@
+{
+    "require": {
+        "jefersonflus/proxmox-php-sdk": "^1.0",
+        "symfony/polyfill-uuid": "^1.43"
+    }
+}
