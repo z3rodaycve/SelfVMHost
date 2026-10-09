@@ -11,7 +11,7 @@ require 'config.php';
 use Proxmox\Request;
 use Proxmox\Access;
 
-function create_user($username){
+function create_user($username, $email){
     $pve_username = "{$username}@pve";
     $current_date = date("Y-m-d H:i:s");
     $password = bin2hex(openssl_random_pseudo_bytes(16)); // random password for the proxmox user
@@ -22,7 +22,7 @@ function create_user($username){
     // create a read-only proxmox user
     $user_data = [
         "userid" => $pve_username,
-        "comment" => "[SelfVMHost] Registered on {$current_date}",
+        "comment" => "[SelfVMHost] Registered on {$current_date}, email: {$email}",
         "password" => $password,
     ];
     $access->createUser($user_data);

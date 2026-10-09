@@ -1,0 +1,85 @@
+<?php
+session_start();
+define('is_backend', TRUE);
+
+// hide error reporting
+error_reporting(E_ERROR | E_PARSE);
+header('Access-Control-Allow-Origin: http://localhost:5173');
+header('Access-Control-Allow-Credentials: true');
+
+require_once '../misc/database.php';
+require_once '../misc/misc.php';
+require '../proxmox/fetch_details.php';
+
+$username = '';
+$api_token_id = '';
+$api_token_value = '';
+if ($_SESSION["username"]) {
+    $api = getUserToken($_SESSION["username"]);
+    $api_token_id = $api[0];
+    $api_token_value = $api[1];
+} else {
+    outputMessage("error", [["message", "In order to see your services you must be logged in."]], true);
+}
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $uuid = '';
+    if (!isset($_POST["uuid"])) {
+        outputMessage("error", [["message", "UUID parameter is required."]], true);
+    } else {
+        $uuid = $_POST["uuid"];
+    }
+
+    // set the database table
+    $table = '';
+    if (!isset($_POST["service_type"])) {
+        outputMessage("error", [["message", "Service type parameter is required."]], true);
+    } else if ($_POST["service_type"] == "virtual_machines") {
+        $table = "virtual_machines";
+    } else if ($_POST["service_type"] == "web_hosting") {
+        $table = "web_hosting";
+    } else {
+        outputMessage("error", [["message", "Please enter valid service_type parameter."]], true);
+    }
+
+    $service_data = [];
+    $service_status_data = [];
+
+    // parse basic info about service
+    $service_sql = "SELECT * FROM `$table` WHERE `uuid` = ? AND `owner` = ?";
+    $service_stmt = $conn->prepare($service_sql);
+    $service_stmt->bind_param("ss", $uuid, $username);
+    $service_stmt->execute();
+    if (!$service_result = $service_stmt->get_result()) {
+        outputMessage("error", [["message", "Could not lookup information about service under provided UUID. Do you have permission/s to lookup the service?"]], true);
+    }
+
+    while ($row = $service_result->fetch_assoc()) {
+        $proxmox_vmid = $row["proxmox_vmid"];
+        $proxmox_node = $row["proxmox_node"];
+
+        $vm_details = json_decode(parseVMDetails($proxmox_vmid, $proxmox_node, $api_token_id, $api_token_value, $username), true);
+        
+        // parse service status
+        $service_status_data = json_decode(parseVMStatus($proxmox_vmid, $proxmox_node, $api_token_id, $api_token_value, $username), true);
+
+        $vm_rowdata = [
+            "service_type" => "virtual_machines",
+            "uuid" => $uuid,
+            "vcpus" => $vm_details["vcpus"],
+            "installed_memory" => $vm_details["installed_memory"],
+            "storage_space" => $vm_details["storage_space"],
+            "friendly_name" => $row["friendly_name"],
+            "date_of_creation" => $row["date_of_creation"]
+        ];
+        array_push($service_data, $vm_rowdata);
+    }
+
+    if (!empty($service_data)) {
+        outputMessage("ok", [["message", "Successfully fetched information about '$uuid'."], ["data", $service_data], ["service_status", $service_status_data]], true);
+    } else {
+        outputMessage("error", [["message", "Could not fetch anything about '$uuid'."]], true);
+    }
+} else {
+    outputMessage("error", [["message", "This endpoint does not allow {$_SERVER['REQUEST_METHOD']} request method."]], true);
+}

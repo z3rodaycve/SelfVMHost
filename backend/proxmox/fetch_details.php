@@ -25,8 +25,6 @@ function parseVMDetails($vmid, $node, $tokenid, $token_value, $username)
     $nodes = new Nodes();
 
     $vm = $nodes->qemuConfig($node, $vmid);
-    $vcpus = $vm->data->cores;
-    $ram = $vm->data->memory;
 
     $storage_space = 0;
     foreach ($vm->data as $disk) {
@@ -38,7 +36,13 @@ function parseVMDetails($vmid, $node, $tokenid, $token_value, $username)
         }
     }
 
-    return [$vcpus, $ram, $storage_space];
+    $vm_details = [
+        "vcpus" => $vm->data->cores,
+        "installed_memory" => $vm->data->memory,
+        "storage_space" => $storage_space
+    ];
+
+    return json_encode($vm_details);
 }
 
 function parseStorageOptions($node)
@@ -154,7 +158,36 @@ function parseNodeInfo($node)
     var_dump($cpu_list);
 }
 
+function parseVMStatus($vmid, $node, $tokenid, $token_value, $username)
+{
+    // $login_data = [
+    //     'hostname' => getHost(),
+    //     'username' => $username,
+    //     'realm' => 'pve',
+    //     'token_name' => $tokenid,
+    //     'token_value' => $token_value
+    // ];
+    // Request::Login($login_data);
+    Request::Login(privilegeLogin());
+    $nodes = new Nodes();
+
+    $vm = $nodes->qemuCurrent($node, $vmid);
+    
+    $status_data = [
+        "status" => $vm->data->status,
+        "cpu_usage" => $vm->data->cpu,
+        "memory_usage" => ($vm->data->mem * (1024 **3)),
+        "uptime" => $vm->data->uptime,
+        "network_in" => $vm->data->netin,
+        "network_out" => $vm->data->netout,
+        "disk_read" => $vm->data->diskread,
+        "disk_write" => $vm->data->diskwrite
+    ];
+
+    return json_encode($status_data);
+}
+
 // parseNodeInfo('main-hpe');
 // parseNetworkOptions('main-hpe');
 // parseStorageOptions('main-hpe');
-// parseVMDetails(105, "main-hpe", "", "", "");
+// parseVMStatus(400, "main-hpe", "", "", "");

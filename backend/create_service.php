@@ -25,12 +25,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $vcpu = $_POST["vcpu"];
         $cpu_sockets = $_POST["cpu_sockets"];
         $ram_memory = $_POST["ram_memory"];
-        $network_face = $_POST["network_face"];
-        $scsi_disk = isset($_POST["scsi_disk"]) ? $_POST["scsi_disk"] : null;
-        $virtio_disk = isset($_POST["virtio_disk"]) ? $_POST["virtio_disk"] : null;
-        $virtio_disk = isset($_POST["virtio_disk"]) ? $_POST["virtio_disk"] : null;
-        $ide_disk = isset($_POST["ide_disk"]) ? $_POST["ide_disk"] : null;
-        $sata_disk = isset($_POST["sata_disk"]) ? $_POST["sata_disk"] : null;
+        $network_face = json_decode($_POST["network_face"], true);
+        $iso = $_POST["iso"];
+        $scsi_disk = isset($_POST["scsi_disk"]) ? json_decode($_POST["scsi_disk"], true) : null;
+        $virtio_disk = isset($_POST["virtio_disk"]) ? json_decode($_POST["virtio_disk"], true) : null;
+        $virtio_disk = isset($_POST["virtio_disk"]) ? json_decode($_POST["virtio_disk"], true) : null;
+        $ide_disk = isset($_POST["ide_disk"]) ? json_decode($_POST["ide_disk"], true) : null;
+        $sata_disk = isset($_POST["sata_disk"]) ? json_decode($_POST["sata_disk"], true) : null;
 
         // web hosting
         $domain_name = isset($_POST["domain_name"]) ? $_POST["domain_name"] : null;
@@ -50,41 +51,34 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         // get usable vmid
         $vmid_range = explode('-', getDBConfig()["vmid_range"]);
         $service_vmid = 0;
-
-        if ($service_type == "virtual_machines"){
+        $db_table = '';
+        if ($service_type == "virtual_machines") {
             $db_table = "virtual_machines";
         } else if ($service_type == "web_hosting") {
             $db_table = "web_hosting";
         } else {
             outputMessage("error", [["message", "Unknown service type"]], true);
         }
+
         $vmid_sql = "SELECT `proxmox_vmid` FROM $db_table WHERE `proxmox_vmid` BETWEEN ? AND ? ORDER BY `proxmox_vmid` ASC";
         $vmid_stmt = $conn->prepare($vmid_sql);
         $vmid_stmt->bind_param("ss", $vmid_range[0], $vmid_range[1]);
         $vmid_stmt->execute();
         $vmid_result = $vmid_stmt->get_result();
 
-        $used_vmids = [];
-
         while ($vmid_row = $vmid_result->fetch_assoc()) {
-            array_push($used_vmids, (int)$vmid_row['proxmox_vmid']);
+            $service_vmid = $vmid_row["proxmox_vmid"];
         }
+        $service_vmid++;
 
-        for ($vmid = $vmid_range[0]; $vmid <= $vmid_range[1]; $vmid++) {
-            if (!in_array($vmid, $used_vmids, true)) {
-                $service_vmid = $vmid;
-                break;
-            }
-        }
-
-        $result = createVirtualMachine($prefered_node, $api_token_id, $api_token_value, $username, $service_vmid, $vcpu, $cpu_sockets, $ram_memory, $network_face, $scsi_disk, $virtio_disk, $ide_disk, $sata_disk);
-        if (!isset($result->data)){
+        $uuid = generateUUID();
+        $result = createVirtualMachine($prefered_node, $api_token_id, $api_token_value, $username, $uuid, $service_vmid, $vcpu, $cpu_sockets, $ram_memory, $network_face, $iso, $scsi_disk, $virtio_disk, $ide_disk, $sata_disk);
+        if (!isset($result->data)) {
             outputMessage("error", [["message", "Failed to create {$service_type}. Please try again later."]], true);
         }
 
         // save service to user
-        $uuid = generateUUID();
-        $friendly_name = '';
+        $friendly_name = randomFriendlyName();
         $current_date = date("Y-m-d H:i:s");
         $expiry_date = date("Y-m-d H:i:s", strtotime($current_date) + (int)$service_length);
 

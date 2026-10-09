@@ -42,7 +42,7 @@ function getUserToken($username)
         $api_token_value = $api_row["proxmox_api"];
         return [$api_token_id, $api_token_value];
     } else {
-        outputMessage("error", [["message", "Could not find user with given username. Please try re-logging."]], true);
+        outputMessage("error", [["message", "Could not find user with given username. Please try re-logging."], ["username", $username]], true);
     }
 }
 

@@ -7,17 +7,18 @@ error_reporting(E_ERROR | E_PARSE);
 header('Access-Control-Allow-Origin: http://localhost:5173');
 header('Access-Control-Allow-Credentials: true');
 
-require 'misc/database.php';
-require 'misc/misc.php';
+require_once 'misc/database.php';
+require_once 'misc/misc.php';
 require 'proxmox/create_user.php';
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     if (!$_SESSION["username"]) {
-        if (!isset($_POST["username"]) or !isset($_POST["password"])) {
-            outputMessage("error", [["message", "Username/password is required to login."]], true);
+        if (!isset($_POST["username"]) or !isset($_POST["password"]) or !isset($_POST["email"])) {
+            outputMessage("error", [["message", "Username/email/password is required to register a new account."]], true);
         }
 
         $username = $_POST["username"];
+        $email = $_POST["email"];
         $password_hash = password_hash($_POST["password"], PASSWORD_BCRYPT);
 
         // check if chosen username exists in database
@@ -29,18 +30,48 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         if ($account_exists->num_rows > 0) {
             outputMessage("error", [["message", "Account with that username already exists."]], true);
         } else {
-            $api = create_user($username);
-            
+            $api = create_user($username, $email);
+
             $current_date = date("Y-m-d H:i:s");
-            $create_sql = "INSERT INTO `accounts` (`username`, `password`, `2FA`, `proxmox_tokenid`, `proxmox_api`, `registry_date`, `lastlogin_date`) VALUES (?, ?, '', ?, ?, ?, ?)";
+            $email_verified = False;
+            $verification_hash = generateEmailHash($email);
+
+            $create_sql = "INSERT INTO `accounts` (`username`, `password`, `email`, `email_hash`, `email_verified`, `2FA`, `proxmox_tokenid`, `proxmox_api`, `registry_date`, `lastlogin_date`) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?)";
             $create_stmt = $conn->prepare($create_sql);
-            $create_stmt->bind_param("ssssss", $username, $password_hash, $api[0], $api[1], $current_date, $current_date);
+            $create_stmt->bind_param("sssssssss", $username, $password_hash, $email, $verification_hash, $email_verified, $api[0], $api[1], $current_date, $current_date);
             if ($create_stmt->execute()) {
+                // send a email with the verification link
                 outputMessage("ok", [["message", "Successfully registered a new account."]], true);
             }
         }
     } else {
-        outputMessage("error", [["message", "User is already logged in."]], true);
+        outputMessage("error", [["message", "User is already logged in."], ["username", $_SESSION["username"]]], true);
+    }
+} else if (isset($_GET["verify_email"])) {
+    $verify_emailhash = $_GET["verify_email"];
+
+    // check for user with supplied email
+    $usercheck_sql = "SELECT `email_verified` FROM `accounts` WHERE `email_hash` = ?";
+    $check_stmt = $conn->prepare($usercheck_sql);
+    $check_stmt->bind_param("s", $verify_emailhash);
+    $check_stmt->execute();
+    $check_result = $check_stmt->get_result();
+    if ($check_result->num_rows == 1) {
+        $row = $check_result->fetch_assoc();
+        if ($row["email_verified"] == 0) {
+            $confirm_email = "UPDATE `accounts` SET `email_verified` = 1 WHERE `email_hash` = ?";
+            $confirm_stmt = $conn->prepare($confirm_email);
+            $confirm_stmt->bind_param("s", $verify_emailhash);
+            if ($confirm_stmt->execute()) {
+                outputMessage("ok", [["message", "Sucessfully confirmed user's email."]], false);
+            } else {
+                outputMessage("error", [["message", "Could not confirm your email. Please try again."]], true);
+            }
+        } else {
+            outputMessage("error", [["message", "User's email is already verified."]], true);
+        }
+    } else {
+        outputMessage("error", [["message", "Email verification failed. Please try again."]], true);
     }
 } else {
     outputMessage("error", [["message", "This endpoint does not allow " . $_SERVER["REQUEST_METHOD"] . " request method."]], true);

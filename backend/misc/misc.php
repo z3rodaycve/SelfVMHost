@@ -16,4 +16,42 @@ function outputMessage($status, $message_body, $die)
     }
 }
 
-?>
+function randomFriendlyName()
+{
+    $words = [
+        [
+            'Awesome',
+            'Surprising',
+            'Curious',
+            'Mysterious',
+            'Brilliant',
+            'Chaotic',
+            'Cosmic',
+            'Fantastic',
+            'Suspicious',
+            'Confused',
+            'Nervous',
+            'Sneaky',
+        ],
+        [
+            'Host',
+            'Machine',
+            'Cloud',
+            'Hosting',
+            'Platform',
+            'Agent',
+            'Kernel',
+            'Vault',
+            'Terminal',
+            'System',
+            'Service'
+        ]
+    ];
+
+    return $words[0][array_rand($words[0], 1)] . $words[1][array_rand($words[1], 1)];
+}
+
+
+function generateEmailHash($email){
+    return md5($email . time());
+}

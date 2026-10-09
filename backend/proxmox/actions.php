@@ -1,0 +1,45 @@
+<?php
+// if (!defined('is_backend')){
+//     die('Direct access is not permitted.');
+// }
+
+require __DIR__ . '/../vendor/autoload.php';
+
+define('is_backend', true);
+require_once 'config.php';
+require_once __DIR__ . '/../misc/misc.php';
+
+use Proxmox\Request;
+use Proxmox\Nodes;
+
+function actionVirtualMachine($node, $tokenid, $token_value, $username, $vmid, $action_type)
+{
+    // $login_data = [
+    //     'hostname' => getHost(),
+    //     'username' => $username,
+    //     'realm' => 'pve',
+    //     'token_name' => $tokenid,
+    //     'token_value' => $token_value
+    // ];
+    // Request::Login($login_data);
+    
+    Request::Login(privilegeLogin());
+    $nodes = new Nodes();
+    
+    switch ($action_type) {
+        case "start":
+            $status = $nodes->qemuStart($node, $vmid);
+            break;
+        case "shutdown":
+            $status = $nodes->qemuShutdown($node, $vmid);
+            break;
+        case "force_stop":
+            $status = $nodes->qemuStop($node, $vmid);
+            break;
+        default:
+            outputMessage("error", [["message", "Invalid action type."]], true);
+    }
+
+    return $status;
+}
+?>
