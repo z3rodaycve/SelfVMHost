@@ -9,7 +9,7 @@ header('Access-Control-Allow-Credentials: true');
 
 require_once 'misc/database.php';
 require_once 'misc/misc.php';
-require 'proxmox/create_user.php';
+require 'proxmox/users.php';
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     if (!$_SESSION["username"]) {
@@ -36,9 +36,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $email_verified = False;
             $verification_hash = generateEmailHash($email);
 
-            $create_sql = "INSERT INTO `accounts` (`username`, `password`, `email`, `email_hash`, `email_verified`, `2FA`, `proxmox_tokenid`, `proxmox_api`, `registry_date`, `lastlogin_date`) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?)";
+            $create_sql = "INSERT INTO `accounts` (`username`, `password`, `email`, `email_hash`, `email_verified`, `2FA`, `role`, `proxmox_tokenid`, `proxmox_api`, `registry_date`, `lastlogin_date`) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)";
             $create_stmt = $conn->prepare($create_sql);
-            $create_stmt->bind_param("sssssssss", $username, $password_hash, $email, $verification_hash, $email_verified, $api[0], $api[1], $current_date, $current_date);
+            $user_role = 'customer';
+            $create_stmt->bind_param("ssssssssss", $username, $password_hash, $email, $verification_hash, $email_verified, $user_role, $api[0], $api[1], $current_date, $current_date);
             if ($create_stmt->execute()) {
                 // send a email with the verification link
                 outputMessage("ok", [["message", "Successfully registered a new account."]], true);

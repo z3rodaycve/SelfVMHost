@@ -15,6 +15,7 @@ $username = '';
 $api_token_id = '';
 $api_token_value = '';
 if ($_SESSION["username"]) {
+    $username = $_SESSION["username"];
     $api = getUserToken($_SESSION["username"]);
     $api_token_id = $api[0];
     $api_token_value = $api[1];
@@ -68,6 +69,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             "uuid" => $uuid,
             "vcpus" => $vm_details["vcpus"],
             "installed_memory" => $vm_details["installed_memory"],
+            "available_space" => $vm_details["available_space"],
             "storage_space" => $vm_details["storage_space"],
             "friendly_name" => $row["friendly_name"],
             "date_of_creation" => $row["date_of_creation"]

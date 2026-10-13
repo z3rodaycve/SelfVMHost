@@ -34,7 +34,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $sata_disk = isset($_POST["sata_disk"]) ? json_decode($_POST["sata_disk"], true) : null;
 
         // web hosting
-        $domain_name = isset($_POST["domain_name"]) ? $_POST["domain_name"] : null;
+        $domain_name = isset($_POST["domain_name"]) ? $_POST["domain_name"] : '';
         $allow_portforwarding = isset($_POST["allow_portforwarding"]) ? boolval($_POST["allow_portforwarding"]) : False;
 
         if (empty($service_type)) {
@@ -60,19 +60,23 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             outputMessage("error", [["message", "Unknown service type"]], true);
         }
 
-        $vmid_sql = "SELECT `proxmox_vmid` FROM $db_table WHERE `proxmox_vmid` BETWEEN ? AND ? ORDER BY `proxmox_vmid` ASC";
+        // $vmid_sql = "SELECT `proxmox_vmid` FROM `virtual_machines`, `web_hosting` WHERE `proxmox_vmid` BETWEEN ? AND ? ORDER BY `proxmox_vmid` ASC";
+        $vmid_sql = "SELECT `proxmox_vmid` FROM (SELECT `proxmox_vmid` FROM `virtual_machines` WHERE `proxmox_vmid` BETWEEN ? AND ? UNION ALL SELECT `proxmox_vmid` FROM `web_hosting` WHERE `proxmox_vmid` BETWEEN ? AND ?) AS vmids ORDER BY `proxmox_vmid` DESC LIMIT 1";
         $vmid_stmt = $conn->prepare($vmid_sql);
-        $vmid_stmt->bind_param("ss", $vmid_range[0], $vmid_range[1]);
+        $vmid_stmt->bind_param("ssss", $vmid_range[0], $vmid_range[1], $vmid_range[0], $vmid_range[1]);
         $vmid_stmt->execute();
         $vmid_result = $vmid_stmt->get_result();
 
-        while ($vmid_row = $vmid_result->fetch_assoc()) {
-            $service_vmid = $vmid_row["proxmox_vmid"];
-        }
-        $service_vmid++;
+        $vmid_row = $vmid_result->fetch_assoc();
+        $service_vmid = $vmid_row["proxmox_vmid"] ? $vmid_row["proxmox_vmid"]+1 : null;
 
+        if ($service_vmid === null || $service_vmid < $vmid_range[0]){
+            $service_vmid = $vmid_range[0] + 1;
+        }
+        
         $uuid = generateUUID();
         $result = createVirtualMachine($prefered_node, $api_token_id, $api_token_value, $username, $uuid, $service_vmid, $vcpu, $cpu_sockets, $ram_memory, $network_face, $iso, $scsi_disk, $virtio_disk, $ide_disk, $sata_disk);
+
         if (!isset($result->data)) {
             outputMessage("error", [["message", "Failed to create {$service_type}. Please try again later."]], true);
         }
@@ -95,9 +99,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $vm_stmt->bind_param("sssssss", $uuid, $friendly_name, $service_vmid, $prefered_node, $allow_portforwarding, $current_date, $service_owner);
             $vm_stmt->execute();
         } else if ($service_type == "web_hosting") {
-            $webhost_sql = "INSERT INTO `virtual_machines` (`uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `domain_name`, `allow_portforwarding`, `date_of_creation`, `owner`) VALUES (?,?,?,?,?,?,?,?)";
+            $webhost_sql = "INSERT INTO `web_hosting` (`uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `domain_name`, `allow_portforwarding`, `date_of_creation`, `owner`) VALUES (?,?,?,?,?,?,?,?)";
             $webhost_stmt = $conn->prepare($webhost_sql);
-            $webhost_stmt->bind_param("ssssssss", $uuid, $friendly_name, $service_vmid, $prefered_node, $allow_portforwarding, $domain_name, $current_date, $service_owner);
+            $webhost_stmt->bind_param("ssssssss", $uuid, $friendly_name, $service_vmid, $prefered_node, $domain_name, $allow_portforwarding, $current_date, $service_owner);
             $webhost_stmt->execute();
         }
         outputMessage("ok", [["message", "Successfully created a new {$service_type}."], ["uuid", $uuid]], true);

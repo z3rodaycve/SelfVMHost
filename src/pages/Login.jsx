@@ -1,9 +1,29 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+import UseCheckSession from '../components/CheckSession.jsx';
+
 import '../index.css';
 
 function LoginPage() {
+  const navigate = useNavigate();
+
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+
+  async function Login() {
+    const login_response = await fetch("http://localhost/selfvmhost/backend/login.php", { method: "POST", body: new URLSearchParams({ username: username, password: password }), credentials: "include" });
+    const login_result = await login_response.json();
+    if (login_result.status == "ok") {
+      setPassword("");
+      navigate('/dashboard');
+    }
+  };
+  UseCheckSession();
+
   return (
     <>
-      <div class="p-4">
+      <div class="flex justify-center p-4">
         <div class="flex flex-col justify-center window w-[90vw] max-w-150 py-5">
           <div class="flex flex-col items-center">
             <h1 class="font-bold">SelfVMHost</h1>
@@ -12,14 +32,14 @@ function LoginPage() {
           <div class="flex flex-col gap-3 px-10 my-5">
             <div class="flex flex-col gap-2">
               <p>Username:</p>
-              <input class="w-full" type="text" placeholder="root" />
+              <input class="w-full" type="text" placeholder="root" onChange={(e) => setUsername(e.target.value)} />
             </div>
             <div class="flex flex-col gap-2">
               <p>Password:</p>
-              <input class="w-full" type="password" placeholder="********" />
+              <input class="w-full" type="password" placeholder="********" onChange={(e) => setPassword(e.target.value)} />
             </div>
             <div class="flex flex-col gap-3 items-center mt-2">
-              <button class="w-40">Log in</button>
+              <button class="w-40" onClick={Login}>Log in</button>
               <a class="opacity-80">No account? <u>Request one from your admin</u></a>
             </div>
           </div>

@@ -39,9 +39,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $proxmox_vmid = '';
 
     // proxmox user api
-    $api = getUserToken($username);
-    $api_token_id = $api[0];
-    $api_token_value = $api[1];
+    $api = getUserToken($username);    
+    $api_token_value = $api;
 
     // check for UUID in table
     $check_sql = "SELECT `proxmox_vmid`, `proxmox_node` FROM `$table` WHERE `uuid` = ?";
@@ -58,7 +57,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         outputMessage("error", [["message", "Could not find {$table} with the provided UUID."]], true);
     }
 
-    $action_result = actionVirtualMachine($proxmox_node, $api_token_id, $api_token_value, $username, $proxmox_vmid, $action_type);
+    $action_result = actionVirtualMachine($proxmox_node, $api_token_value, $username, $proxmox_vmid, $action_type);
     if ($action_result->data) {
         outputMessage("ok", [["message", "Successfully started {$table} with UUID {$uuid}."]], true);
     } else {

@@ -69,9 +69,9 @@ if ($_SERVER["REQUEST_METHOD"] == "GET") {
             "service_type" => "web_hosting",
             "uuid" => $web_row["uuid"],
             "domain_name" => $web_row["domain_name"],
-            "vcpus" => $webhostvm_details["vcpus"],
-            "installed_memory" => $webhostvm_details["installed_memory"],
-            "storage_space" => $webhostvm_details["storage_space"],
+            "vcpus" => $webhostvm_details->vcpus,
+            "installed_memory" => $webhostvm_details->installed_memory,
+            "storage_space" => $webhostvm_details->storage_space,
             "friendly_name" => $web_row["friendly_name"],
             "date_of_creation" => $web_row["date_of_creation"]
         ];
@@ -79,7 +79,6 @@ if ($_SERVER["REQUEST_METHOD"] == "GET") {
     }
     outputMessage("ok", [["message", "Successfully fetched information about {$username}."], ["vm_data", $vm_data], ["webhost_data", $webhost_data]], true);
 } else if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST["uuid"]) && isset($_POST["service_type"])) {
-    // check if user is owner of the vmid
     $table = '';
 
     if ($_POST["service_type"] == "virtual_machines") {

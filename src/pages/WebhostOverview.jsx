@@ -1,6 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 
 import TopBar from "../components/TopBar.jsx";
+import UseCheckSession from '../components/CheckSession.jsx';
+import ServiceStatus from '../components/ServiceStatus.jsx';
 
 import { ChevronLeft } from 'lucide-react';
 import { Cog } from 'lucide-react';
@@ -9,16 +12,39 @@ import { Plus } from "lucide-react";
 import { Minus } from "lucide-react";
 
 function WebhostOverview() {
+    const navigate = useNavigate();
+
     // webhost options tabs
     const [tab_opened, setTabOpen] = useState();
     const [tab, setTab] = useState("overview");
+
+    const { uuid } = useParams(); // uuid parameter from url
+    const username = UseCheckSession(); // check for session
+    const [webhost_data, setWebhostData] = useState([]);
+    const [service_status, setServiceStatus] = useState([]);
+
+    async function getWebhostOverview(uuid) {
+        const services_response = await fetch("http://localhost/selfvmhost/backend/services/get_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: 'web_hosting' }), credentials: "include" });
+        const services_result = await services_response.json();
+        if (services_result.status === "ok") {
+            setWebhostData(services_result.data[0]);
+            console.log(services_result.data[0]);
+            setServiceStatus(services_result.service_status);
+        }
+    }
+
+    useEffect(() => {
+        if (uuid.length === 36) {
+            getWebhostOverview(uuid);
+        }
+    }, [uuid]);
 
     return (<>
         <div class="md:flex md:flex-col md:items-center w-full min-w-0 pb-10">
             <TopBar selected="services" />
 
             <div class="flex flex-col justify-center gap-15 mt-15">
-                <div class="flex items-center gap-3 ml-5 mt-10">
+                <div class="flex items-center gap-3 ml-5 mt-10" onClick={() => navigate('/dashboard')}>
                     <button><ChevronLeft width="32" /></button>
                     <span class="opacity-50">Go back</span>
                 </div>
@@ -39,19 +65,19 @@ function WebhostOverview() {
                         <div class="bg-(--main-bg) rounded-xl border border-(--main-border) p-4">
                             {/* Overview */}
                             <div class={`container ${tab == "overview" ? "" : "hidden"}`}>
-                                <p class="font-bold mb-2">Web Hosting for <a class="link" href="myprettywebsite.com">myprettywebsite.com</a></p>
+                                <p class="font-bold mb-2">Web Hosting for <a class="link" href="">myprettywebsite.com</a></p>
                                 <div class="flex gap-2 text-center max-sm:flex-col">
-                                    <span class="tag">15 GB STORAGE</span>
+                                    <span class="tag">{Math.floor(webhost_data.storage_space / 1000)} GB STORAGE</span>
                                     <span class="tag">UNLIMITED BANDWIDTH</span>
                                 </div>
                                 <div class="flex flex-col mt-4">
                                     <div class="flex justify-between items-center">
                                         <span>Status:</span>
-                                        <span class="flex items-center gap-2 opacity-80"><div class="status_ico green"></div>Up</span>
+                                        <span class="flex items-center gap-2 opacity-80">{service_status.status === "stopped" ? (<><div class="status_ico red"></div>Stopped</>) : service_status.status === "running" ? (<><div class="status_ico green"></div>Up</>) : service_status.status === "unknown" ? (<><div class="status_ico down"></div>Unknown</>) : ''}</span>
                                     </div>
                                     <div class="flex justify-between items-center">
-                                        <span>Space left:</span>
-                                        <span class="flex items-center gap-2 opacity-80">382 Mb</span>
+                                        <span>Disk Space left:</span>
+                                        <span class="flex items-center gap-2 opacity-80">{webhost_data.available_space != 0 ? `${webhost_data.available_space}Mb` : '-'}</span>
                                     </div>
                                     <div class="flex justify-between items-center">
                                         <span>Domain registrar:</span>

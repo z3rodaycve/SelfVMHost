@@ -12,18 +12,16 @@ require_once __DIR__ . '/../misc/misc.php';
 use Proxmox\Request;
 use Proxmox\Nodes;
 
-function actionVirtualMachine($node, $tokenid, $token_value, $username, $vmid, $action_type)
+function actionVirtualMachine($node, $token_value, $username, $vmid, $action_type)
 {
-    // $login_data = [
-    //     'hostname' => getHost(),
-    //     'username' => $username,
-    //     'realm' => 'pve',
-    //     'token_name' => $tokenid,
-    //     'token_value' => $token_value
-    // ];
-    // Request::Login($login_data);
-    
-    Request::Login(privilegeLogin());
+   $login_data = [
+        'hostname' => getHost(),
+        'username' => $username,
+        'realm' => 'pve',
+        'token_name' => 'hostcustomer_' . $username,
+        'token_value' => $token_value
+    ];
+    Request::Login($login_data);
     $nodes = new Nodes();
     
     switch ($action_type) {
@@ -35,6 +33,9 @@ function actionVirtualMachine($node, $tokenid, $token_value, $username, $vmid, $
             break;
         case "force_stop":
             $status = $nodes->qemuStop($node, $vmid);
+            break;
+        case "reboot":
+            $status = $nodes->qemuReboot($node, $vmid);
             break;
         default:
             outputMessage("error", [["message", "Invalid action type."]], true);

@@ -7,7 +7,7 @@ require __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../misc/database.php';
 require_once __DIR__ . '/../misc/misc.php';
 
-$hostname = "";
+$hostname = "10.0.10.22";
 
 function getHost()
 {
@@ -22,7 +22,7 @@ function privilegeLogin()
         'username' => 'selfvmhost_backend',
         'realm' => 'pve',
         'token_name' => 'backend',
-        'token_value' => ''
+        'token_value' => 'be14b256-d629-4fa9-b034-a712355515d1'
     ];
 }
 

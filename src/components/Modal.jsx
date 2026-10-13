@@ -1,283 +1,353 @@
+import { useState, useEffect } from 'react';
+
 import { X } from 'lucide-react';
 
-function Modal() {
+function Modal({ modal_type, data, id }) {
+    const [modal, setModal] = useState(modal_type);
+    const [service_status, setServiceStatus] = useState(null);
+
+    let vm_index = 0;
+
+    async function checkStatus(service_type) {
+        const status_request = await fetch("http://localhost/selfvmhost/backend/services/get_service.php", { method: "POST", body: new URLSearchParams({ uuid: data.data.vms[id].vm_db.uuid, service_type: service_type }), credentials: 'include' });
+        const status_response = await status_request.json();
+
+        if (status_response.status == "ok") {
+            setServiceStatus(status_response.service_status);
+        }
+    }
+
+    async function changeStatus(service_type, action_type) {
+        const base_response = await fetch("http://localhost/selfvmhost/backend/services/status.php", { method: "POST", body: new URLSearchParams({ uuid: data.data.vms[id].vm_db.uuid, service_type: service_type, action_type: action_type }), credentials: 'include' });
+    }
+
+    useEffect(() => {
+        checkStatus('virtual_machines');
+    }, []);
     return (
         <>
             {/* Action Modal */}
-            {/* <div class="modal z-10">
-            <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
-                <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
-                    <div class="flex justify-start">
-                        <h2>Action</h2>
+            <div class={`modal z-10 ${modal === "action" ? "flex" : "hidden"}`}>
+                <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
+                    <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
+                        <div class="flex justify-start">
+                            <h2>Action</h2>
+                        </div>
+                        <button class="circle" onClick={setModal}><X width="18" /></button>
                     </div>
-                    <button class="circle"><X width="18" /></button>
-                </div>
-                <div class="h-2"></div>
-                <div class="bg-(--main-bg) rounded-xl p-4">
-                    <div class="flex flex-col gap-1">
-                        <p>Are you sure that you want to....?</p>
-                        <div class="flex justify-center gap-2 my-2">
-                            <button class="w-full">Yes</button>
-                            <button class="w-full">No</button>
+                    <div class="h-2"></div>
+                    <div class="bg-(--main-bg) rounded-xl p-4">
+                        <div class="flex flex-col gap-1">
+                            <p>Are you sure that you want to....?</p>
+                            <div class="flex justify-center gap-2 my-2">
+                                <button class="w-full">Yes</button>
+                                <button class="w-full">No</button>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div> */}
 
             {/* User Modal */}
-            {/* <div class="modal z-10">
-            <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
-                <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
-                    <div class="flex justify-start">
-                        <h2>Details about user <b class="underline">admin</b></h2>
-                    </div>
-                    <button class="circle"><X width="18" /></button>
-                </div>
-                <div class="h-2"></div>
-                <div class="bg-(--main-bg) rounded-xl p-4">
-                    <div class="flex flex-col gap-1">
-                        <div class="flex items-center justify-between">
-                            <p>Username:</p>
-                            <span class="bg-(--darker-bg) px-2 rounded-xl">admin</span>
+            {modal == "user_info" ? (<>
+                <div class={`modal z-10 flex`}>
+                    <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
+                        <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
+                            <div class="flex justify-start">
+                                <h2>Details about user <b class="underline">{data.data.users[id].username}</b></h2>
+                            </div>
+                            <button class="circle" onClick={setModal}><X width="18" /></button>
                         </div>
-                        <div class="flex items-center justify-between">
-                            <p>Date of registration:</p>
-                            <span class="bg-(--darker-bg) px-2 rounded-xl">1/10/2026</span>
-                        </div>
-                        <div class="flex items-center justify-between">
-                            <p>Last login date:</p>
-                            <span class="bg-(--darker-bg) px-2 rounded-xl">5/10/2026</span>
-                        </div>
-                        <div class="flex flex-col items-start">
-                            <p>Services:</p>
-                            <div className="flex self-center w-full overflow-x-auto rounded-lg mt-2 border border-(--main-border)">
-                                <table>
-                                    <thead>
-                                        <tr>
-                                            <th>Identifier</th>
-                                            <th>Product</th>
-                                            <th>Details</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td>f47ac10b-58cc-4372-a567-0e02b2c3d479</td>
-                                            <td>Virtual Machine</td>
-                                            <td>2vCPU, 2GB RAM, 30GB storage</td>
-                                        </tr>
-                                        <tr>
-                                            <td>f47ac10b-58cc-4372-a567-0e02b2c3d479</td>
-                                            <td>Web Hosting</td>
-                                            <td>1vCPU, 1GB RAM, 15GB storage</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
+                        <div class="h-2"></div>
+                        <div class="bg-(--main-bg) rounded-xl p-4">
+                            <div class="flex flex-col gap-1">
+                                <div class="flex items-center justify-between">
+                                    <p>Username:</p>
+                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.users[id].username}</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <p>Email:</p>
+                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.users[id].email}</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <p>Date of registration:</p>
+                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.users[id].registry_date}</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <p>Last login date:</p>
+                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.users[id].lastlogin_date}</span>
+                                </div>
+                                <div class="flex flex-col items-start">
+                                    <p>Services:</p>
+                                    <div className="flex self-center w-full overflow-x-auto rounded-lg mt-2 border border-(--main-border)">
+                                        <table>
+                                            <thead>
+                                                <tr>
+                                                    <th>Identifier</th>
+                                                    <th>Product</th>
+                                                    <th>Details</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {/* Virtual Machines */}
+                                                {(() => {
+                                                    if (data) {
+                                                        let vm_rows = [];
+
+                                                        Object.entries(data.data.vms).filter(([vm_row, vm_obj]) => vm_obj.vm_db.owner === id).forEach(([vm_row, vm_obj]) => {
+                                                            vm_rows.push(
+                                                                <tr key={vm_index} className="max-sm:text-sm">
+                                                                    <td>{vm_obj.vm_db.uuid}</td>
+                                                                    <td>Virtual Machine</td>
+                                                                    <td>{vm_obj.vm_data.vcpus}vCPU, {Math.round(vm_obj.vm_data.installed_memory / 1000)}GB RAM, {Math.floor(vm_obj.vm_data.storage_space / 1000)}GB storage</td>
+                                                                </tr>
+                                                            );
+
+                                                            vm_index++;
+                                                        });
+
+                                                        return vm_rows;
+                                                    }
+                                                })()}
+
+                                                {/* Web Hosting */}
+                                                {(() => {
+                                                    if (data) {
+                                                        let webhost_rows = [];
+
+                                                        Object.entries(data.data.webhost).filter(([webhost_row, webhost_obj]) => vm_obj.vm_db.owner === id).forEach(([webhost_row, webhost_obj]) => {
+                                                            webhost_rows.push(
+                                                                <tr key={vm_index} className="max-sm:text-sm">
+                                                                    <td>{webhost_obj.vm_db.uuid}</td>
+                                                                    <td>Virtual Machine</td>
+                                                                    <td>{webhost_obj.vm_data.vcpus}vCPU, {Math.round(webhost_obj.vm_data.installed_memory / 1000)}GB RAM, {Math.floor(webhost_obj.vm_data.storage_space / 1000)}GB storage</td>
+                                                                </tr>
+                                                            );
+
+                                                            vm_index++;
+                                                        });
+
+                                                        return webhost_rows;
+                                                    }
+                                                })()}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col gap-2 my-2">
+                                    <button>Permissions</button>
+                                    <button>Reset user password</button>
+                                    <button>Ban User</button>
+                                </div>
                             </div>
                         </div>
-                        <div class="flex flex-col gap-2 my-2">
-                            <button>Permissions</button>
-                            <button>Reset user password</button>
-                            <button>Ban User</button>
-                        </div>
                     </div>
                 </div>
-            </div>
-        </div> */}
+            </>) : ''}
 
             {/* Virtual Machine Modal */}
-            {/* <div class="modal z-10">
-            <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
-                <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
-                    <div class="flex justify-start">
-                        <h2>Info: Virtual Machine - <b class="underline">f47ac10b-58cc-4372-a567-0e02b2c3d479</b></h2>
-                    </div>
-                    <button class="circle"><X width="18" /></button>
-                </div>
-                <div class="h-2"></div>
-                <div class="overflow-y-auto max-h-125">
-                    <div class="bg-(--main-bg) rounded-xl p-4">
-                        <div class="flex flex-col gap-1 max-sm:gap-2">
-                            <div class="flex items-center justify-between max-sm:flex-col">
-                                <p>Friendly Name:</p>
-                                <span class="bg-(--darker-bg) px-2 rounded-xl">MyFirstVM</span>
+            {modal == "vm_info" ? (<>
+                <div class="modal z-10 flex">
+                    <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
+                        <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
+                            <div class="flex justify-start">
+                                <h2>Info: Virtual Machine - <b class="underline">{data.data.vms[id].vm_db.uuid}</b></h2>
                             </div>
-                            <div class="flex items-center justify-between max-sm:flex-col">
-                                <p>Proxmox VMID:</p>
-                                <span class="bg-(--darker-bg) px-2 rounded-xl">312</span>
-                            </div>
+                            <button class="circle" onClick={setModal}><X width="18" /></button>
+                        </div>
+                        <div class="h-2"></div>
+                        <div class="overflow-y-auto max-h-125">
+                            <div class="bg-(--main-bg) rounded-xl p-4">
+                                <div class="flex flex-col gap-1 max-sm:gap-2">
+                                    <div class="flex items-center justify-between max-sm:flex-col">
+                                        <p>Friendly Name:</p>
+                                        <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.friendly_name}</span>
+                                    </div>
+                                    <div class="flex items-center justify-between max-sm:flex-col">
+                                        <p>Proxmox VMID:</p>
+                                        <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.proxmox_vmid}</span>
+                                    </div>
+                                    <div class="flex items-center justify-between max-sm:flex-col">
+                                        <p>Date of creation:</p>
+                                        <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.date_of_creation}</span>
+                                    </div>
 
-                            <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
-                                <h2 class="font-semibold">VM Configuration:</h2>
-                                <div class="my-2 w-full h-0.5 bg-white/10"></div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Procesor (CPU):</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">1vCPU</span>
-                                </div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Installed memory (RAM):</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">2048 MB</span>
-                                </div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Installed storage:</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">16 GB (SSD)</span>
-                                </div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Network uplink:</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">100 Mbit</span>
-                                </div>
-                                <div class="mt-2 w-full h-0.5 bg-white/10"></div>
-                            </div>
+                                    <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
+                                        <h2 class="font-semibold">VM Configuration:</h2>
+                                        <div class="my-2 w-full h-0.5 bg-white/10"></div>
+                                        <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>Procesor (CPU):</p>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_data.vcpus}vCPU</span>
+                                        </div>
+                                        <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>Installed memory (RAM):</p>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{Math.round(data.data.vms[id].vm_data.installed_memory / 1000)} GB</span>
+                                        </div>
+                                        <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>Installed storage:</p>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{Math.floor(data.data.vms[id].vm_data.storage_space / 1000)} GB</span>
+                                        </div>
+                                        <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>Installed OS:</p>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.os_name}</span>
+                                        </div>
+                                        <div class="mt-2 w-full h-0.5 bg-white/10"></div>
+                                    </div>
 
-                            <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
-                                <h2 class="font-semibold">Additional Info:</h2>
-                                <div class="my-2 w-full h-0.5 bg-white/10"></div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Storage used:</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">65% (5.6GB left)</span>
-                                </div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Network used (30 days):</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">1.65GB</span>
-                                </div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Port Forwarding:</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">Yes</span>
-                                </div>
-                                <div class="mt-2 w-full h-0.5 bg-white/10"></div>
-                            </div>
+                                    {service_status ? (<>
+                                        <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
+                                            <h2 class="font-semibold">Additional Info:</h2>
+                                            <div class="my-2 w-full h-0.5 bg-white/10"></div>
+                                            <div class="flex items-center justify-between max-sm:flex-col">
+                                                <p>Procesor Usage (CPU):</p>
+                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{service_status.cpu_usage}%</span>
+                                            </div>
+                                            <div class="flex items-center justify-between max-sm:flex-col">
+                                                <p>Network used (since last run):</p>
+                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{service_status.network_in + service_status.network_out}MB</span>
+                                            </div>
+                                            <div class="flex items-center justify-between max-sm:flex-col">
+                                                <p>Port Forwarding:</p>
+                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.allow_portforwarding == 0 ? 'No' : 'Yes'}</span>
+                                            </div>
+                                            <div class="mt-2 w-full h-0.5 bg-white/10"></div>
+                                        </div>
+                                    </>) : ''}
 
-                            <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
-                                <h2 class="font-semibold">Owner Information:</h2>
-                                <div class="my-2 w-full h-0.5 bg-white/10"></div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Machine Owner:</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">@admin</span>
-                                </div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Date of registration:</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">1/10/2026</span>
-                                </div>
-                                <div class="mt-2 w-full h-0.5 bg-white/10"></div>
-                            </div>
+                                    <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
+                                        <h2 class="font-semibold">Owner Information:</h2>
+                                        <div class="my-2 w-full h-0.5 bg-white/10"></div>
+                                        <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>Machine Owner:</p>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">@{data.data.vms[id].vm_db.owner}</span>
+                                        </div>
+                                        <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>Date of registration:</p>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.users[data.data.vms[id].vm_db.owner].registry_date}</span>
+                                        </div>
+                                        <div class="mt-2 w-full h-0.5 bg-white/10"></div>
+                                    </div>
 
-                            <div class="flex flex-col gap-2 mb-5">
-                                <button>Power off VM</button>
-                                <button>Force power off VM</button>
-                                <button>Restart VM</button>
-                                <button>Delete VM</button>
+                                    <div class="flex flex-col gap-2 mb-5">
+                                        <button onClick={() => changeStatus("start")}>Power on VM</button>
+                                        <button onClick={() => changeStatus("shutdown")}>Power off VM</button>
+                                        <button onClick={() => changeStatus("force_stop")}>Force power off VM</button>
+                                        <button onClick={() => changeStatus("reboot")}>Restart VM</button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        </div> */}
+            </>) : ''}
 
             {/* Web Hosting Modal */}
-            {/* <div class="modal z-10">
-            <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
-                <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
-                    <div class="flex justify-start">
-                        <h2>Info: Web Hosting - <b class="underline">f47ac10b-58cc-4372-a567-0e02b2c3d479</b></h2>
-                    </div>
-                    <button class="circle"><X width="18" /></button>
-                </div>
-                <div class="h-2"></div>
-                <div class="overflow-y-auto max-h-125">
-                    <div class="bg-(--main-bg) rounded-xl p-4">
-                        <div class="flex flex-col gap-1 max-sm:gap-2">
-                            <div class="flex items-center justify-between max-sm:flex-col">
-                                <p>Friendly Name:</p>
-                                <span class="bg-(--darker-bg) px-2 rounded-xl">MyFirstWebsite</span>
+            {modal == "webhost_info" ? (<>
+                <div class="modal z-10 flex">
+                    <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
+                        <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
+                            <div class="flex justify-start">
+                                <h2>Info: Web Hosting - <b class="underline">{data.data.webhost[id].webhost_db.uuid}</b></h2>
                             </div>
-                            <div class="flex items-center justify-between max-sm:flex-col">
-                                <p>(VM) Proxmox VMID:</p>
-                                <span class="bg-(--darker-bg) px-2 rounded-xl">313</span>
-                            </div>
+                            <button class="circle" onClick={setModal}><X width="18" /></button>
+                        </div>
+                        <div class="h-2"></div>
+                        <div class="overflow-y-auto max-h-125">
+                            <div class="bg-(--main-bg) rounded-xl p-4">
+                                <div class="flex flex-col gap-1 max-sm:gap-2">
+                                    <div class="flex items-center justify-between max-sm:flex-col">
+                                        <p>Friendly Name:</p>
+                                        <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.webhost[id].webhost_db.friendly_name}</span>
+                                    </div>
+                                    <div class="flex items-center justify-between max-sm:flex-col">
+                                        <p>(VM) Proxmox VMID:</p>
+                                        <span class="bg-(--darker-bg) px-2 rounded-xl">{id}</span>
+                                    </div>
+                                    <div class="flex items-center justify-between max-sm:flex-col">
+                                        <p>Date of creation:</p>
+                                        <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.webhost[id].webhost_db.date_of_creation}</span>
+                                    </div>
 
-                            <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
-                                <h2 class="font-semibold">Website Configuration:</h2>
-                                <div class="my-2 w-full h-0.5 bg-white/10"></div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Domain Name:</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">myprettywebisteishere.com</span>
-                                </div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Domain Registrar:</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">GoDaddy</span>
-                                </div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Procesor (CPU):</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">1vCPU</span>
-                                </div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Installed memory (RAM):</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">1024 MB</span>
-                                </div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Installed storage:</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">8 GB (SSD)</span>
-                                </div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Network uplink:</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">100 Mbit</span>
-                                </div>
-                                <div class="mt-2 w-full h-0.5 bg-white/10"></div>
-                            </div>
+                                    <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
+                                        <h2 class="font-semibold">Website Configuration:</h2>
+                                        <div class="my-2 w-full h-0.5 bg-white/10"></div>
+                                        <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>Domain Name:</p>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.webhost[id].webhost_db.domain_name}</span>
+                                        </div>
+                                        {/* <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>Domain Registrar:</p>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">GoDaddy</span>
+                                        </div> */}
+                                        <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>Procesor (CPU):</p>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.webhost[id].webhost_data.vcpus}vCPU</span>
+                                        </div>
+                                        <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>Installed memory (RAM):</p>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{Math.round(data.data.webhost[id].webhost_data.installed_memory / 1000)} GB</span>
+                                        </div>
+                                        <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>Installed storage:</p>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{Math.floor(data.data.webhost[id].webhost_data.storage_space / 1000)} GB</span>
+                                        </div>
+                                        <div class="mt-2 w-full h-0.5 bg-white/10"></div>
+                                    </div>
 
-                            <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
-                                <h2 class="font-semibold">Additional Info:</h2>
-                                <div class="my-2 w-full h-0.5 bg-white/10"></div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>MySQL databases:</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">6 (385MB)</span>
-                                </div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Network used (30 days):</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">19.65GB</span>
-                                </div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Cloudflare Tunnel Status:</p>
-                                    <span class="flex items-center gap-2 opacity-80"><div class="status_ico green"></div>Up</span>
-                                </div>
-                                <div class="mt-2 w-full h-0.5 bg-white/10"></div>
-                            </div>
+                                    <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
+                                        <h2 class="font-semibold">Additional Info:</h2>
+                                        <div class="my-2 w-full h-0.5 bg-white/10"></div>
+                                        <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>MySQL databases:</p>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">6 (385MB)</span>
+                                        </div>
+                                        <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>Network used (30 days):</p>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">19.65GB</span>
+                                        </div>
+                                        <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>Cloudflare Tunnel Status:</p>
+                                            <span class="flex items-center gap-2 opacity-80 mr-2.5"><div class="status_ico green"></div>Up</span>
+                                        </div>
+                                        <div class="mt-2 w-full h-0.5 bg-white/10"></div>
+                                    </div>
 
-                            <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
-                                <h2 class="font-semibold">Owner Information:</h2>
-                                <div class="my-2 w-full h-0.5 bg-white/10"></div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Machine Owner:</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">@admin</span>
-                                </div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Date of registration:</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">1/10/2026</span>
-                                </div>
-                                <div class="mt-2 w-full h-0.5 bg-white/10"></div>
-                            </div>
+                                    <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
+                                        <h2 class="font-semibold">Owner Information:</h2>
+                                        <div class="my-2 w-full h-0.5 bg-white/10"></div>
+                                        <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>Machine Owner:</p>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">@{data.data.webhost[id].webhost_db.owner}</span>
+                                        </div>
+                                        <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>Date of registration:</p>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.users[data.data.webhost[id].webhost_db.owner].registry_date}</span>
+                                        </div>
+                                        <div class="mt-2 w-full h-0.5 bg-white/10"></div>
+                                    </div>
 
-                            <div class="flex flex-col gap-2 mb-5">
-                                <button>Power off hosting</button>
-                                <button>Force power off hosting</button>
-                                <button>Restart hosting</button>
-                                <button>Change domain</button>
-                                <button>Delete hosting</button>
+                                    <div class="flex flex-col gap-2 mb-5">
+                                        <button onClick={() => changeStatus("shutdown")}>Power off hosting</button>
+                                        <button onClick={() => changeStatus("force_stop")}>Force power off hosting</button>
+                                        <button onClick={() => changeStatus("reboot")}>Restart hosting</button>
+                                        <button>Change domain</button>
+                                        <button>Delete hosting</button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        </div> */}
+            </>) : ''}
 
             {/* Create User Modal */}
-            {/* <div class="modal z-10">
+            <div class={`modal z-10 ${modal === "create_user" ? "flex" : "hidden"}`}>
                 <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
                     <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
                         <div class="flex justify-start">
                             <h2>Create a new user</h2>
                         </div>
-                        <button class="circle"><X width="18" /></button>
+                        <button class="circle" onClick={setModal}><X width="18" /></button>
                     </div>
                     <div class="h-2"></div>
                     <div class="overflow-y-auto max-h-125">
@@ -301,16 +371,16 @@ function Modal() {
                         </div>
                     </div>
                 </div>
-            </div> */}
-
+            </div>
+            
             {/* Create Virtual Machines Modal */}
-            {/* <div class="modal z-10">
+            <div class={`modal z-10 ${modal === "create_vm" ? "flex" : "hidden"}`}>
                 <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
                     <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
                         <div class="flex justify-start">
                             <h2>Create a virtual machine</h2>
                         </div>
-                        <button class="circle"><X width="18" /></button>
+                        <button class="circle" onClick={setModal}><X width="18" /></button>
                     </div>
                     <div class="h-2"></div>
                     <div class="overflow-y-auto overflow-x-hidden max-h-125">
@@ -415,7 +485,7 @@ function Modal() {
                                         </div>
                                     </div>
                                 </div>
-                                
+
                                 <div class="flex flex-col gap-2 my-5">
                                     <button>Create virtual machine</button>
                                 </div>
@@ -423,16 +493,16 @@ function Modal() {
                         </div>
                     </div>
                 </div>
-            </div> */}
+            </div>
 
             {/* Create Web Hosting Modal */}
-            {/* <div class="modal z-10">
+            <div class={`modal z-10 ${modal === "create_webhost" ? "flex" : "hidden"}`}>
                 <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
                     <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
                         <div class="flex justify-start">
                             <h2>Create new website hosting</h2>
                         </div>
-                        <button class="circle"><X width="18" /></button>
+                        <button class="circle" onClick={setModal}><X width="18" /></button>
                     </div>
                     <div class="h-2"></div>
                     <div class="overflow-y-auto overflow-x-hidden max-h-125">
@@ -564,7 +634,7 @@ function Modal() {
                         </div>
                     </div>
                 </div>
-            </div> */}
+            </div>
         </>
     );
 }

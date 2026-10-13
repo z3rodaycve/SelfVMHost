@@ -11,17 +11,22 @@ require_once 'config.php';
 use Proxmox\Request;
 use Proxmox\Nodes;
 
-function parseVMDetails($vmid, $node, $tokenid, $token_value, $username)
+function parseVMDetails($vmid, $node, $token_id, $token_value, $username, $is_admin = false)
 {
-    // $login_data = [
-    //     'hostname' => getHost(),
-    //     'username' => $username,
-    //     'realm' => 'pve',
-    //     'token_name' => $tokenid,
-    //     'token_value' => $token_value
-    // ];
-    // Request::Login($login_data);
-    Request::Login(privilegeLogin());
+    if (!$is_admin) {
+        $login_data = [
+            'hostname' => getHost(),
+            'username' => $username,
+            'realm' => 'pve',
+            'token_name' => $token_id,
+            'token_value' => $token_value
+        ];
+
+        Request::Login($login_data);
+    } else {
+        Request::Login(privilegeLogin());
+    }
+
     $nodes = new Nodes();
 
     $vm = $nodes->qemuConfig($node, $vmid);
@@ -36,14 +41,21 @@ function parseVMDetails($vmid, $node, $tokenid, $token_value, $username)
         }
     }
 
+    $vm_storage = $nodes->qemuAgentGetFsinfo($node, $vmid);
+    $vm_freespace = 0;
+    if (!$vm_storage->message == "No QEMU guest agent configured"){
+    }
+
     $vm_details = [
         "vcpus" => $vm->data->cores,
         "installed_memory" => $vm->data->memory,
-        "storage_space" => $storage_space
+        "storage_space" => $storage_space,
+        "available_space" => $vm_freespace
     ];
 
     return json_encode($vm_details);
 }
+
 
 function parseStorageOptions($node)
 {
@@ -158,25 +170,30 @@ function parseNodeInfo($node)
     var_dump($cpu_list);
 }
 
-function parseVMStatus($vmid, $node, $tokenid, $token_value, $username)
+function parseVMStatus($vmid, $node, $token_id, $token_value, $username, $is_admin = false)
 {
-    // $login_data = [
-    //     'hostname' => getHost(),
-    //     'username' => $username,
-    //     'realm' => 'pve',
-    //     'token_name' => $tokenid,
-    //     'token_value' => $token_value
-    // ];
-    // Request::Login($login_data);
-    Request::Login(privilegeLogin());
+    if (!$is_admin) {
+        $login_data = [
+            'hostname' => getHost(),
+            'username' => $username,
+            'realm' => 'pve',
+            'token_name' => $token_id,
+            'token_value' => $token_value
+        ];
+
+        Request::Login($login_data);
+    } else {
+        Request::Login(privilegeLogin());
+    }
+
     $nodes = new Nodes();
 
     $vm = $nodes->qemuCurrent($node, $vmid);
-    
+
     $status_data = [
         "status" => $vm->data->status,
         "cpu_usage" => $vm->data->cpu,
-        "memory_usage" => ($vm->data->mem * (1024 **3)),
+        "memory_usage" => ($vm->data->mem * (1024 ** 3)),
         "uptime" => $vm->data->uptime,
         "network_in" => $vm->data->netin,
         "network_out" => $vm->data->netout,

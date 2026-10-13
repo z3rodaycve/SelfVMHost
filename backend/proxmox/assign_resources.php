@@ -17,14 +17,6 @@ function createVirtualMachine($node, $tokenid, $token_value, $username, $uuid, $
 {
     $current_date = date("Y-m-d H:i:s");
 
-    // $login_data = [
-    //     'hostname' => getHost(),
-    //     'username' => $username,
-    //     'realm' => 'pve',
-    //     'token_name' => $tokenid,
-    //     'token_value' => $token_value
-    // ];
-    // Request::Login($login_data);
     Request::Login(privilegeLogin());
     $nodes = new Nodes();
     $access = new Access();
@@ -37,7 +29,6 @@ function createVirtualMachine($node, $tokenid, $token_value, $username, $uuid, $
         outputMessage("error", [["message", "Could not find specified ISO"]], true);
     }
 
-    // get the last used VMID
     $vm_data = [
         'node' => $node,
         'vmid' => $vmid,

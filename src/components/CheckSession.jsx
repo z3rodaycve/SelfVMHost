@@ -1,0 +1,30 @@
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+
+export default function UseCheckSession() {
+    const navigate = useNavigate();
+    const location = useLocation();
+
+    const [username, setUsername] = useState();
+
+    useEffect(() => {
+        async function checkSession() {
+            const services_response = await fetch("http://localhost/selfvmhost/backend/login.php", { credentials: "include" });
+            const services_result = await services_response.json();
+            if (!services_result.username) {
+                if (location.pathname != "/") {
+                    navigate('/');
+                }
+            } else if (services_result.username && (location.pathname === "/" || location.pathname === "/register")) {
+                navigate('/dashboard');
+            } else if (services_result.message && services_result.username) {
+                setUsername(services_result.username);
+                navigate('/verify-email', { state: { text: "Click the verification link that was sent to your email to verify your email address." } });
+            } else {
+                setUsername(services_result.username);
+            }
+        }
+        checkSession();
+    }, [location.pathname]);
+    return username;
+}

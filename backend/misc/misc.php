@@ -51,7 +51,24 @@ function randomFriendlyName()
     return $words[0][array_rand($words[0], 1)] . $words[1][array_rand($words[1], 1)];
 }
 
-
 function generateEmailHash($email){
     return md5($email . time());
+}
+
+function checkIfAdmin($username)
+{
+    global $conn; 
+
+    $admin_role = 'admin';
+    $check_sql = "SELECT `registry_date` FROM `accounts` WHERE `username` = ? AND `role` = ?";
+    $check_stmt = $conn->prepare($check_sql);
+    $check_stmt->bind_param("ss", $username, $admin_role);
+    $check_stmt->execute();
+    $check_result = $check_stmt->get_result();
+
+    if ($check_result->num_rows == 1) {
+        return true;
+    } else {
+        return false;
+    }
 }
