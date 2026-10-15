@@ -19,7 +19,11 @@ export default function UseCheckSession() {
                 navigate('/dashboard');
             } else if (services_result.message && services_result.username) {
                 setUsername(services_result.username);
-                navigate('/verify-email', { state: { text: "Click the verification link that was sent to your email to verify your email address." } });
+                if (services_result.banned) {
+                    navigate('/banned', { state: { text: "Your account has been banned. Contact the administrator to appeal the ban." } });
+                } else {
+                    navigate('/verify-email', { state: { text: "Click the verification link that was sent to your email to verify your email address." } });
+                }
             } else {
                 setUsername(services_result.username);
             }

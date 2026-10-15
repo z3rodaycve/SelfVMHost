@@ -97,7 +97,6 @@ function DashboardPage() {
                         <div>
                             <h2 class="mb-5">Website Hosting:</h2>
                             <div class="flex flex-col gap-5">
-
                                 {web_services.length > 0
                                     ? web_services.map((web) => {
                                         const service_status = service_statuses[web.uuid] ? JSON.parse(service_statuses[web.uuid]) : { "status": "unknown" };

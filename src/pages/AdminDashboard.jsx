@@ -16,6 +16,9 @@ function AdminDashboard() {
     const [search_bar, showSearchBar] = useState();
     const username = UseCheckSession(); // check for session
 
+    const [modal_type, setModalType] = useState(null);
+    const [modal_id, setModalId] = useState(null);
+
     const [allow_page, setAllowPage] = useState(false);
 
     let user_index = 1;
@@ -40,6 +43,12 @@ function AdminDashboard() {
         setParsedDetails(details_result);
     }
 
+    function openModal(modal_type, id) {
+        console.log(modal_type);
+        setModalType(modal_type);
+        setModalId(id);
+    }
+
     useEffect(() => {
         checkIfAdmin();
         parseDetails();
@@ -53,15 +62,18 @@ function AdminDashboard() {
 
                         <div class="flex flex-col px-5">
                             <div class="mt-10">
-                                <h1 class="font-bold mx-5">Welcome to admin dashboard!</h1>
+                                <h1 class="font-bold">Welcome to admin dashboard!</h1>
                             </div>
+
+                            {/* Modal */}
+                            {modal_type ? (<><Modal modal_type={modal_type} data={parsed_details} id={modal_id} onClose={() => { setModalType(null); setModalId(null); }} /></>) : ''}
 
                             <div class="flex flex-col justify-center gap-15 mt-15">
                                 {/* Users */}
                                 <div>
                                     <div class="flex items-center gap-2">
                                         <h2>Users</h2>
-                                        <button><Plus width="16" /></button>
+                                        <button onClick={() => openModal('create_user')}><Plus width="16" /></button>
                                         <button onClick={() => showSearchBar("users")}><Search width="16" /></button>
                                         <input type="text" placeholder="Search" class={`${search_bar == "users" ? "block" : "hidden"}`} />
                                     </div>
@@ -76,6 +88,7 @@ function AdminDashboard() {
                                                 </tr>
                                             </thead>
                                             <tbody>
+                                                {/* {parsed_details ? (<><Modal modal_type="webhost_info" data={parsed_details} id={402}/></>) : ''} */}
                                                 {(() => {
                                                     if (parsed_details) {
                                                         let user_rows = [];
@@ -84,9 +97,9 @@ function AdminDashboard() {
                                                             user_rows.push(
                                                                 <tr key={user_index} className="max-sm:text-sm">
                                                                     <td>{user_index}</td>
-                                                                    <td>{user_row[1].username}</td>
+                                                                    <td>{user_row[1].username} {user_row[1].username == username ? '(you)' : ''}</td>
                                                                     <td>{user_row[1].registry_date}</td>
-                                                                    <td><button><Settings width="20" /></button></td>
+                                                                    <td><button onClick={() => openModal('user_info', user_row[1].username)}><Settings width="20" /></button></td>
                                                                 </tr>
                                                             );
 
@@ -105,7 +118,7 @@ function AdminDashboard() {
                                 <div>
                                     <div class="flex items-center gap-2">
                                         <h2>Virtual Machines</h2>
-                                        <button><Plus width="16" /></button>
+                                        <button onClick={() => openModal('create_vm')}><Plus width="16" /></button>
                                         <button onClick={() => showSearchBar("vms")}><Search width="16" /></button>
                                         <input type="text" placeholder="Search" class={`${search_bar == "vms" ? "block" : "hidden"}`} />
                                     </div>
@@ -132,7 +145,7 @@ function AdminDashboard() {
                                                                     <td>{vm_row[1].vm_data.vcpus}vCPU, {Math.round(vm_row[1].vm_data.installed_memory / 1024)}GB ram, {Math.floor(vm_row[1].vm_data.storage_space / 1000)}GB storage</td>
                                                                     <td>{vm_row[1].vm_db.owner}</td>
                                                                     <td>{vm_row[1].vm_db.uuid}</td>
-                                                                    <td><button><Settings width="20" /></button></td>
+                                                                    <td><button onClick={() => openModal('vm_info', vm_row[1].vm_db.proxmox_vmid)}><Settings width="20" /></button></td>
                                                                 </tr>
                                                             );
 
@@ -149,10 +162,9 @@ function AdminDashboard() {
 
                                 {/* Web Hosting */}
                                 <div>
-                                    {parsed_details ? (<><Modal modal_type="webhost_info" data={parsed_details} id={402}/></>) : ''}
                                     <div class="flex items-center gap-2">
                                         <h2>Web Hosting</h2>
-                                        <button><Plus width="16" /></button>
+                                        <button onClick={() => openModal("create_webhost")}><Plus width="16" /></button>
                                         <button onClick={() => showSearchBar("webhost")}><Search width="16" /></button>
                                         <input type="text" placeholder="Search" class={`${search_bar == "webhost" ? "block" : "hidden"}`} />
                                     </div>
@@ -181,7 +193,7 @@ function AdminDashboard() {
                                                                     <td>{webhost_row[1].webhost_data.vcpus}vCPU, {Math.round(webhost_row[1].webhost_data.installed_memory / 1024)}GB ram, {Math.floor(webhost_row[1].webhost_data.storage_space / 1000)}GB storage</td>
                                                                     <td>{webhost_row[1].webhost_db.owner}</td>
                                                                     <td>{webhost_row[1].webhost_db.uuid}</td>
-                                                                    <td><button><Settings width="20" /></button></td>
+                                                                    <td><button onClick={() => openModal('webhost_info', webhost_row[1].webhost_db.proxmox_vmid)}><Settings width="20" /></button></td>
                                                                 </tr>
                                                             );
 

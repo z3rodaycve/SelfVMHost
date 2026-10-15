@@ -8,6 +8,10 @@ import '../index.css';
 function LoginPage() {
   const navigate = useNavigate();
 
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const [show_status, showStatus] = useState(false);
+  const [status_message, setStatusMessage] = useState("");
+
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
@@ -17,6 +21,11 @@ function LoginPage() {
     if (login_result.status == "ok") {
       setPassword("");
       navigate('/dashboard');
+    } else {
+      showStatus(true);
+      setStatusMessage(login_result.message);
+      await sleep(3000);
+      showStatus(false);
     }
   };
   UseCheckSession();
@@ -28,6 +37,12 @@ function LoginPage() {
           <div class="flex flex-col items-center">
             <h1 class="font-bold">SelfVMHost</h1>
             <p>Login to your personal account</p>
+          </div>
+          {/* Status Message */}
+          <div class={`${show_status ? "block" : "hidden"} px-10 mt-5`}>
+            <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+              <p>{status_message}</p>
+            </div>
           </div>
           <div class="flex flex-col gap-3 px-10 my-5">
             <div class="flex flex-col gap-2">

@@ -1,29 +1,100 @@
 import { useState, useEffect } from 'react';
 
 import { X } from 'lucide-react';
+import { BadgeCheck } from 'lucide-react';
 
-function Modal({ modal_type, data, id }) {
+function Modal({ modal_type, data, id, onClose }) {
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const [show_status, showStatus] = useState(false);
+    const [status_message, setStatusMessage] = useState("");
+
     const [modal, setModal] = useState(modal_type);
     const [service_status, setServiceStatus] = useState(null);
+    const [username, setUserUsername] = useState('');
+    const [useremail, setUserEmail] = useState('');
 
     let vm_index = 0;
 
     async function checkStatus(service_type) {
-        const status_request = await fetch("http://localhost/selfvmhost/backend/services/get_service.php", { method: "POST", body: new URLSearchParams({ uuid: data.data.vms[id].vm_db.uuid, service_type: service_type }), credentials: 'include' });
-        const status_response = await status_request.json();
+        if (service_type == "create_vm" || service_type == "create_webhost") {
+            console.log('create_vm');
+            const status_request = await fetch("http://localhost/selfvmhost/backend/services/get_nodeinfo.php", { credentials: "include" });
+            const status_response = await status_request.json();
 
-        if (status_response.status == "ok") {
-            setServiceStatus(status_response.service_status);
+            if (status_response.status == "ok") {
+                setServiceStatus(status_response);
+            }
+        } else {
+            const status_request = await fetch("http://localhost/selfvmhost/backend/services/get_service.php", { method: "POST", body: new URLSearchParams({ uuid: data.data.vms[id].vm_db.uuid, service_type: service_type }), credentials: 'include' });
+            const status_response = await status_request.json();
+
+            if (status_response.status == "ok") {
+                setServiceStatus(status_response.service_status);
+            }
         }
     }
 
     async function changeStatus(service_type, action_type) {
-        const base_response = await fetch("http://localhost/selfvmhost/backend/services/status.php", { method: "POST", body: new URLSearchParams({ uuid: data.data.vms[id].vm_db.uuid, service_type: service_type, action_type: action_type }), credentials: 'include' });
+        let uuid;
+        if (service_type == "virtual_machines") {
+            uuid = data.data.vms[id].vm_db.uuid;
+        } else if (service_type == "web_hosting") {
+            uuid = data.data.webhost[id].webhost_db.uuid;
+        }
+        const base_response = await fetch("http://localhost/selfvmhost/backend/services/status.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: service_type, action_type: action_type }), credentials: 'include' });
+    }
+
+    async function createUser() {
+        const createuser_request = await fetch("http://localhost/selfvmhost/backend/register.php", { method: "POST", body: new URLSearchParams({ username: username, email: useremail, tempcreate: 1 }) });
+        const createuser_response = await createuser_request.json();
+
+        showStatus(true);
+        setStatusMessage(createuser_response.message);
+        await sleep(3000);
+        showStatus(false);
+    }
+
+    async function banUser() {
+        const banuser_request = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: 1, ban_user: data.data.users[id].username }), credentials: "include" });
+        const banuser_response = await banuser_request.json();
+
+        showStatus(true);
+        setStatusMessage(banuser_response.message);
+        await sleep(3000);
+        showStatus(false);
+    }
+
+    async function unbanUser() {
+        const unbanuser_request = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: 1, unban_user: data.data.users[id].username }), credentials: "include" });
+        const unbanuser_response = await unbanuser_request.json();
+
+        showStatus(true);
+        setStatusMessage(unbanuser_response.message);
+        await sleep(3000);
+        showStatus(false);
+    }
+
+    async function resetUserPass() {
+        const resetuserpass_request = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: 1, resetpass_user: data.data.users[id].username }), credentials: "include" });
+        const resetuserpass_response = await resetuserpass_request.json();
+
+        showStatus(true);
+        setStatusMessage(resetuserpass_response.message);
+        await sleep(3000);
+        showStatus(false);
     }
 
     useEffect(() => {
-        checkStatus('virtual_machines');
-    }, []);
+        if (modal == "vm_info") {
+            checkStatus("virtual_machines");
+        } else if (modal == "webhost_info") {
+            checkStatus("web_hosting");
+        } else if (modal == "create_vm") {
+            checkStatus("create_vm");
+        } else if (modal == "create_webhost") {
+            checkStatus("create_webhost");
+        }
+    }, [modal, id]);
     return (
         <>
             {/* Action Modal */}
@@ -56,18 +127,32 @@ function Modal({ modal_type, data, id }) {
                             <div class="flex justify-start">
                                 <h2>Details about user <b class="underline">{data.data.users[id].username}</b></h2>
                             </div>
-                            <button class="circle" onClick={setModal}><X width="18" /></button>
+                            <button class="circle" onClick={onClose}><X width="18" /></button>
                         </div>
                         <div class="h-2"></div>
                         <div class="bg-(--main-bg) rounded-xl p-4">
                             <div class="flex flex-col gap-1">
+                                {/* Status Message */}
+                                <div class={`${show_status ? "block" : "hidden"} px-10 my-5`}>
+                                    <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                                        <p>{status_message}</p>
+                                    </div>
+                                </div>
+
+                                {/* Banned Message */}
+                                <div class={`${data.data.users[id].role == "banned" ? "block" : "hidden"} pb-5`}>
+                                    <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                                        <p>This account is banned.</p>
+                                    </div>
+                                </div>
+
                                 <div class="flex items-center justify-between">
                                     <p>Username:</p>
                                     <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.users[id].username}</span>
                                 </div>
                                 <div class="flex items-center justify-between">
                                     <p>Email:</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.users[id].email}</span>
+                                    <span class="flex gap-1 bg-(--darker-bg) px-2 rounded-xl">{data.data.users[id].email_verified == 1 ? (<BadgeCheck width="16" />) : ''}{data.data.users[id].email}</span>
                                 </div>
                                 <div class="flex items-center justify-between">
                                     <p>Date of registration:</p>
@@ -115,12 +200,12 @@ function Modal({ modal_type, data, id }) {
                                                     if (data) {
                                                         let webhost_rows = [];
 
-                                                        Object.entries(data.data.webhost).filter(([webhost_row, webhost_obj]) => vm_obj.vm_db.owner === id).forEach(([webhost_row, webhost_obj]) => {
+                                                        Object.entries(data.data.webhost).filter(([webhost_row, webhost_obj]) => webhost_obj.webhost_db.owner === id).forEach(([webhost_row, webhost_obj]) => {
                                                             webhost_rows.push(
                                                                 <tr key={vm_index} className="max-sm:text-sm">
-                                                                    <td>{webhost_obj.vm_db.uuid}</td>
-                                                                    <td>Virtual Machine</td>
-                                                                    <td>{webhost_obj.vm_data.vcpus}vCPU, {Math.round(webhost_obj.vm_data.installed_memory / 1000)}GB RAM, {Math.floor(webhost_obj.vm_data.storage_space / 1000)}GB storage</td>
+                                                                    <td>{webhost_obj.webhost_db.uuid}</td>
+                                                                    <td>Web Hosting</td>
+                                                                    <td>{webhost_obj.webhost_data.vcpus}vCPU, {Math.round(webhost_obj.webhost_data.installed_memory / 1000)}GB RAM, {Math.floor(webhost_obj.webhost_data.storage_space / 1000)}GB storage</td>
                                                                 </tr>
                                                             );
 
@@ -135,9 +220,8 @@ function Modal({ modal_type, data, id }) {
                                     </div>
                                 </div>
                                 <div class="flex flex-col gap-2 my-2">
-                                    <button>Permissions</button>
-                                    <button>Reset user password</button>
-                                    <button>Ban User</button>
+                                    <button onClick={resetUserPass}>Reset user password</button>
+                                    {data.data.users[id].role == "banned" ? (<button onClick={unbanUser}>Unban User</button>) : (<button onClick={banUser}>Ban User</button>)}
                                 </div>
                             </div>
                         </div>
@@ -146,100 +230,101 @@ function Modal({ modal_type, data, id }) {
             </>) : ''}
 
             {/* Virtual Machine Modal */}
-            {modal == "vm_info" ? (<>
-                <div class="modal z-10 flex">
-                    <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
-                        <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
-                            <div class="flex justify-start">
-                                <h2>Info: Virtual Machine - <b class="underline">{data.data.vms[id].vm_db.uuid}</b></h2>
+            {modal == "vm_info" ? (
+                <>
+                    <div class="modal z-10 flex">
+                        <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
+                            <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
+                                <div class="flex justify-start">
+                                    <h2>Info: Virtual Machine - <b class="underline">{data.data.vms[id].vm_db.uuid}</b></h2>
+                                </div>
+                                <button class="circle" onClick={onClose}><X width="18" /></button>
                             </div>
-                            <button class="circle" onClick={setModal}><X width="18" /></button>
-                        </div>
-                        <div class="h-2"></div>
-                        <div class="overflow-y-auto max-h-125">
-                            <div class="bg-(--main-bg) rounded-xl p-4">
-                                <div class="flex flex-col gap-1 max-sm:gap-2">
-                                    <div class="flex items-center justify-between max-sm:flex-col">
-                                        <p>Friendly Name:</p>
-                                        <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.friendly_name}</span>
-                                    </div>
-                                    <div class="flex items-center justify-between max-sm:flex-col">
-                                        <p>Proxmox VMID:</p>
-                                        <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.proxmox_vmid}</span>
-                                    </div>
-                                    <div class="flex items-center justify-between max-sm:flex-col">
-                                        <p>Date of creation:</p>
-                                        <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.date_of_creation}</span>
-                                    </div>
+                            <div class="h-2"></div>
+                            <div class="overflow-y-auto max-h-125">
+                                <div class="bg-(--main-bg) rounded-xl p-4">
+                                    <div class="flex flex-col gap-1 max-sm:gap-2">
+                                        <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>Friendly Name:</p>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.friendly_name}</span>
+                                        </div>
+                                        <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>Proxmox VMID:</p>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.proxmox_vmid}</span>
+                                        </div>
+                                        <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>Date of creation:</p>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.date_of_creation}</span>
+                                        </div>
 
-                                    <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
-                                        <h2 class="font-semibold">VM Configuration:</h2>
-                                        <div class="my-2 w-full h-0.5 bg-white/10"></div>
-                                        <div class="flex items-center justify-between max-sm:flex-col">
-                                            <p>Procesor (CPU):</p>
-                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_data.vcpus}vCPU</span>
-                                        </div>
-                                        <div class="flex items-center justify-between max-sm:flex-col">
-                                            <p>Installed memory (RAM):</p>
-                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{Math.round(data.data.vms[id].vm_data.installed_memory / 1000)} GB</span>
-                                        </div>
-                                        <div class="flex items-center justify-between max-sm:flex-col">
-                                            <p>Installed storage:</p>
-                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{Math.floor(data.data.vms[id].vm_data.storage_space / 1000)} GB</span>
-                                        </div>
-                                        <div class="flex items-center justify-between max-sm:flex-col">
-                                            <p>Installed OS:</p>
-                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.os_name}</span>
-                                        </div>
-                                        <div class="mt-2 w-full h-0.5 bg-white/10"></div>
-                                    </div>
-
-                                    {service_status ? (<>
                                         <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
-                                            <h2 class="font-semibold">Additional Info:</h2>
+                                            <h2 class="font-semibold">VM Configuration:</h2>
                                             <div class="my-2 w-full h-0.5 bg-white/10"></div>
                                             <div class="flex items-center justify-between max-sm:flex-col">
-                                                <p>Procesor Usage (CPU):</p>
-                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{service_status.cpu_usage}%</span>
+                                                <p>Procesor (CPU):</p>
+                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_data.vcpus}vCPU</span>
                                             </div>
                                             <div class="flex items-center justify-between max-sm:flex-col">
-                                                <p>Network used (since last run):</p>
-                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{service_status.network_in + service_status.network_out}MB</span>
+                                                <p>Installed memory (RAM):</p>
+                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{Math.round(data.data.vms[id].vm_data.installed_memory / 1000)} GB</span>
                                             </div>
                                             <div class="flex items-center justify-between max-sm:flex-col">
-                                                <p>Port Forwarding:</p>
-                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.allow_portforwarding == 0 ? 'No' : 'Yes'}</span>
+                                                <p>Installed storage:</p>
+                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{Math.floor(data.data.vms[id].vm_data.storage_space / 1000)} GB</span>
+                                            </div>
+                                            <div class="flex items-center justify-between max-sm:flex-col">
+                                                <p>Installed OS:</p>
+                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.os_name}</span>
                                             </div>
                                             <div class="mt-2 w-full h-0.5 bg-white/10"></div>
                                         </div>
-                                    </>) : ''}
 
-                                    <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
-                                        <h2 class="font-semibold">Owner Information:</h2>
-                                        <div class="my-2 w-full h-0.5 bg-white/10"></div>
-                                        <div class="flex items-center justify-between max-sm:flex-col">
-                                            <p>Machine Owner:</p>
-                                            <span class="bg-(--darker-bg) px-2 rounded-xl">@{data.data.vms[id].vm_db.owner}</span>
-                                        </div>
-                                        <div class="flex items-center justify-between max-sm:flex-col">
-                                            <p>Date of registration:</p>
-                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.users[data.data.vms[id].vm_db.owner].registry_date}</span>
-                                        </div>
-                                        <div class="mt-2 w-full h-0.5 bg-white/10"></div>
-                                    </div>
+                                        {service_status ? (<>
+                                            <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
+                                                <h2 class="font-semibold">Additional Info:</h2>
+                                                <div class="my-2 w-full h-0.5 bg-white/10"></div>
+                                                <div class="flex items-center justify-between max-sm:flex-col">
+                                                    <p>Procesor Usage (CPU):</p>
+                                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{service_status.cpu_usage}%</span>
+                                                </div>
+                                                <div class="flex items-center justify-between max-sm:flex-col">
+                                                    <p>Network used (since last run):</p>
+                                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{service_status.network_in + service_status.network_out}MB</span>
+                                                </div>
+                                                <div class="flex items-center justify-between max-sm:flex-col">
+                                                    <p>Port Forwarding:</p>
+                                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.allow_portforwarding == 0 ? 'No' : 'Yes'}</span>
+                                                </div>
+                                                <div class="mt-2 w-full h-0.5 bg-white/10"></div>
+                                            </div>
+                                        </>) : ''}
 
-                                    <div class="flex flex-col gap-2 mb-5">
-                                        <button onClick={() => changeStatus("start")}>Power on VM</button>
-                                        <button onClick={() => changeStatus("shutdown")}>Power off VM</button>
-                                        <button onClick={() => changeStatus("force_stop")}>Force power off VM</button>
-                                        <button onClick={() => changeStatus("reboot")}>Restart VM</button>
+                                        <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
+                                            <h2 class="font-semibold">Owner Information:</h2>
+                                            <div class="my-2 w-full h-0.5 bg-white/10"></div>
+                                            <div class="flex items-center justify-between max-sm:flex-col">
+                                                <p>Machine Owner:</p>
+                                                <span class="bg-(--darker-bg) px-2 rounded-xl">@{data.data.vms[id].vm_db.owner}</span>
+                                            </div>
+                                            <div class="flex items-center justify-between max-sm:flex-col">
+                                                <p>Date of registration:</p>
+                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.users[data.data.vms[id].vm_db.owner].registry_date}</span>
+                                            </div>
+                                            <div class="mt-2 w-full h-0.5 bg-white/10"></div>
+                                        </div>
+
+                                        <div class="flex flex-col gap-2 mb-5">
+                                            <button onClick={() => changeStatus("virtual_machines", "start")}>Power on VM</button>
+                                            <button onClick={() => changeStatus("virtual_machines", "shutdown")}>Power off VM</button>
+                                            <button onClick={() => changeStatus("virtual_machines", "force_stop")}>Force power off VM</button>
+                                            <button onClick={() => changeStatus("virtual_machines", "reboot")}>Restart VM</button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            </>) : ''}
+                </>) : ''}
 
             {/* Web Hosting Modal */}
             {modal == "webhost_info" ? (<>
@@ -249,7 +334,7 @@ function Modal({ modal_type, data, id }) {
                             <div class="flex justify-start">
                                 <h2>Info: Web Hosting - <b class="underline">{data.data.webhost[id].webhost_db.uuid}</b></h2>
                             </div>
-                            <button class="circle" onClick={setModal}><X width="18" /></button>
+                            <button class="circle" onClick={onClose}><X width="18" /></button>
                         </div>
                         <div class="h-2"></div>
                         <div class="overflow-y-auto max-h-125">
@@ -327,9 +412,9 @@ function Modal({ modal_type, data, id }) {
                                     </div>
 
                                     <div class="flex flex-col gap-2 mb-5">
-                                        <button onClick={() => changeStatus("shutdown")}>Power off hosting</button>
-                                        <button onClick={() => changeStatus("force_stop")}>Force power off hosting</button>
-                                        <button onClick={() => changeStatus("reboot")}>Restart hosting</button>
+                                        <button onClick={() => changeStatus("web_hosting", "shutdown")}>Power off hosting</button>
+                                        <button onClick={() => changeStatus("web_hosting", "force_stop")}>Force power off hosting</button>
+                                        <button onClick={() => changeStatus("web_hosting", "reboot")}>Restart hosting</button>
                                         <button>Change domain</button>
                                         <button>Delete hosting</button>
                                     </div>
@@ -341,300 +426,394 @@ function Modal({ modal_type, data, id }) {
             </>) : ''}
 
             {/* Create User Modal */}
-            <div class={`modal z-10 ${modal === "create_user" ? "flex" : "hidden"}`}>
-                <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
-                    <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
-                        <div class="flex justify-start">
-                            <h2>Create a new user</h2>
-                        </div>
-                        <button class="circle" onClick={setModal}><X width="18" /></button>
-                    </div>
-                    <div class="h-2"></div>
-                    <div class="overflow-y-auto max-h-125">
-                        <div class="bg-(--main-bg) rounded-xl p-4">
-                            <div class="flex flex-col gap-2 max-sm:gap-3">
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Username:</p>
-                                    <input type="text" name="username" placeholder="admin" />
-                                </div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>E-mail:</p>
-                                    <input type="email" placeholder="admin@example.com" />
-                                </div>
-                                <small>A temporary password will be sent to the user's email.</small>
-
-                                <div class="flex flex-col gap-2 my-5">
-                                    <button>Permissions</button>
-                                    <button>Create User</button>
-                                </div>
+            {modal == "create_user" ? (<>
+                <div class="modal z-10 flex">
+                    <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
+                        <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
+                            <div class="flex justify-start">
+                                <h2>Create a new user</h2>
                             </div>
+                            <button class="circle" onClick={onClose}><X width="18" /></button>
                         </div>
-                    </div>
-                </div>
-            </div>
-            
-            {/* Create Virtual Machines Modal */}
-            <div class={`modal z-10 ${modal === "create_vm" ? "flex" : "hidden"}`}>
-                <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
-                    <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
-                        <div class="flex justify-start">
-                            <h2>Create a virtual machine</h2>
-                        </div>
-                        <button class="circle" onClick={setModal}><X width="18" /></button>
-                    </div>
-                    <div class="h-2"></div>
-                    <div class="overflow-y-auto overflow-x-hidden max-h-125">
-                        <div class="bg-(--main-bg) rounded-xl p-4">
-                            <div class="flex flex-col gap-2 max-sm:gap-3">
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Friendly Name:</p>
-                                    <input type="text" name="friendlyname" placeholder="MyVirtualMachine" />
-                                </div>
-
-                                <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
-                                    <h2 class="font-semibold">VM Configuration:</h2>
-                                    <div class="my-2 w-full h-0.5 bg-white/10"></div>
-
-                                    <div class="mb-2">
-                                        <div class="flex items-center justify-between max-sm:flex-col">
-                                            <p>Procesor (CPU):</p>
-                                            <div class="flex items-center gap-2 ">
-                                                <input type="text" name="vcpu" class="w-8 text-center" placeholder="1" />
-                                                <small>vCPU</small>
-                                            </div>
-                                        </div>
-                                        <small class="flex justify-end max-sm:justify-center mt-2">Available 13vCPU</small>
-                                    </div>
-
-                                    <div class="mb-2">
-                                        <div class="flex items-center justify-between max-sm:flex-col">
-                                            <p>Installed memory (RAM):</p>
-                                            <div class="flex items-center gap-2 ">
-                                                <input type="text" name="ram" class="w-18 text-center" placeholder="1024" />
-                                                <small>MB</small>
-                                            </div>
-                                        </div>
-                                        <small class="flex justify-end max-sm:justify-center mt-2">Available 32GB RAM (32768 MB)</small>
-                                    </div>
-
-                                    <div class="mb-2">
-                                        <div class="flex items-center justify-between max-sm:flex-col">
-                                            <p>Storage:</p>
-                                            <div class="flex items-center gap-2 ">
-                                                <input type="text" name="storage" class="w-18 text-center" placeholder="16" />
-                                                <small>GB</small>
-                                            </div>
-                                        </div>
-                                        <small class="flex justify-end max-sm:justify-center mt-2">Available 16.5TB HDD, 600GB SSD</small>
-                                    </div>
-
-                                    <div class="flex flex-col items-center gap-3 justify-between">
-                                        <div class="flex flex-col gap-2 self-start">
-                                            <p>Network uplink:</p>
-                                            <input type="text" placeholder="Interface" class="w-24 text-center" />
-                                            <div className="flex overflow-x-auto rounded-lg border border-(--main-border) max-sm:max-w-60">
-                                                <table>
-                                                    <thead>
-                                                        <tr>
-                                                            <th>Interface</th>
-                                                            <th>Friendly Name</th>
-                                                            <th>Link speed</th>
-                                                            <th>Used</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        <tr>
-                                                            <td>eth01</td>
-                                                            <td>ArubaSW-23</td>
-                                                            <td>100Mbit</td>
-                                                            <td>3x</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <td>eth01</td>
-                                                            <td>ArubaSW-22</td>
-                                                            <td>1Gbit</td>
-                                                            <td>10x</td>
-                                                        </tr>
-                                                    </tbody>
-                                                </table>
-                                            </div>
+                        <div class="h-2"></div>
+                        <div class="overflow-y-auto max-h-125">
+                            <div class="bg-(--main-bg) rounded-xl p-4">
+                                <div class="flex flex-col gap-2 max-sm:gap-3">
+                                    {/* Status Message */}
+                                    <div class={`${show_status ? "block" : "hidden"} px-10 my-5`}>
+                                        <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                                            <p>{status_message}</p>
                                         </div>
                                     </div>
 
-                                    <div class="my-4">
-                                        <div class="flex items-center justify-between max-sm:flex-col">
-                                            <p>OS:</p>
-                                            <div class="flex items-center gap-3">
-                                                <input type="checkbox" id="ostype" name="debian13" value="debian13" />
-                                                <label htmlFor="debian13">Debian 13</label>
-
-                                                <input class="checkbox" type="checkbox" id="ostype" name="fedora44" value="fedora44" />
-                                                <label htmlFor="debian13">Fedora Workstation 44</label>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="mt-2 w-full h-0.5 bg-white/10"></div>
-                                </div>
-
-                                <div class="mb-2">
                                     <div class="flex items-center justify-between max-sm:flex-col">
-                                        <p>Assign to:</p>
-                                        <div class="flex items-center gap-2 ">
-                                            <input type="text" name="username" class="w-48 text-center" placeholder="username" />
-                                        </div>
+                                        <p>Username:</p>
+                                        <input type="text" name="username" placeholder="admin" onChange={(e) => setUserUsername(e.target.value)} />
                                     </div>
-                                </div>
+                                    <div class="flex items-center justify-between max-sm:flex-col">
+                                        <p>E-mail:</p>
+                                        <input type="email" placeholder="admin@example.com" onChange={(e) => setUserEmail(e.target.value)} />
+                                    </div>
+                                    <small>A temporary password will be sent to the user's email.</small>
 
-                                <div class="flex flex-col gap-2 my-5">
-                                    <button>Create virtual machine</button>
+                                    <div class="flex flex-col gap-2 my-5">
+                                        <button onClick={createUser}>Create User</button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
+            </>) : ''}
+
+            {/* Create Virtual Machines Modal */}
+            {modal == "create_vm" && service_status ? (<>
+                <div class={`modal z-10 ${modal === "create_vm" ? "flex" : "hidden"}`}>
+                    <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
+                        <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
+                            <div class="flex justify-start">
+                                <h2>Create a virtual machine</h2>
+                            </div>
+                            <button class="circle" onClick={onClose}><X width="18" /></button>
+                        </div>
+                        <div class="h-2"></div>
+                        <div class="overflow-y-auto overflow-x-hidden max-h-125">
+                            <div class="bg-(--main-bg) rounded-xl p-4">
+                                <div class="flex flex-col gap-2 max-sm:gap-3">
+                                    <div class="flex items-center justify-between max-sm:flex-col">
+                                        <p>Friendly Name:</p>
+                                        <input type="text" name="friendlyname" placeholder="MyVirtualMachine" />
+                                    </div>
+
+                                    <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
+                                        <h2 class="font-semibold">VM Configuration:</h2>
+                                        <div class="my-2 w-full h-0.5 bg-white/10"></div>
+
+                                        <div class="mb-2">
+                                            <div class="flex items-center justify-between max-sm:flex-col">
+                                                <p>Procesor (CPU):</p>
+                                                <div class="flex items-center gap-2 ">
+                                                    <input type="text" name="vcpu" class="w-8 text-center" placeholder="1" />
+                                                    <small>vCPU</small>
+                                                </div>
+                                            </div>
+                                            <small class="flex justify-end max-sm:justify-center mt-2">Available {service_status.node_info.cpu[0].vcpus} vCPU</small>
+                                        </div>
+
+                                        <div class="mb-2">
+                                            <div class="flex items-center justify-between max-sm:flex-col">
+                                                <p>Installed memory (RAM):</p>
+                                                <div class="flex items-center gap-2 ">
+                                                    <input type="text" name="ram" class="w-18 text-center" placeholder="1024" />
+                                                    <small>MB</small>
+                                                </div>
+                                            </div>
+                                            <small class="flex justify-end max-sm:justify-center mt-2">Available {service_status.node_info.available_memory}GB RAM ({service_status.node_info.total_memory}GB installed)</small>
+                                        </div>
+
+                                        <div class="flex flex-col items-center gap-3 justify-between mb-5">
+                                            <div class="flex flex-col gap-2 self-start">
+                                                <p>Storage:</p>
+                                                <div class="flex gap-2">
+                                                    <input type="text" placeholder="Storage Name" class="w-36 text-center" />
+                                                    <div class="flex gap-2 items-center">
+                                                        <input type="text" placeholder="16" class="w-16 text-center" /><small>GB</small>
+                                                    </div>
+                                                </div>
+                                                <div className="flex overflow-x-auto rounded-lg border border-(--main-border) max-sm:max-w-60">
+                                                    <table>
+                                                        <thead>
+                                                            <tr>
+                                                                <th>Disk type</th>
+                                                                <th>Storage name</th>
+                                                                <th>Available</th>
+                                                                <th>Total</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {(() => {
+                                                                if (service_status) {
+                                                                    let storage_rows = [];
+                                                                    let storage_index = 0;
+
+                                                                    Object.entries(service_status.storage).forEach(([storage, storage_obj]) => {
+                                                                        storage_rows.push(
+                                                                            <tr key={storage_index} className="max-sm:text-sm">
+                                                                                <td>{storage_obj.disk_type}</td>
+                                                                                <td>{storage_obj.storage_name}</td>
+                                                                                <td>{Math.round(storage_obj.available_gib > 1000 ? storage_obj.available_gib / 1000 : storage_obj.available_gib)}{storage_obj.available_gib > 1000 ? 'TB' : 'GB'}</td>
+                                                                                <td>{Math.round(storage_obj.total_gib > 1000 ? storage_obj.total_gib / 1000 : storage_obj.total_gib)}{storage_obj.total_gib > 1000 ? 'TB' : 'GB'}</td>
+                                                                            </tr>
+                                                                        );
+                                                                        storage_index++;
+                                                                    });
+
+                                                                    return storage_rows;
+                                                                }
+                                                            })()}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex flex-col items-center gap-3 justify-between">
+                                            <div class="flex flex-col gap-2 self-start">
+                                                <p>Network uplink:</p>
+                                                <input type="text" placeholder="Interface" class="w-24 text-center" />
+                                                <div className="flex overflow-x-auto rounded-lg border border-(--main-border) max-sm:max-w-60">
+                                                    <table>
+                                                        <thead>
+                                                            <tr>
+                                                                <th>Interface</th>
+                                                                <th>Gateway</th>
+                                                                <th>CIDR</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {(() => {
+                                                                if (service_status) {
+                                                                    let network_rows = [];
+                                                                    let network_index = 0;
+
+                                                                    Object.entries(service_status.network).forEach(([network, network_obj]) => {
+                                                                        network_rows.push(
+                                                                            <tr key={network_index} className="max-sm:text-sm">
+                                                                                <td>{network_obj.interface}</td>
+                                                                                <td>{network_obj.network_gateway}</td>
+                                                                                <td>{network_obj.cidr}</td>
+                                                                            </tr>
+                                                                        );
+                                                                        network_index++;
+                                                                    });
+
+                                                                    return network_rows;
+                                                                }
+                                                            })()}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="my-4">
+                                            <div class="flex items-center justify-between max-sm:flex-col">
+                                                <p>OS:</p>
+                                                <div class="flex items-center gap-3">
+                                                    <input type="checkbox" id="ostype" name="debian13" value="debian13" />
+                                                    <label htmlFor="debian13">Debian 13</label>
+
+                                                    <input class="checkbox" type="checkbox" id="ostype" name="fedora44" value="fedora44" />
+                                                    <label htmlFor="debian13">Fedora Workstation 44</label>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="mt-2 w-full h-0.5 bg-white/10"></div>
+                                    </div>
+
+                                    <div class="mb-2">
+                                        <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>Assign to:</p>
+                                            <div class="flex items-center gap-2 ">
+                                                <input type="text" name="username" class="w-48 text-center" placeholder="username" />
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex flex-col gap-2 my-5">
+                                        <button>Create virtual machine</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </>) : ''}
 
             {/* Create Web Hosting Modal */}
-            <div class={`modal z-10 ${modal === "create_webhost" ? "flex" : "hidden"}`}>
-                <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
-                    <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
-                        <div class="flex justify-start">
-                            <h2>Create new website hosting</h2>
+            {modal == "create_webhost" && service_status ? (<>
+                <div class="modal z-10 flex">
+                    <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
+                        <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
+                            <div class="flex justify-start">
+                                <h2>Create new website hosting</h2>
+                            </div>
+                            <button class="circle" onClick={setModal}><X width="18" /></button>
                         </div>
-                        <button class="circle" onClick={setModal}><X width="18" /></button>
-                    </div>
-                    <div class="h-2"></div>
-                    <div class="overflow-y-auto overflow-x-hidden max-h-125">
-                        <div class="bg-(--main-bg) rounded-xl p-4">
-                            <div class="flex flex-col gap-2 max-sm:gap-3">
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Domain:</p>
-                                    <input type="text" name="domain" placeholder="mywebsite.com" />
-                                </div>
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <span>Registrar:</span>
-                                    <span>GoDaddy</span>
-                                </div>
-
-                                <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
-                                    <h2 class="font-semibold">Website Configuration:</h2>
-                                    <div class="my-2 w-full h-0.5 bg-white/10"></div>
-
-                                    <div class="mb-2">
-                                        <div class="flex items-center justify-between max-sm:flex-col">
-                                            <p>Procesor (CPU):</p>
-                                            <div class="flex items-center gap-2 ">
-                                                <input type="text" name="vcpu" class="w-8 text-center" placeholder="1" />
-                                                <small>vCPU</small>
-                                            </div>
-                                        </div>
-                                        <small class="flex justify-end max-sm:justify-center mt-2">Available 13vCPU</small>
-                                    </div>
-
-                                    <div class="mb-2">
-                                        <div class="flex items-center justify-between max-sm:flex-col">
-                                            <p>Installed memory (RAM):</p>
-                                            <div class="flex items-center gap-2 ">
-                                                <input type="text" name="ram" class="w-18 text-center" placeholder="1024" />
-                                                <small>MB</small>
-                                            </div>
-                                        </div>
-                                        <small class="flex justify-end max-sm:justify-center mt-2">Available 32GB RAM (32768 MB)</small>
-                                    </div>
-
-                                    <div class="mb-2">
-                                        <div class="flex items-center justify-between max-sm:flex-col">
-                                            <p>Web Storage:</p>
-                                            <div class="flex items-center gap-2 ">
-                                                <input type="text" name="storage" class="w-18 text-center" placeholder="16" />
-                                                <small>GB</small>
-                                            </div>
-                                        </div>
-                                        <small class="flex justify-end max-sm:justify-center mt-2">Available 16.5TB HDD, 600GB SSD</small>
-                                    </div>
-
-                                    <div class="flex flex-col items-center gap-3 justify-between">
-                                        <div class="flex flex-col gap-2 self-start">
-                                            <p>Network uplink:</p>
-                                            <input type="text" placeholder="Interface" class="w-24 text-center" />
-                                            <div className="flex overflow-x-auto rounded-lg border border-(--main-border) max-sm:max-w-60">
-                                                <table>
-                                                    <thead>
-                                                        <tr>
-                                                            <th>Interface</th>
-                                                            <th>Friendly Name</th>
-                                                            <th>Link speed</th>
-                                                            <th>Used</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        <tr>
-                                                            <td>eth01</td>
-                                                            <td>ArubaSW-23</td>
-                                                            <td>100Mbit</td>
-                                                            <td>3x</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <td>eth01</td>
-                                                            <td>ArubaSW-22</td>
-                                                            <td>1Gbit</td>
-                                                            <td>10x</td>
-                                                        </tr>
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="mt-2 w-full h-0.5 bg-white/10"></div>
-                                </div>
-
-                                <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
-                                    <h2 class="font-semibold">Services Configuration:</h2>
-                                    <div class="my-2 w-full h-0.5 bg-white/10"></div>
-
-                                    <div class="mb-2">
-                                        <div class="flex items-center justify-between max-sm:flex-col">
-                                            <p>Allow MySQL database:</p>
-                                            <div class="flex items-center gap-3">
-                                                <input type="checkbox" id="usemysql" name="allowmysql" value="allowmysql" />
-                                                <label htmlFor="allowmysql">Yes</label>
-
-                                                <input type="checkbox" id="usemysql" name="allowmysql" value="allowmysql" />
-                                                <label htmlFor="allowmysql">No</label>
-                                            </div>
-                                        </div>
-                                        <small class="flex justify-end max-sm:justify-center mt-2">A default database will be automatically created.</small>
-                                    </div>
-
-                                    <div class="mb-2">
-                                        <div class="flex items-center justify-between max-sm:flex-col">
-                                            <p>MySQL databases limit:</p>
-                                            <div class="flex items-center gap-2 ">
-                                                <input type="text" name="limitmysql" class="w-16 text-center" placeholder="3" />
-                                            </div>
-                                        </div>
-                                        <small class="flex justify-end max-sm:justify-center mt-2">'None' for unlimited databases.</small>
-                                    </div>
-                                    <div class="mt-2 w-full h-0.5 bg-white/10"></div>
-                                </div>
-
-                                <div class="mb-2">
+                        <div class="h-2"></div>
+                        <div class="overflow-y-auto overflow-x-hidden max-h-125">
+                            <div class="bg-(--main-bg) rounded-xl p-4">
+                                <div class="flex flex-col gap-2 max-sm:gap-3">
                                     <div class="flex items-center justify-between max-sm:flex-col">
-                                        <p>Assign to:</p>
-                                        <div class="flex items-center gap-2 ">
-                                            <input type="text" name="username" class="w-48 text-center" placeholder="username" />
+                                        <p>Domain:</p>
+                                        <input type="text" name="domain" placeholder="mywebsite.com" />
+                                    </div>
+                                    <div class="flex items-center justify-between max-sm:flex-col">
+                                        <span>Registrar:</span>
+                                        <span>GoDaddy</span>
+                                    </div>
+
+                                    <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
+                                        <h2 class="font-semibold">Website Configuration:</h2>
+                                        <div class="my-2 w-full h-0.5 bg-white/10"></div>
+
+                                        <div class="mb-2">
+                                            <div class="flex items-center justify-between max-sm:flex-col">
+                                                <p>Procesor (CPU):</p>
+                                                <div class="flex items-center gap-2 ">
+                                                    <input type="text" name="vcpu" class="w-8 text-center" placeholder="1" />
+                                                    <small>vCPU</small>
+                                                </div>
+                                            </div>
+                                            <small class="flex justify-end max-sm:justify-center mt-2">Available {service_status.node_info.cpu[0].vcpus} vCPU</small>
+                                        </div>
+
+                                        <div class="mb-2">
+                                            <div class="flex items-center justify-between max-sm:flex-col">
+                                                <p>Installed memory (RAM):</p>
+                                                <div class="flex items-center gap-2 ">
+                                                    <input type="text" name="ram" class="w-18 text-center" placeholder="1024" />
+                                                    <small>MB</small>
+                                                </div>
+                                            </div>
+                                            <small class="flex justify-end max-sm:justify-center mt-2">Available {service_status.node_info.available_memory}GB RAM ({service_status.node_info.total_memory}GB installed)</small>
+                                        </div>
+
+                                        <div class="flex flex-col items-center gap-3 justify-between mb-5">
+                                            <div class="flex flex-col gap-2 self-start">
+                                                <p>Web Storage:</p>
+                                                <div class="flex gap-2">
+                                                    <input type="text" placeholder="Storage Name" class="w-36 text-center" />
+                                                    <div class="flex gap-2 items-center">
+                                                        <input type="text" placeholder="16" class="w-16 text-center" /><small>GB</small>
+                                                    </div>
+                                                </div>
+                                                <div className="flex overflow-x-auto rounded-lg border border-(--main-border) max-sm:max-w-60">
+                                                    <table>
+                                                        <thead>
+                                                            <tr>
+                                                                <th>Disk type</th>
+                                                                <th>Storage name</th>
+                                                                <th>Available</th>
+                                                                <th>Total</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {(() => {
+                                                                if (service_status) {
+                                                                    let storage_rows = [];
+                                                                    let storage_index = 0;
+
+                                                                    Object.entries(service_status.storage).forEach(([storage, storage_obj]) => {
+                                                                        storage_rows.push(
+                                                                            <tr key={storage_index} className="max-sm:text-sm">
+                                                                                <td>{storage_obj.disk_type}</td>
+                                                                                <td>{storage_obj.storage_name}</td>
+                                                                                <td>{Math.round(storage_obj.available_gib > 1000 ? storage_obj.available_gib / 1000 : storage_obj.available_gib)}{storage_obj.available_gib > 1000 ? 'TB' : 'GB'}</td>
+                                                                                <td>{Math.round(storage_obj.total_gib > 1000 ? storage_obj.total_gib / 1000 : storage_obj.total_gib)}{storage_obj.total_gib > 1000 ? 'TB' : 'GB'}</td>
+                                                                            </tr>
+                                                                        );
+                                                                        storage_index++;
+                                                                    });
+
+                                                                    return storage_rows;
+                                                                }
+                                                            })()}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex flex-col items-center gap-3 justify-between">
+                                            <div class="flex flex-col gap-2 self-start">
+                                                <p>Network uplink:</p>
+                                                <input type="text" placeholder="Interface" class="w-24 text-center" />
+                                                <div className="flex overflow-x-auto rounded-lg border border-(--main-border) max-sm:max-w-60">
+                                                    <table>
+                                                        <thead>
+                                                            <tr>
+                                                                <th>Interface</th>
+                                                                <th>Gateway</th>
+                                                                <th>CIDR</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {(() => {
+                                                                if (service_status) {
+                                                                    let network_rows = [];
+                                                                    let network_index = 0;
+
+                                                                    Object.entries(service_status.network).forEach(([network, network_obj]) => {
+                                                                        network_rows.push(
+                                                                            <tr key={network_index} className="max-sm:text-sm">
+                                                                                <td>{network_obj.interface}</td>
+                                                                                <td>{network_obj.network_gateway}</td>
+                                                                                <td>{network_obj.cidr}</td>
+                                                                            </tr>
+                                                                        );
+                                                                        network_index++;
+                                                                    });
+
+                                                                    return network_rows;
+                                                                }
+                                                            })()}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="mt-2 w-full h-0.5 bg-white/10"></div>
+                                    </div>
+
+                                    <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
+                                        <h2 class="font-semibold">Services Configuration:</h2>
+                                        <div class="my-2 w-full h-0.5 bg-white/10"></div>
+
+                                        <div class="mb-2">
+                                            <div class="flex items-center justify-between max-sm:flex-col">
+                                                <p>Allow MySQL database:</p>
+                                                <div class="flex items-center gap-3">
+                                                    <input type="checkbox" id="usemysql" name="allowmysql" value="allowmysql" />
+                                                    <label htmlFor="allowmysql">Yes</label>
+
+                                                    <input type="checkbox" id="usemysql" name="allowmysql" value="allowmysql" />
+                                                    <label htmlFor="allowmysql">No</label>
+                                                </div>
+                                            </div>
+                                            <small class="flex justify-end max-sm:justify-center mt-2">A default database will be automatically created.</small>
+                                        </div>
+
+                                        <div class="mb-2">
+                                            <div class="flex items-center justify-between max-sm:flex-col">
+                                                <p>MySQL databases limit:</p>
+                                                <div class="flex items-center gap-2 ">
+                                                    <input type="text" name="limitmysql" class="w-16 text-center" placeholder="3" />
+                                                </div>
+                                            </div>
+                                            <small class="flex justify-end max-sm:justify-center mt-2">'None' for unlimited databases.</small>
+                                        </div>
+                                        <div class="mt-2 w-full h-0.5 bg-white/10"></div>
+                                    </div>
+
+                                    <div class="mb-2">
+                                        <div class="flex items-center justify-between max-sm:flex-col">
+                                            <p>Assign to:</p>
+                                            <div class="flex items-center gap-2 ">
+                                                <input type="text" name="username" class="w-48 text-center" placeholder="username" />
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                                <div class="flex flex-col gap-2 my-5">
-                                    <button>Create website hosting</button>
+                                    <div class="flex flex-col gap-2 my-5">
+                                        <button>Create website hosting</button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
+            </>) : ''}
         </>
     );
 }

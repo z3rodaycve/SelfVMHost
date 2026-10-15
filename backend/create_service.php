@@ -13,7 +13,7 @@ require_once 'misc/misc.php';
 require_once 'proxmox/config.php';
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    if ($_SESSION["username"]) {
+    if (checkIfAdmin($_SESSION["username"])) {
         $username = $_SESSION["username"];
 
         // service configuration
@@ -106,7 +106,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
         outputMessage("ok", [["message", "Successfully created a new {$service_type}."], ["uuid", $uuid]], true);
     } else {
-        outputMessage("error", [["message", "In order to see your services you must be logged in."]], true);
+        outputMessage("error", [["message", "You don't have permission to view this page."]], true);
     }
 } else {
     outputMessage("error", [["message", "This endpoint does not allow " . $_SERVER["REQUEST_METHOD"] . " request method."]], true);

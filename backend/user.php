@@ -1,13 +1,15 @@
 <?php
 session_start();
+define('is_backend', TRUE);
 
 // hide error reporting
 error_reporting(E_ERROR | E_PARSE);
 header('Access-Control-Allow-Origin: http://localhost:5173');
 header('Access-Control-Allow-Credentials: true');
 
-require 'misc/database.php';
-require 'misc/misc.php';
+require_once 'misc/database.php';
+require_once 'misc/misc.php';
+require_once 'misc/emailer.php';
 
 // Check for session
 $username = "";
@@ -89,7 +91,63 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         }
     } else if (isset($_POST["check_admin"])) {
         if (checkIfAdmin($username)) {
-            outputMessage("ok", [["admin", true]], true);
+
+            if (isset($_POST["resetpass_user"])) {
+                // Reset user password
+                $reset_user = $_POST["resetpass_user"];
+
+                // get user email
+                $email_sql = "SELECT `email` FROM `accounts` WHERE `username` = ?";
+                $email_stmt = $conn->prepare($email_sql);
+                $email_stmt->bind_param("s", $reset_user);
+                $email_stmt->execute();
+                $email_result = $email_stmt->get_result();
+                if ($email_result->num_rows == 1) {
+                    $row = $email_result->fetch_assoc();
+
+                    $temp_password = generateEmailHash($reset_user);
+                    $temp_password_hash = password_hash($temp_password, PASSWORD_BCRYPT);
+
+                    $reset_data = [
+                        "temp_password" => $temp_password
+                    ];
+
+                    // change password on user account
+                    $changepass_sql = "UPDATE `accounts` SET `password` = ? WHERE `username` = ?";
+                    $changepass_stmt = $conn->prepare($changepass_sql);
+                    $changepass_stmt->bind_param("ss", $temp_password_hash, $reset_user);
+                    $changepass_stmt->execute();
+
+                    send_email("temp_password", $row["email"], $reset_data);
+                    outputMessage("ok", [["message", "Successfully reseted user password."]], true);
+                } else {
+                    outputMessage("error", [["message", "Could not find account with the username."]], true);
+                }
+            } else if (isset($_POST["ban_user"])) {
+                // Ban user
+                $ban_user = $_POST["ban_user"];
+                $ban_role = "banned";
+
+                $banuser_sql = "UPDATE `accounts` SET `role` = ? WHERE `username` = ?";
+                $banuser_stmt = $conn->prepare($banuser_sql);
+                $banuser_stmt->bind_param("ss", $ban_role, $ban_user);
+                $banuser_stmt->execute();
+
+                outputMessage("ok", [["message", "Successfully banned user."]], true);
+            } else if (isset($_POST["unban_user"])) {
+                // Unban user
+                $unban_user = $_POST["unban_user"];
+                $unban_role = "customer";
+
+                $unbanuser_sql = "UPDATE `accounts` SET `role` = ? WHERE `username` = ?";
+                $unbanuser_stmt = $conn->prepare($unbanuser_sql);
+                $unbanuser_stmt->bind_param("ss", $unban_role, $unban_user);
+                $unbanuser_stmt->execute();
+
+                outputMessage("ok", [["message", "Successfully unbanned user."]], true);
+            } else {
+                outputMessage("ok", [["admin", true]], true);
+            }
         } else {
             outputMessage("error", [["message", "You do not have the permission to view this page."]], true);
         }

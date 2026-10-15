@@ -59,15 +59,6 @@ function parseVMDetails($vmid, $node, $token_id, $token_value, $username, $is_ad
 
 function parseStorageOptions($node)
 {
-    // $login_data = [
-    //     'hostname' => getHost(),
-    //     'username' => $username,
-    //     'realm' => 'pve',
-    //     'token_name' => $tokenid,
-    //     'token_value' => $token_value
-    // ];
-    // Request::Login($login_data);
-
     Request::Login(privilegeLogin());
     $nodes = new Nodes();
 
@@ -167,7 +158,15 @@ function parseNodeInfo($node)
         "cpu_family" => $cpu->model,
     ];
 
-    var_dump($cpu_list);
+    $node_data = [
+        "total_memory" => $total_memory,
+        "available_memory" => $available_memory,
+        "cpu_usage" => $cpu_usage,
+        "uptime" => $uptime,
+        "cpu" => $cpu_list
+    ];
+
+    return $node_data;
 }
 
 function parseVMStatus($vmid, $node, $token_id, $token_value, $username, $is_admin = false)
