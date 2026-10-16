@@ -10,6 +10,7 @@ header('Access-Control-Allow-Credentials: true');
 require_once 'misc/database.php';
 require_once 'misc/misc.php';
 require_once 'misc/emailer.php';
+require 'twofactor.php';
 
 // Check for session
 $username = "";
@@ -89,6 +90,50 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         } else {
             outputMessage("error", [["message", "User with entered username already exists."]], true);
         }
+    } else if (isset($_POST["new_email"]) && isset($_POST["current_password"])) {
+        $new_email = $_POST["new_email"];
+        $current_password = $_POST["current_password"];
+
+        // password check
+        $passcheck_sql = "SELECT `password` FROM `accounts` WHERE `username` = ?";
+        $passcheck_stmt = $conn->prepare($passcheck_sql);
+        $passcheck_stmt->bind_param("s", $_SESSION["username"]);
+        $passcheck_stmt->execute();
+        $passcheck_result = $passcheck_stmt->get_result();
+        if ($passcheck_result->num_rows == 1) {
+            $row = $passcheck_result->fetch_assoc();
+            if (password_verify($current_password, $row["password"])) {
+                // change email
+                $changemail_sql = "UPDATE `accounts` SET `email` = ? WHERE `username` = ?";
+                $changemail_stmt = $conn->prepare($changemail_sql);
+                $changemail_stmt->bind_param("ss", $new_email, $_SESSION["username"]);
+                if ($changemail_stmt->execute()) {
+                    $verification_hash = generateEmailHash($new_email);
+                    $data = [
+                        "email_hash" => $verification_hash,
+                        "username" => $_SESSION["username"]
+                    ];
+                    send_email("confirm_email", $new_email, $data);
+                    outputMessage("ok", [["message", "Successfully updated email!"]], true);
+                } else {
+                    outputMessage("error", [["message", "Failed to update email. Please contact administrator."]], true);
+                }
+            } else {
+                outputMessage("error", [["message", "The entered current password does not match the one on account. Please try again later."]], true);
+            }
+        }
+    } else if (isset($_POST["cloudflare_api"])) {
+        $cloudflare_api = $_POST["cloudflare_api"];
+
+        // update cloudflare api
+        $updatecloudflare_sql = "UPDATE `accounts` SET `cloudflare_apikey` = ? WHERE `username` = ?";
+        $updatecloudflare_stmt = $conn->prepare($updatecloudflare_sql);
+        $updatecloudflare_stmt->bind_param("ss", $cloudflare_api, $_SESSION["username"]);
+        if ($updatecloudflare_stmt->execute()) {
+            outputMessage("ok", [["message", "Successfully updated Cloudflare API key."]], true);
+        } else {
+            outputMessage("error", [["message", "Failed to update email. Please contact administrator."]], true);
+        }
     } else if (isset($_POST["check_admin"])) {
         if (checkIfAdmin($username)) {
 
@@ -109,7 +154,8 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
                     $temp_password_hash = password_hash($temp_password, PASSWORD_BCRYPT);
 
                     $reset_data = [
-                        "temp_password" => $temp_password
+                        "temp_password" => $temp_password,
+                        "username" => $reset_user
                     ];
 
                     // change password on user account
@@ -151,7 +197,30 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         } else {
             outputMessage("error", [["message", "You do not have the permission to view this page."]], true);
         }
-    } else {
-        outputMessage("error", [["message", "This endpoint does not allow " . $_SERVER["REQUEST_METHOD"] . " request method."]], true);
+    } else if (isset($_POST["twofactor"])) {
+        if ($_POST["twofactor"] == "enable") {
+            // generate new TOTP secret for a user
+            $secret = hash_contents(totp_new_secret($username));
+
+            $enable_sql = "UPDATE `accounts` SET `2FA` = ? WHERE `username` = ?";
+            $enable_stmt = $conn->prepare($enable_sql);
+            $enable_stmt->bind_param("ss", $secret, $_SESSION["username"]);
+            if ($enable_stmt->execute()) {
+                outputMessage("error", [["message", "Successfully enabled 2FA on account - '{$username}'."], ["secret", dehash_contents($secret)]], true);
+            } else {
+                outputMessage("error", [["message", "Failed to enable 2FA on your account. Please try again later"]], true);
+            }
+        } else if ($_POST["twofactor"] == "disable") {
+            $disable_sql = "UPDATE `accounts` SET `2FA` = '' WHERE `username` = ?";
+            $disable_stmt = $conn->prepare($disable_sql);
+            $disable_stmt->bind_param("s", $_SESSION["username"]);
+            if ($disable_stmt->execute()) {
+                outputMessage("error", [["message", "Successfully disabled 2FA on account - '{$username}'."]], true);
+            } else {
+                outputMessage("error", [["message", "Failed to disable 2FA on your account. Please try again later"]], true);
+            }
+        }
     }
+} else {
+    outputMessage("error", [["message", "This endpoint does not allow " . $_SERVER["REQUEST_METHOD"] . " request method."]], true);
 }

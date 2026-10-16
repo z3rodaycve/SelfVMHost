@@ -39,8 +39,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $proxmox_vmid = '';
 
     // proxmox user api
-    $api = getUserToken($username);    
-    $api_token_value = $api;
+    $api = getUserToken($username);
+    $api_token_value = $api[1];
 
     // check for UUID in table
     $check_sql = "SELECT `proxmox_vmid`, `proxmox_node` FROM `$table` WHERE `uuid` = ?";

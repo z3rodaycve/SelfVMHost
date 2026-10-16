@@ -87,9 +87,16 @@ if ($_SERVER["REQUEST_METHOD"] == "GET") {
         $table = "web_hosting";
     }
 
-    $serviceowner_sql = "SELECT `proxmox_vmid`, `proxmox_node` FROM `$table` WHERE `owner` = ? AND `uuid` = ?";
-    $serviceowner_stmt = $conn->prepare($serviceowner_sql);
-    $serviceowner_stmt->bind_param("ss", $username, $_POST["uuid"]);
+    if (checkIfAdmin($username)) {
+        $serviceowner_sql = "SELECT `proxmox_vmid`, `proxmox_node` FROM `$table` WHERE `uuid` = ?";
+        $serviceowner_stmt = $conn->prepare($serviceowner_sql);
+        $serviceowner_stmt->bind_param("s", $_POST["uuid"]);
+    } else {
+        $serviceowner_sql = "SELECT `proxmox_vmid`, `proxmox_node` FROM `$table` WHERE `owner` = ? AND `uuid` = ?";
+        $serviceowner_stmt = $conn->prepare($serviceowner_sql);
+        $serviceowner_stmt->bind_param("ss", $username, $_POST["uuid"]);
+    }
+
     $serviceowner_stmt->execute();
     $serviceowner_result = $serviceowner_stmt->get_result();
 

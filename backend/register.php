@@ -44,38 +44,46 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             outputMessage("error", [["message", "Account with that username already exists."]], true);
         } else {
             $api = create_user($username, $email);
+            $api_hashedkey = hash_contents($api[1]);
 
             $current_date = date("Y-m-d H:i:s");
             $email_verified = False;
             $verification_hash = generateEmailHash($email);
+            $user_role = 'customer';
+            $cloudflare_apikey = '';
 
             if ($temp_create) {
                 $temp_password = generateEmailHash($username);
                 $temp_password_hash = password_hash($temp_password, PASSWORD_BCRYPT);
                 $data = [
-                    "temp_password" => $temp_password
+                    "temp_password" => $temp_password,
+                    "username" => $username
                 ];
                 send_email("temp_password", $email, $data);
 
-                $create_sql = "INSERT INTO `accounts` (`username`, `password`, `email`, `email_hash`, `email_verified`, `2FA`, `role`, `proxmox_tokenid`, `proxmox_api`, `registry_date`, `lastlogin_date`) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)";
+                $create_sql = "INSERT INTO `accounts` (`username`, `password`, `email`, `email_hash`, `email_verified`, `2FA`, `role`, `proxmox_tokenid`, `proxmox_api`, `cloudflare_apikey`, `registry_date`, `lastlogin_date`) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)";
                 $create_stmt = $conn->prepare($create_sql);
-                $user_role = 'customer';
-                $create_stmt->bind_param("ssssssssss", $username, $temp_password_hash, $email, $verification_hash, $email_verified, $user_role, $api[0], $api[1], $current_date, $current_date);
+                $create_stmt->bind_param("ssssssssss", $username, $temp_password_hash, $email, $verification_hash, $email_verified, $user_role, $api[0], $api_hashedkey, $cloudflare_apikey, $current_date, $current_date);
                 if ($create_stmt->execute()) {
                     // send a email with the verification link
                     $data = [
-                        "email_hash" => $verification_hash
+                        "email_hash" => $verification_hash,
+                        "username" => $username
                     ];
                     send_email("confirm_email", $email, $data);
                     outputMessage("ok", [["message", "Successfully registered a new account."]], true);
                 }
             } else {
-                $create_sql = "INSERT INTO `accounts` (`username`, `password`, `email`, `email_hash`, `email_verified`, `2FA`, `role`, `proxmox_tokenid`, `proxmox_api`, `registry_date`, `lastlogin_date`) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)";
+                $create_sql = "INSERT INTO `accounts` (`username`, `password`, `email`, `email_hash`, `email_verified`, `2FA`, `role`, `proxmox_tokenid`, `proxmox_api`, `cloudflare_apikey`, `registry_date`, `lastlogin_date`) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)";
                 $create_stmt = $conn->prepare($create_sql);
-                $user_role = 'customer';
-                $create_stmt->bind_param("ssssssssss", $username, $password_hash, $email, $verification_hash, $email_verified, $user_role, $api[0], $api[1], $current_date, $current_date);
+                $create_stmt->bind_param("ssssssssss", $username, $password_hash, $email, $verification_hash, $email_verified, $user_role, $api[0], $api_hashedkey, $current_date, $current_date);
                 if ($create_stmt->execute()) {
                     // send a email with the verification link
+                    $data = [
+                        "email_hash" => $verification_hash,
+                        "username" => $username
+                    ];
+                    send_email("confirm_email", $email, $data);
                     outputMessage("ok", [["message", "Successfully registered a new account."]], true);
                 }
             }

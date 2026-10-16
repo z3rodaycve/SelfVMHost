@@ -44,7 +44,7 @@ if (!function_exists('getUserToken')) {
         if ($api_result->num_rows == 1) {
             $api_row = $api_result->fetch_assoc();
             $api_token_id = $api_row["proxmox_tokenid"];
-            $api_token_value = $api_row["proxmox_api"];
+            $api_token_value = dehash_contents($api_row["proxmox_api"]);
             return [$api_token_id, $api_token_value];
         } else {
             outputMessage("error", [["message", "Could not find user with given username. Please try re-logging."], ["username", $username]], true);
