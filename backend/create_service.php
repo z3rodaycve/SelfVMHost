@@ -68,12 +68,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $vmid_result = $vmid_stmt->get_result();
 
         $vmid_row = $vmid_result->fetch_assoc();
-        $service_vmid = $vmid_row["proxmox_vmid"] ? $vmid_row["proxmox_vmid"]+1 : null;
+        $service_vmid = $vmid_row["proxmox_vmid"] ? $vmid_row["proxmox_vmid"] + 1 : null;
 
-        if ($service_vmid === null || $service_vmid < $vmid_range[0]){
+        if ($service_vmid === null || $service_vmid < $vmid_range[0]) {
             $service_vmid = $vmid_range[0] + 1;
         }
-        
+
         $uuid = generateUUID();
         $result = createVirtualMachine($prefered_node, $api_token_id, $api_token_value, $username, $uuid, $service_vmid, $vcpu, $cpu_sockets, $ram_memory, $network_face, $iso, $scsi_disk, $virtio_disk, $ide_disk, $sata_disk);
 
@@ -85,6 +85,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $friendly_name = randomFriendlyName();
         $current_date = date("Y-m-d H:i:s");
         $expiry_date = date("Y-m-d H:i:s", strtotime($current_date) + (int)$service_length);
+        $overview_url = "http://localhost:5173/";
 
         $service_sql = "INSERT INTO `services` (`service_type`, `uuid`, `owner`, `created_date`, `expiry_date`) VALUES (?, ?, ?, ?, ?)";
         $service_stmt = $conn->prepare($service_sql);
@@ -98,12 +99,28 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $vm_stmt = $conn->prepare($vm_sql);
             $vm_stmt->bind_param("sssssss", $uuid, $friendly_name, $service_vmid, $prefered_node, $allow_portforwarding, $current_date, $service_owner);
             $vm_stmt->execute();
+
+            $overview_url .= "vm_overview/{$uuid}";
+            $service_type = "Virtual Machine";
         } else if ($service_type == "web_hosting") {
             $webhost_sql = "INSERT INTO `web_hosting` (`uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `domain_name`, `allow_portforwarding`, `date_of_creation`, `owner`) VALUES (?,?,?,?,?,?,?,?)";
             $webhost_stmt = $conn->prepare($webhost_sql);
             $webhost_stmt->bind_param("ssssssss", $uuid, $friendly_name, $service_vmid, $prefered_node, $domain_name, $allow_portforwarding, $current_date, $service_owner);
             $webhost_stmt->execute();
+
+            $overview_url .= "webhost_overview/{$uuid}";
+            $service_type = "Web Hosting";
         }
+
+        // send email to user
+        $ram_gb = ceil($ram_memory / 1024);
+        $email_data = [
+            "username" => $service_owner,
+            "url" => $overview_url,
+            "service_type" => $service_type,
+            "specs" => "{$vcpu}vCPUs, {$ram_gb}GB RAM, {$iso}"
+        ];
+        send_email("new_service", $service_owner, $email_data);
         outputMessage("ok", [["message", "Successfully created a new {$service_type}."], ["uuid", $uuid]], true);
     } else {
         outputMessage("error", [["message", "You don't have permission to view this page."]], true);

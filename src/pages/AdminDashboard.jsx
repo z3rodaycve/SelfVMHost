@@ -13,8 +13,13 @@ import '../index.css';
 
 function AdminDashboard() {
     const navigate = useNavigate();
-    const [search_bar, showSearchBar] = useState();
     const username = UseCheckSession(); // check for session
+
+    // search
+    const [search_bar, showSearchBar] = useState();
+    const [users_query, setUsersQuery] = useState("");
+    const [vms_query, setVmsQuery] = useState("");
+    const [webhost_query, setWebhostQuery] = useState("");
 
     const [modal_type, setModalType] = useState(null);
     const [modal_id, setModalId] = useState(null);
@@ -44,7 +49,6 @@ function AdminDashboard() {
     }
 
     function openModal(modal_type, id) {
-        console.log(modal_type);
         setModalType(modal_type);
         setModalId(id);
     }
@@ -75,7 +79,7 @@ function AdminDashboard() {
                                         <h2>Users</h2>
                                         <button onClick={() => openModal('create_user')}><Plus width="16" /></button>
                                         <button onClick={() => showSearchBar("users")}><Search width="16" /></button>
-                                        <input type="text" placeholder="Search" class={`${search_bar == "users" ? "block" : "hidden"}`} />
+                                        <input type="text" placeholder="Search" class={`${search_bar == "users" ? "block" : "hidden"}`} onChange={(e) => setUsersQuery(e.target.value)} value={users_query}/>
                                     </div>
                                     <div className="overflow-x-auto rounded-lg mt-5 border border-(--main-border)">
                                         <table>
@@ -93,7 +97,13 @@ function AdminDashboard() {
                                                     if (parsed_details) {
                                                         let user_rows = [];
 
-                                                        Object.entries(parsed_details.data.users).forEach(user_row => {
+                                                        Object.entries(parsed_details.data.users)
+                                                        .filter(user_row =>
+                                                            user_row[1].username
+                                                                .toLowerCase()
+                                                                .includes(users_query.toLowerCase().trim())
+                                                        )
+                                                        .forEach(user_row => {
                                                             user_rows.push(
                                                                 <tr key={user_index} className="max-sm:text-sm">
                                                                     <td>{user_index}</td>
@@ -120,7 +130,7 @@ function AdminDashboard() {
                                         <h2>Virtual Machines</h2>
                                         <button onClick={() => openModal('create_vm')}><Plus width="16" /></button>
                                         <button onClick={() => showSearchBar("vms")}><Search width="16" /></button>
-                                        <input type="text" placeholder="Search" class={`${search_bar == "vms" ? "block" : "hidden"}`} />
+                                        <input type="text" placeholder="Search" class={`${search_bar == "vms" ? "block" : "hidden"}`} onChange={(e) => setVmsQuery(e.target.value)} value={vms_query} />
                                     </div>
                                     <div className="overflow-x-auto rounded-lg mt-5 border border-(--main-border)">
                                         <table>
@@ -138,7 +148,13 @@ function AdminDashboard() {
                                                     if (parsed_details) {
                                                         let vm_rows = [];
 
-                                                        Object.entries(parsed_details.data.vms).forEach(vm_row => {
+                                                        Object.entries(parsed_details.data.vms)
+                                                        .filter(vm_row =>
+                                                            vm_row[1].vm_db.uuid
+                                                                .toLowerCase()
+                                                                .includes(vms_query.toLowerCase().trim())
+                                                        )
+                                                        .forEach(vm_row => {
                                                             vm_rows.push(
                                                                 <tr key={vms_index} className="max-sm:text-sm">
                                                                     <td>{vms_index}</td>
@@ -166,7 +182,7 @@ function AdminDashboard() {
                                         <h2>Web Hosting</h2>
                                         <button onClick={() => openModal("create_webhost")}><Plus width="16" /></button>
                                         <button onClick={() => showSearchBar("webhost")}><Search width="16" /></button>
-                                        <input type="text" placeholder="Search" class={`${search_bar == "webhost" ? "block" : "hidden"}`} />
+                                        <input type="text" placeholder="Search" class={`${search_bar == "webhost" ? "block" : "hidden"}`} onChange={(e) => setWebhostQuery(e.target.value)} value={webhost_query} />
                                     </div>
                                     <div className="overflow-x-auto rounded-lg mt-5 border border-(--main-border)">
                                         <table>
@@ -185,7 +201,13 @@ function AdminDashboard() {
                                                     if (parsed_details) {
                                                         let webhost_rows = [];
 
-                                                        Object.entries(parsed_details.data.webhost).forEach(webhost_row => {
+                                                        Object.entries(parsed_details.data.webhost)
+                                                        .filter(webhost_row =>
+                                                            webhost_row[1].webhost_db.uuid
+                                                                .toLowerCase()
+                                                                .includes(webhost_query.toLowerCase().trim())
+                                                        )
+                                                        .forEach(webhost_row => {
                                                             webhost_rows.push(
                                                                 <tr key={webhost_index} className="max-sm:text-sm">
                                                                     <td>{webhost_index}</td>

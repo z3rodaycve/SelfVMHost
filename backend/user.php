@@ -206,7 +206,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
             $enable_stmt = $conn->prepare($enable_sql);
             $enable_stmt->bind_param("ss", $secret, $_SESSION["username"]);
             if ($enable_stmt->execute()) {
-                outputMessage("error", [["message", "Successfully enabled 2FA on account - '{$username}'."], ["secret", dehash_contents($secret)]], true);
+                outputMessage("ok", [["message", "Successfully enabled 2FA on account - '{$username}'."], ["secret", dehash_contents($secret)]], true);
             } else {
                 outputMessage("error", [["message", "Failed to enable 2FA on your account. Please try again later"]], true);
             }
@@ -215,9 +215,23 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
             $disable_stmt = $conn->prepare($disable_sql);
             $disable_stmt->bind_param("s", $_SESSION["username"]);
             if ($disable_stmt->execute()) {
-                outputMessage("error", [["message", "Successfully disabled 2FA on account - '{$username}'."]], true);
+                outputMessage("ok", [["message", "Successfully disabled 2FA on account - '{$username}'."]], true);
             } else {
                 outputMessage("error", [["message", "Failed to disable 2FA on your account. Please try again later"]], true);
+            }
+        } else if ($_POST["twofactor"] == "check") {
+            $check2fa_sql = "SELECT `2FA` FROM `accounts` WHERE `username` = ?";
+            $check2fa_stmt = $conn->prepare($check2fa_sql);
+            $check2fa_stmt->bind_param("s", $_SESSION["username"]);
+            $check2fa_stmt->execute();
+            $check2fa_result = $check2fa_stmt->get_result();
+            if ($check2fa_result->num_rows == 1) {
+                $row = $check2fa_result->fetch_assoc();
+                if ($row["2FA"] != "") {
+                    outputMessage("ok", [["twofactor", true]], true);
+                } else {
+                    outputMessage("ok", [["twofactor", false]], true);
+                }
             }
         }
     }

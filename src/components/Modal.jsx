@@ -7,29 +7,49 @@ function Modal({ modal_type, data, id, onClose }) {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     const [show_status, showStatus] = useState(false);
     const [status_message, setStatusMessage] = useState("");
-
     const [modal, setModal] = useState(modal_type);
+
+    // Hosting
+    const [nodeinfo, setNodeInfo] = useState(null);
     const [service_status, setServiceStatus] = useState(null);
+
+    // User
     const [username, setUserUsername] = useState('');
     const [useremail, setUserEmail] = useState('');
 
     let vm_index = 0;
 
-    async function checkStatus(service_type) {
+    // helper functions
+    async function setStatus(message) {
+        showStatus(true);
+        setStatusMessage(message);
+        await sleep(3000);
+        showStatus(false);
+    }
+
+    // Hosting Functions
+    async function changeNodeInfo(service_type) {
         if (service_type == "create_vm" || service_type == "create_webhost") {
             console.log('create_vm');
             const status_request = await fetch("http://localhost/selfvmhost/backend/services/get_nodeinfo.php", { credentials: "include" });
             const status_response = await status_request.json();
 
             if (status_response.status == "ok") {
-                setServiceStatus(status_response);
+                setNodeInfo(status_response);
             }
         } else {
+            let uuid;
+            if (service_type == "virtual_machines"){
+                uuid = data.data.vms[id].vm_db.uuid;
+            } else if (service_type == "web_hosting"){
+                uuid = data.data.webhost[id].webhost_db.uuid;
+            }
+
             const status_request = await fetch("http://localhost/selfvmhost/backend/services/get_service.php", { method: "POST", body: new URLSearchParams({ uuid: data.data.vms[id].vm_db.uuid, service_type: service_type }), credentials: 'include' });
             const status_response = await status_request.json();
 
             if (status_response.status == "ok") {
-                setServiceStatus(status_response.service_status);
+                setNodeInfo(status_response.nodeinfo);
             }
         }
     }
@@ -41,58 +61,55 @@ function Modal({ modal_type, data, id, onClose }) {
         } else if (service_type == "web_hosting") {
             uuid = data.data.webhost[id].webhost_db.uuid;
         }
-        const base_response = await fetch("http://localhost/selfvmhost/backend/services/status.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: service_type, action_type: action_type }), credentials: 'include' });
+        const base_request = await fetch("http://localhost/selfvmhost/backend/services/status.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: service_type, action_type: action_type }), credentials: 'include' });
+        const base_response = await base_request.json();
+        setStatus(base_response.message);
     }
 
+    async function getStatus(uuid, service_type) {
+        const status_response = await fetch("http://localhost/selfvmhost/backend/services/services_overview.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: service_type }), credentials: "include" });
+        const status_result = await status_response.json();
+        if (status_result.status === "ok") {
+            setServiceStatus(JSON.parse(status_result.service_status));
+        }
+    }
+
+    // User Functions
     async function createUser() {
         const createuser_request = await fetch("http://localhost/selfvmhost/backend/register.php", { method: "POST", body: new URLSearchParams({ username: username, email: useremail, tempcreate: 1 }) });
         const createuser_response = await createuser_request.json();
-
-        showStatus(true);
-        setStatusMessage(createuser_response.message);
-        await sleep(3000);
-        showStatus(false);
+        setStatus(createuser_response.message);
     }
 
     async function banUser() {
         const banuser_request = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: 1, ban_user: data.data.users[id].username }), credentials: "include" });
         const banuser_response = await banuser_request.json();
-
-        showStatus(true);
-        setStatusMessage(banuser_response.message);
-        await sleep(3000);
-        showStatus(false);
+        setStatus(banuser_response.message);
     }
 
     async function unbanUser() {
         const unbanuser_request = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: 1, unban_user: data.data.users[id].username }), credentials: "include" });
         const unbanuser_response = await unbanuser_request.json();
-
-        showStatus(true);
-        setStatusMessage(unbanuser_response.message);
-        await sleep(3000);
-        showStatus(false);
+        setStatus(unbanuser_response.message);
     }
 
     async function resetUserPass() {
         const resetuserpass_request = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: 1, resetpass_user: data.data.users[id].username }), credentials: "include" });
         const resetuserpass_response = await resetuserpass_request.json();
-
-        showStatus(true);
-        setStatusMessage(resetuserpass_response.message);
-        await sleep(3000);
-        showStatus(false);
+        setStatus(resetuserpass_response.message);
     }
 
     useEffect(() => {
         if (modal == "vm_info") {
-            checkStatus("virtual_machines");
+            changeNodeInfo("virtual_machines");
+            getStatus(data.data.vms[id].vm_db.uuid, "virtual_machines");
         } else if (modal == "webhost_info") {
-            checkStatus("web_hosting");
+            changeNodeInfo("web_hosting");
+            getStatus(data.data.webhost[id].webhost_db.uuid, "web_hosting");
         } else if (modal == "create_vm") {
-            checkStatus("create_vm");
+            changeNodeInfo("create_vm");
         } else if (modal == "create_webhost") {
-            checkStatus("create_webhost");
+            changeNodeInfo("create_webhost");
         }
     }, [modal, id]);
     return (
@@ -153,6 +170,10 @@ function Modal({ modal_type, data, id, onClose }) {
                                 <div class="flex items-center justify-between">
                                     <p>Email:</p>
                                     <span class="flex gap-1 bg-(--darker-bg) px-2 rounded-xl">{data.data.users[id].email_verified == 1 ? (<BadgeCheck width="16" />) : ''}{data.data.users[id].email}</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <p>2FA:</p>
+                                    <span class="flex gap-1 bg-(--darker-bg) px-2 rounded-xl">{data.data.users[id]["2FA"] != "" ? (<BadgeCheck width="16" />) : (<X width="16"/>)}</span>
                                 </div>
                                 <div class="flex items-center justify-between">
                                     <p>Date of registration:</p>
@@ -230,7 +251,7 @@ function Modal({ modal_type, data, id, onClose }) {
             </>) : ''}
 
             {/* Virtual Machine Modal */}
-            {modal == "vm_info" ? (
+            {modal == "vm_info" && service_status ? (
                 <>
                     <div class="modal z-10 flex">
                         <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
@@ -244,6 +265,12 @@ function Modal({ modal_type, data, id, onClose }) {
                             <div class="overflow-y-auto max-h-125">
                                 <div class="bg-(--main-bg) rounded-xl p-4">
                                     <div class="flex flex-col gap-1 max-sm:gap-2">
+                                        <div class="flex items-center justify-between mb-2 max-sm:flex-col">
+                                            <p>Status:</p>
+                                            <span class="flex items-center gap-2 opacity-80">
+                                                {service_status.status === "stopped" ? (<><div class="status_ico red"></div>Stopped</>) : service_status.status === "running" ? (<><div class="status_ico green"></div>Up</>) : service_status.status === "unknown" ? (<><div class="status_ico down"></div>Unknown</>) : ''}
+                                            </span>
+                                        </div>
                                         <div class="flex items-center justify-between max-sm:flex-col">
                                             <p>Friendly Name:</p>
                                             <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.friendly_name}</span>
@@ -279,17 +306,17 @@ function Modal({ modal_type, data, id, onClose }) {
                                             <div class="mt-2 w-full h-0.5 bg-white/10"></div>
                                         </div>
 
-                                        {service_status ? (<>
+                                        {nodeinfo ? (<>
                                             <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
                                                 <h2 class="font-semibold">Additional Info:</h2>
                                                 <div class="my-2 w-full h-0.5 bg-white/10"></div>
                                                 <div class="flex items-center justify-between max-sm:flex-col">
                                                     <p>Procesor Usage (CPU):</p>
-                                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{service_status.cpu_usage}%</span>
+                                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{nodeinfo.cpu_usage}%</span>
                                                 </div>
                                                 <div class="flex items-center justify-between max-sm:flex-col">
                                                     <p>Network used (since last run):</p>
-                                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{service_status.network_in + service_status.network_out}MB</span>
+                                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{nodeinfo.network_in + nodeinfo.network_out}MB</span>
                                                 </div>
                                                 <div class="flex items-center justify-between max-sm:flex-col">
                                                     <p>Port Forwarding:</p>
@@ -319,6 +346,14 @@ function Modal({ modal_type, data, id, onClose }) {
                                             <button onClick={() => changeStatus("virtual_machines", "force_stop")}>Force power off VM</button>
                                             <button onClick={() => changeStatus("virtual_machines", "reboot")}>Restart VM</button>
                                         </div>
+
+                                        {/* Status Message */}
+                                        <div class={`${show_status ? "block" : "hidden"} my-5`}>
+                                            <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                                                <p>{status_message}</p>
+                                            </div>
+                                        </div>
+
                                     </div>
                                 </div>
                             </div>
@@ -327,7 +362,7 @@ function Modal({ modal_type, data, id, onClose }) {
                 </>) : ''}
 
             {/* Web Hosting Modal */}
-            {modal == "webhost_info" ? (<>
+            {modal == "webhost_info" && service_status ? (<>
                 <div class="modal z-10 flex">
                     <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
                         <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
@@ -340,6 +375,12 @@ function Modal({ modal_type, data, id, onClose }) {
                         <div class="overflow-y-auto max-h-125">
                             <div class="bg-(--main-bg) rounded-xl p-4">
                                 <div class="flex flex-col gap-1 max-sm:gap-2">
+                                    <div class="flex items-center justify-between mb-2 max-sm:flex-col">
+                                        <p>Status:</p>
+                                        <span class="flex items-center gap-2 opacity-80">
+                                            {service_status.status === "stopped" ? (<><div class="status_ico red"></div>Stopped</>) : service_status.status === "running" ? (<><div class="status_ico green"></div>Up</>) : service_status.status === "unknown" ? (<><div class="status_ico down"></div>Unknown</>) : ''}
+                                        </span>
+                                    </div>
                                     <div class="flex items-center justify-between max-sm:flex-col">
                                         <p>Friendly Name:</p>
                                         <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.webhost[id].webhost_db.friendly_name}</span>
@@ -467,7 +508,7 @@ function Modal({ modal_type, data, id, onClose }) {
             </>) : ''}
 
             {/* Create Virtual Machines Modal */}
-            {modal == "create_vm" && service_status ? (<>
+            {modal == "create_vm" && nodeinfo ? (<>
                 <div class={`modal z-10 ${modal === "create_vm" ? "flex" : "hidden"}`}>
                     <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
                         <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
@@ -497,7 +538,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                                     <small>vCPU</small>
                                                 </div>
                                             </div>
-                                            <small class="flex justify-end max-sm:justify-center mt-2">Available {service_status.node_info.cpu[0].vcpus} vCPU</small>
+                                            <small class="flex justify-end max-sm:justify-center mt-2">Available {nodeinfo.node_info.cpu[0].vcpus} vCPU</small>
                                         </div>
 
                                         <div class="mb-2">
@@ -508,7 +549,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                                     <small>MB</small>
                                                 </div>
                                             </div>
-                                            <small class="flex justify-end max-sm:justify-center mt-2">Available {service_status.node_info.available_memory}GB RAM ({service_status.node_info.total_memory}GB installed)</small>
+                                            <small class="flex justify-end max-sm:justify-center mt-2">Available {nodeinfo.node_info.available_memory}GB RAM ({nodeinfo.node_info.total_memory}GB installed)</small>
                                         </div>
 
                                         <div class="flex flex-col items-center gap-3 justify-between mb-5">
@@ -532,11 +573,11 @@ function Modal({ modal_type, data, id, onClose }) {
                                                         </thead>
                                                         <tbody>
                                                             {(() => {
-                                                                if (service_status) {
+                                                                if (nodeinfo) {
                                                                     let storage_rows = [];
                                                                     let storage_index = 0;
 
-                                                                    Object.entries(service_status.storage).forEach(([storage, storage_obj]) => {
+                                                                    Object.entries(nodeinfo.storage).forEach(([storage, storage_obj]) => {
                                                                         storage_rows.push(
                                                                             <tr key={storage_index} className="max-sm:text-sm">
                                                                                 <td>{storage_obj.disk_type}</td>
@@ -572,11 +613,11 @@ function Modal({ modal_type, data, id, onClose }) {
                                                         </thead>
                                                         <tbody>
                                                             {(() => {
-                                                                if (service_status) {
+                                                                if (nodeinfo) {
                                                                     let network_rows = [];
                                                                     let network_index = 0;
 
-                                                                    Object.entries(service_status.network).forEach(([network, network_obj]) => {
+                                                                    Object.entries(nodeinfo.network).forEach(([network, network_obj]) => {
                                                                         network_rows.push(
                                                                             <tr key={network_index} className="max-sm:text-sm">
                                                                                 <td>{network_obj.interface}</td>
@@ -632,7 +673,7 @@ function Modal({ modal_type, data, id, onClose }) {
             </>) : ''}
 
             {/* Create Web Hosting Modal */}
-            {modal == "create_webhost" && service_status ? (<>
+            {modal == "create_webhost" && nodeinfo ? (<>
                 <div class="modal z-10 flex">
                     <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
                         <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
@@ -666,7 +707,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                                     <small>vCPU</small>
                                                 </div>
                                             </div>
-                                            <small class="flex justify-end max-sm:justify-center mt-2">Available {service_status.node_info.cpu[0].vcpus} vCPU</small>
+                                            <small class="flex justify-end max-sm:justify-center mt-2">Available {nodeinfo.node_info.cpu[0].vcpus} vCPU</small>
                                         </div>
 
                                         <div class="mb-2">
@@ -677,7 +718,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                                     <small>MB</small>
                                                 </div>
                                             </div>
-                                            <small class="flex justify-end max-sm:justify-center mt-2">Available {service_status.node_info.available_memory}GB RAM ({service_status.node_info.total_memory}GB installed)</small>
+                                            <small class="flex justify-end max-sm:justify-center mt-2">Available {nodeinfo.node_info.available_memory}GB RAM ({nodeinfo.node_info.total_memory}GB installed)</small>
                                         </div>
 
                                         <div class="flex flex-col items-center gap-3 justify-between mb-5">
@@ -701,11 +742,11 @@ function Modal({ modal_type, data, id, onClose }) {
                                                         </thead>
                                                         <tbody>
                                                             {(() => {
-                                                                if (service_status) {
+                                                                if (nodeinfo) {
                                                                     let storage_rows = [];
                                                                     let storage_index = 0;
 
-                                                                    Object.entries(service_status.storage).forEach(([storage, storage_obj]) => {
+                                                                    Object.entries(nodeinfo.storage).forEach(([storage, storage_obj]) => {
                                                                         storage_rows.push(
                                                                             <tr key={storage_index} className="max-sm:text-sm">
                                                                                 <td>{storage_obj.disk_type}</td>
@@ -741,11 +782,11 @@ function Modal({ modal_type, data, id, onClose }) {
                                                         </thead>
                                                         <tbody>
                                                             {(() => {
-                                                                if (service_status) {
+                                                                if (nodeinfo) {
                                                                     let network_rows = [];
                                                                     let network_index = 0;
 
-                                                                    Object.entries(service_status.network).forEach(([network, network_obj]) => {
+                                                                    Object.entries(nodeinfo.network).forEach(([network, network_obj]) => {
                                                                         network_rows.push(
                                                                             <tr key={network_index} className="max-sm:text-sm">
                                                                                 <td>{network_obj.interface}</td>

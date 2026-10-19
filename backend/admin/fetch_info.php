@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
     $fetched_webhosting = [];
 
     // fetch users
-    $user_sql = "SELECT `username`, `email`, `role`, `registry_date`, `lastlogin_date`, `email_verified` FROM `accounts`";
+    $user_sql = "SELECT `username`, `email`, `2FA`, `role`, `registry_date`, `lastlogin_date`, `email_verified` FROM `accounts`";
     $user_stmt = $conn->prepare($user_sql);
     $user_stmt->execute();
     $user_result = $user_stmt->get_result();

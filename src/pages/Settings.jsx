@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import QRCode from "react-qr-code";
 
 import TopBar from "../components/TopBar.jsx";
 import UseCheckSession from '../components/CheckSession.jsx';
@@ -14,24 +15,70 @@ function SettingsPage() {
     const [current_password, setCurrentPassword] = useState("");
     const [new_password, setNewPassword] = useState("");
     const [cloudflare_api, setCloudflareAPI] = useState("");
+    const [twofactor_secret, setTwoFactorSecret] = useState("");
+    const [qr_code, setQRCodeValue] = useState("");
+    const [has_twofactor, setHasTwoFactor] = useState(false);
 
     const [show_status, showStatus] = useState(false);
     const [status_message, setStatusMessage] = useState("");
 
-    async function saveSettings() {
+    async function saveSettings(twofa = null) {
+        let status_msg = '';
+
         if (new_username.length > 0 && current_password.length > 0) {
             // username change
+            const userchange_req = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ new_username: new_username }), credentials: "include" });
+            const userchange_res = await userchange_req.json();
+            status_msg = userchange_res.message;
         } else if (current_password.length > 0 && new_password.length > 0) {
+            // change password
             const change_pass = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ current_password: current_password, new_password: new_password }), credentials: "include" });
             const change_pass_res = await change_pass.json();
-
-            showStatus(true);
-            setStatusMessage(change_pass_res.message);
-            await sleep(2000);
-            showStatus(false);
+            status_msg = change_pass_res.message;
+        } else if (new_email.length > 0 && current_password.length > 0) {
+            // change email
+            const newemail_req = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ new_email: new_email, current_password: current_password }), credentials: "include" });
+            const newemail_res = await newemail_req.json();
+            status_msg = newemail_res.message;
         } else if (cloudflare_api.length > 0) {
             // change cloudflare api token
+            const cloudflareapi_req = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ cloudflare_api: cloudflare_api }), credentials: "include" });
+            const cloudflareapi_res = await cloudflareapi_req.json();
+            status_msg = cloudflareapi_res.message;
+        } else if (twofa != null) {
+            if (twofa == "enable") {
+                // enable 2FA
+                const enable_req = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ twofactor: "enable" }), credentials: "include" });
+                const enable_res = await enable_req.json();
+                if (enable_res.secret) {
+                    setQRCodeValue(`otpauth://totp/admin?secret=${enable_res.secret}&issuer=SelfVMHost`);
+                    setTwoFactorSecret(enable_res.secret);
+                }
+                status_msg = enable_res.message;
+                setHasTwoFactor(true);
+            } else if (twofa == "disable") {
+                // disable 2FA
+                const disable_req = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ twofactor: "disable" }), credentials: "include" });
+                const disable_res = await disable_req.json();
+                status_msg = disable_res.message;
+                setHasTwoFactor(false);
+            } else if (twofa == "check") {
+                // check if 2FA is enabled
+                const checktwofa_req = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ twofactor: "check" }), credentials: "include" });
+                const checktwofa_res = await checktwofa_req.json();
+                if (checktwofa_res.twofactor){
+                    setHasTwoFactor(true);
+                } else {
+                    setHasTwoFactor(false);
+                }
+                return;
+            }
         }
+
+        showStatus(true);
+        setStatusMessage(status_msg);
+        await sleep(2000);
+        showStatus(false);
 
         // clear all inputs
         setNewUsername("");
@@ -39,6 +86,10 @@ function SettingsPage() {
         setNewPassword("");
         setCloudflareAPI("");
     }
+
+    useEffect(() => {
+        saveSettings("check");
+    }, []);
     return (
         <>
             <div class="md:flex md:flex-col md:items-center w-full min-w-0 pb-10">
@@ -77,8 +128,17 @@ function SettingsPage() {
                             <div class="flex items-center justify-between max-sm:gap-10">
                                 <p>2FA: </p>
                                 <div class="flex gap-2">
-                                    <button>Enable 2FA</button>
-                                    <button class="flex gap-2"><Lock width="16" />Disable 2FA</button>
+                                    {has_twofactor ?  (<><button class="flex gap-2" onClick={() => saveSettings("disable")}><Lock width="16" />Disable 2FA</button></>)
+                                    : (<><button onClick={() => saveSettings("enable")}>Enable 2FA</button></>)}
+                                </div>
+                            </div>
+
+                            {/* Two Factor Settings */}
+                            <div class={`${twofactor_secret ? 'flex' : 'hidden'} items-center bg-(--darker-bg) rounded-lg border border-(--main-border) p-4`}>
+                                <div class="flex flex-col">
+                                    <p class="break-all">Your 2FA secret is: <b>{twofactor_secret}</b></p>
+                                    <small>Import it manually (e.g. through Google Authenticator) by copy-pasting this secret, or scan this QR code below.</small>
+                                    <QRCode class="mt-5 " size="128" value={qr_code} />
                                 </div>
                             </div>
                         </div>
