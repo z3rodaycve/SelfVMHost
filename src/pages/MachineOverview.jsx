@@ -72,9 +72,33 @@ function MachineOverview() {
                                                     <span class="tag">{Math.floor(machine_data.installed_memory / 1000)} GB RAM</span>
                                                     <span class="tag">{Math.floor(machine_data.storage_space / 1000)} GB STORAGE</span>
                                                 </div>
+
                                                 <div class="flex justify-between items-center mt-4">
                                                     <span>Status:</span>
                                                     <span class="flex items-center gap-2 opacity-80">{service_status.status === "stopped" ? (<><div class="status_ico red"></div>Stopped</>) : service_status.status === "running" ? (<><div class="status_ico green"></div>Up</>) : service_status.status === "unknown" ? (<><div class="status_ico down"></div>Unknown</>) : ''}</span>
+                                                </div>
+
+                                                {/* VM Statistics */}
+                                                <div class={`my-5 ${service_status.cpu_usage == 0 ? 'hidden' : 'flex'}`}>
+                                                    <div class="flex justify-between items-center">
+                                                        <span>Total uptime:</span>
+                                                        <span class="flex items-center gap-2 opacity-80">{service_status.uptime > 3600 ? `${(Math.round(service_status.uptime / 3600))} hr` : service_status.uptime > 86400 ? `${(Math.round(service_status.uptime / 86400))} day/s` : `${Math.round(service_status.uptime / 60)} minute/s`}</span>
+                                                    </div>
+
+                                                    <div class="flex justify-between items-center">
+                                                        <span>CPU usage:</span>
+                                                        <span class="flex items-center gap-2 opacity-80">{Math.round(service_status.cpu_usage * 100)}%</span>
+                                                    </div>
+
+                                                    <div class="flex justify-between items-center">
+                                                        <span>Memory (RAM) usage:</span>
+                                                        <span class="flex items-center gap-2 opacity-80">{service_status.memory_usage > 10 ** 9 ? `${(Math.round(service_status.memory_usage / 10 ** 9))} GB` : `${(Math.round(service_status.memory_usage / 10 ** 6))} MB`}</span>
+                                                    </div>
+
+                                                    <div class="flex justify-between items-center">
+                                                        <span>Network usage:</span>
+                                                        <span class="flex items-center gap-2 opacity-80">{service_status.total_network > 10 ** 12 ? `${(Math.round(service_status.total_network / 10 ** 12))} TB` : service_status.total_network > 10 ** 9 ? `${(Math.round(service_status.total_network / 10 ** 9))} GB` : `${(Math.round(service_status.total_network / 10 ** 6))} MB`}</span>
+                                                    </div>
                                                 </div>
 
                                                 <div class="flex gap-1 flex-col w-fit mb-5">

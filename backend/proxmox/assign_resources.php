@@ -13,48 +13,103 @@ use Proxmox\Request;
 use Proxmox\Nodes;
 use Proxmox\Access;
 
-function createVirtualMachine($node, $tokenid, $token_value, $username, $uuid, $vmid, $vcpu, $sockets, $ram, $network, $iso, $scsi_disk = null, $virtio_disk = null, $ide_disk = null, $sata_disk = null)
+function waitForProxmox($nodes, $node, $upid, $timeout = 600)
+{
+    $deadline = time() + $timeout;
+
+    do {
+        $response = $nodes->tasksStatus($node, $upid);
+        $status = $response->data ?? null;
+
+        if (is_array($status)) {
+            $status = (object)$status;
+        }
+
+        if (!is_object($status)) {
+            outputMessage("error", [["message", "Unexpected task response"]], true);
+        }
+
+        if (($status->status ?? null) === 'stopped') {
+            if (($status->exitstatus ?? null) !== 'OK') {
+                outputMessage("error", [["message", "Proxmox task failed - {$status->exitstatus}"]], true);
+            }
+            return;
+        }
+
+        usleep(500000);
+    } while (time() < $deadline);
+
+    outputMessage("error", [["message", "Proxmox task timed out"]], true);
+}
+
+function createVirtualMachine($node, $tokenid, $token_value, $username, $uuid, $vmid, $vcpu, $sockets, $ram, $network, $template, $ssh_keys, $system_disk, $scsi_disk = null, $virtio_disk = null, $ide_disk = null, $sata_disk = null)
 {
     $current_date = date("Y-m-d H:i:s");
 
     Request::Login(privilegeLogin());
     $nodes = new Nodes();
     $access = new Access();
-    
+
+    // get the template id
     $config = getDBConfig();
-    $iso_storage = json_decode($config["iso_storage"], true);
-    if (isset($iso_storage[$iso])) {
-        $iso = $iso_storage[$iso];
+    $template_storage = json_decode($config["template_storage"], true);
+    if (isset($template_storage[$template])) {
+        $template = (int)$template_storage[$template];
     } else {
-        outputMessage("error", [["message", "Could not find specified ISO"]], true);
+        outputMessage("error", [["message", "Could not find the specified template for the operating system provided."]], true);
     }
 
-    $vm_data = [
-        'node' => $node,
-        'vmid' => $vmid,
+    $clone_vm_data = [
+        'newid' => (int)$vmid,
         'name' => "SelfVMHost-{$vmid}",
+        'full' => 1,
         'description' => "[SelfVMHost] Virtual Machine created on {$current_date} - UUID: {$uuid}",
+    ];
 
+    $clone_vm = $nodes->qemuClone($node, $template, $clone_vm_data);
+
+    if (!$clone_vm->data) {
+        outputMessage("error", [["message", "Could not clone virtual machine using the provided template."]], true);
+    }
+
+    waitForProxmox($nodes, $node, $clone_vm->data);
+
+    // add storage to the system disk
+    if ($system_disk > 3) {
+        $new_size = (int)$system_disk - 3;
+        $resize_data = [
+            'disk' => 'scsi0',
+            'size' => "+{$new_size}G"
+        ];
+
+        $resize_vm = $nodes->qemuResize($node, $vmid, $resize_data);
+        waitForProxmox($nodes, $node, $resize_vm->data);
+    }
+
+    // vm configuration
+    $vm_data = [
         'cores' => $vcpu,
         'sockets' => $sockets,
         'memory' => $ram,
         'ostype' => 'l26', // linux
-        'ide2' => $iso,
     ];
 
-    if ($network !== null){
+    // SSH keys
+    $vm_data["sshkeys"] = rawurlencode(implode("\n", $ssh_keys));
+
+    if ($network !== null) {
         $network_i = 0;
-        foreach ($network as $network_face){
+        foreach ($network as $network_face) {
             $vm_data["net{$network_i}"] = "virtio,bridge=$network_face";
             $network_i++;
         }
     }
-    
+
     // get all types of storages
     $all_disks = [];
 
     if ($scsi_disk !== null) {
-        $scsi_i = 0;
+        $scsi_i = 1;
         foreach ($scsi_disk as $scsi) {
             $vm_data["scsi{$scsi_i}"] = $scsi;
             array_push($all_disks, "scsi{$scsi_i}");
@@ -92,12 +147,10 @@ function createVirtualMachine($node, $tokenid, $token_value, $username, $uuid, $
         }
     }
 
-    $boot_order = "order=ide2";
-    foreach ($all_disks as $disk) {
-        $boot_order .= ";{$disk}";
+    $vm = $nodes->setQemuConfig($node, $vmid, $vm_data);
+    if (isset($vm->errors) || empty($vm->data) && isset($vm->message)) {
+        outputMessage("error", [["message", "Config failed: " . json_encode($vm)]], true);
     }
-    $vm_data["boot"] = $boot_order;
-    $vm = $nodes->createQemu($node, $vm_data);
 
     // add permission for user
     $permissions = [
@@ -107,5 +160,5 @@ function createVirtualMachine($node, $tokenid, $token_value, $username, $uuid, $
     ];
     $access->updateAcl($permissions);
 
-    return $vm;
+    return true;
 }

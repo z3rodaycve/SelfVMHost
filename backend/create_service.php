@@ -10,6 +10,7 @@ header('Access-Control-Allow-Credentials: true');
 require 'proxmox/assign_resources.php';
 require_once 'misc/database.php';
 require_once 'misc/misc.php';
+require_once 'misc/emailer.php';
 require_once 'proxmox/config.php';
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
@@ -27,6 +28,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $ram_memory = $_POST["ram_memory"];
         $network_face = json_decode($_POST["network_face"], true);
         $iso = $_POST["iso"];
+        $system_disk = isset($_POST["system_disk"]) ? $_POST["system_disk"] : 0;
+        $ssh_keys = isset($_POST["ssh_keys"]) ? json_decode($_POST["ssh_keys"], true) : [];
         $scsi_disk = isset($_POST["scsi_disk"]) ? json_decode($_POST["scsi_disk"], true) : null;
         $virtio_disk = isset($_POST["virtio_disk"]) ? json_decode($_POST["virtio_disk"], true) : null;
         $virtio_disk = isset($_POST["virtio_disk"]) ? json_decode($_POST["virtio_disk"], true) : null;
@@ -75,9 +78,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
 
         $uuid = generateUUID();
-        $result = createVirtualMachine($prefered_node, $api_token_id, $api_token_value, $username, $uuid, $service_vmid, $vcpu, $cpu_sockets, $ram_memory, $network_face, $iso, $scsi_disk, $virtio_disk, $ide_disk, $sata_disk);
+        $result = createVirtualMachine($prefered_node, $api_token_id, $api_token_value, $username, $uuid, $service_vmid, $vcpu, $cpu_sockets, $ram_memory, $network_face, $iso, $ssh_keys, $system_disk, $scsi_disk, $virtio_disk, $ide_disk, $sata_disk);
 
-        if (!isset($result->data)) {
+        if (!$result) {
             outputMessage("error", [["message", "Failed to create {$service_type}. Please try again later."]], true);
         }
 

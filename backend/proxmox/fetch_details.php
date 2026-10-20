@@ -42,7 +42,6 @@ function parseVMDetails($vmid, $node, $token_id, $token_value, $username, $is_ad
     }
 
     $vm_storage = $nodes->qemuAgentGetFsinfo($node, $vmid);
-    $vm_freespace = 0;
     if (!$vm_storage->message == "No QEMU guest agent configured"){
     }
 
@@ -50,7 +49,6 @@ function parseVMDetails($vmid, $node, $token_id, $token_value, $username, $is_ad
         "vcpus" => $vm->data->cores,
         "installed_memory" => $vm->data->memory,
         "storage_space" => $storage_space,
-        "available_space" => $vm_freespace
     ];
 
     return json_encode($vm_details);
@@ -192,10 +190,11 @@ function parseVMStatus($vmid, $node, $token_id, $token_value, $username, $is_adm
     $status_data = [
         "status" => $vm->data->status,
         "cpu_usage" => $vm->data->cpu,
-        "memory_usage" => ($vm->data->mem * (1024 ** 3)),
+        "memory_usage" => ($vm->data->mem),
         "uptime" => $vm->data->uptime,
         "network_in" => $vm->data->netin,
         "network_out" => $vm->data->netout,
+        "total_network" => $vm->data->netin + $vm->data->netout, 
         "disk_read" => $vm->data->diskread,
         "disk_write" => $vm->data->diskwrite
     ];
