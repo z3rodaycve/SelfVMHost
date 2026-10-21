@@ -29,16 +29,18 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $network_face = json_decode($_POST["network_face"], true);
         $iso = $_POST["iso"];
         $system_disk = isset($_POST["system_disk"]) ? $_POST["system_disk"] : 0;
-        $ssh_keys = isset($_POST["ssh_keys"]) ? json_decode($_POST["ssh_keys"], true) : [];
         $scsi_disk = isset($_POST["scsi_disk"]) ? json_decode($_POST["scsi_disk"], true) : null;
         $virtio_disk = isset($_POST["virtio_disk"]) ? json_decode($_POST["virtio_disk"], true) : null;
         $virtio_disk = isset($_POST["virtio_disk"]) ? json_decode($_POST["virtio_disk"], true) : null;
         $ide_disk = isset($_POST["ide_disk"]) ? json_decode($_POST["ide_disk"], true) : null;
         $sata_disk = isset($_POST["sata_disk"]) ? json_decode($_POST["sata_disk"], true) : null;
+        $friendly_name = isset($_POST["vm_friendlyname"]) ? $_POST["vm_friendlyname"] : null;
+        $allow_portforwarding = isset($_POST["allow_portforwarding"]) ? boolval($_POST["allow_portforwarding"]) : False;
 
         // web hosting
         $domain_name = isset($_POST["domain_name"]) ? $_POST["domain_name"] : '';
-        $allow_portforwarding = isset($_POST["allow_portforwarding"]) ? boolval($_POST["allow_portforwarding"]) : False;
+        $allow_mysql = isset($_POST["allow_mysql"]) ? boolval($_POST["allow_mysql"]) : true;
+        $mysql_limit = isset($_POST["mysql_limit"]) ? $_POST["mysql_limit"] : 'None';
 
         if (empty($service_type)) {
             outputMessage("error", [["message", "Service type cannot be empty. Please try again."]], true);
@@ -63,7 +65,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             outputMessage("error", [["message", "Unknown service type"]], true);
         }
 
-        // $vmid_sql = "SELECT `proxmox_vmid` FROM `virtual_machines`, `web_hosting` WHERE `proxmox_vmid` BETWEEN ? AND ? ORDER BY `proxmox_vmid` ASC";
         $vmid_sql = "SELECT `proxmox_vmid` FROM (SELECT `proxmox_vmid` FROM `virtual_machines` WHERE `proxmox_vmid` BETWEEN ? AND ? UNION ALL SELECT `proxmox_vmid` FROM `web_hosting` WHERE `proxmox_vmid` BETWEEN ? AND ?) AS vmids ORDER BY `proxmox_vmid` DESC LIMIT 1";
         $vmid_stmt = $conn->prepare($vmid_sql);
         $vmid_stmt->bind_param("ssss", $vmid_range[0], $vmid_range[1], $vmid_range[0], $vmid_range[1]);
@@ -77,6 +78,18 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $service_vmid = $vmid_range[0] + 1;
         }
 
+
+        // get user saved ssh keys
+        $ssh_keys = [];
+        $sshkeys_sql = "SELECT `ssh_keys` FROM `accounts` WHERE `username` = ?";
+        $sshkeys_stmt = $conn->prepare($sshkeys_sql);
+        $sshkeys_stmt->bind_param("s", $service_owner);
+        $sshkeys_stmt->execute();
+        $sshkeys_result = $sshkeys_stmt->get_result();
+        $sshkeys_row = $sshkeys_result->fetch_assoc();
+
+        $ssh_keys = json_decode($sshkeys_row["ssh_keys"], true);
+
         $uuid = generateUUID();
         $result = createVirtualMachine($prefered_node, $api_token_id, $api_token_value, $username, $uuid, $service_vmid, $vcpu, $cpu_sockets, $ram_memory, $network_face, $iso, $ssh_keys, $system_disk, $scsi_disk, $virtio_disk, $ide_disk, $sata_disk);
 
@@ -85,7 +98,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
 
         // save service to user
-        $friendly_name = randomFriendlyName();
+        $friendly_name = $friendly_name != null ? $friendly_name : randomFriendlyName();
         $current_date = date("Y-m-d H:i:s");
         $expiry_date = date("Y-m-d H:i:s", strtotime($current_date) + (int)$service_length);
         $overview_url = "http://localhost:5173/";
@@ -106,9 +119,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $overview_url .= "vm_overview/{$uuid}";
             $service_type = "Virtual Machine";
         } else if ($service_type == "web_hosting") {
-            $webhost_sql = "INSERT INTO `web_hosting` (`uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `domain_name`, `allow_portforwarding`, `date_of_creation`, `owner`) VALUES (?,?,?,?,?,?,?,?)";
+            $webhost_sql = "INSERT INTO `web_hosting` (`uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `domain_name`, `allow_mysql`, `mysql_limit`, `date_of_creation`, `owner`) VALUES (?, ?,?,?,?,?,?,?,?)";
             $webhost_stmt = $conn->prepare($webhost_sql);
-            $webhost_stmt->bind_param("ssssssss", $uuid, $friendly_name, $service_vmid, $prefered_node, $domain_name, $allow_portforwarding, $current_date, $service_owner);
+            $webhost_stmt->bind_param("ssssssss", $uuid, $friendly_name, $service_vmid, $prefered_node, $domain_name, $allow_mysql, $mysql_limit, $current_date, $service_owner);
             $webhost_stmt->execute();
 
             $overview_url .= "webhost_overview/{$uuid}";

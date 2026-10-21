@@ -95,7 +95,7 @@ function createVirtualMachine($node, $tokenid, $token_value, $username, $uuid, $
     ];
 
     // SSH keys
-    $vm_data["sshkeys"] = rawurlencode(implode("\n", $ssh_keys));
+    $vm_data["sshkeys"] = rawurlencode(implode("\n", (array)$ssh_keys));
 
     if ($network !== null) {
         $network_i = 0;

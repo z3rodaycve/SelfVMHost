@@ -49,123 +49,135 @@ function MachineOverview() {
                     {uuid.length === 36
                         ? (
                             <>
-                                <div class="mx-5">
-                                    <div class="flex flex-col gap-5">
-                                        <div>
-                                            <a class="flex items-center gap-2 underline underline-offset-2 cursor-pointer select-none" onClick={() => setTabOpen(!tab_opened)}><Cog width="16" />VM Options<ChevronDown width="16" /></a>
-                                            <div class={`justify-center ${tab_opened ? "flex" : "hidden"}`}>
-                                                <div class="flex justify-around w-full rounded-2xl bg-[#432818] border border-[#BB9457] mt-5 p-1.5 max-sm:flex-col max-sm:rounded-4xl">
-                                                    <a class={`nav_btn ${tab == "overview" ? "selected" : ""}`} onClick={() => setTab("overview")}>Overview</a>
-                                                    <a class={`nav_btn ${tab == "vnc" ? "selected" : ""}`} onClick={() => setTab("vnc")}>VNC</a>
-                                                    <a class={`nav_btn ${tab == "portforward" ? "selected" : ""}`} onClick={() => setTab("portforward")}>Port Forwarding</a>
-                                                    <a class={`nav_btn ${tab == "file_manager" ? "selected" : ""}`} onClick={() => setTab("file_manager")}>File Manager</a>
-                                                </div>
+                                {service_status.length == 0 ?
+                                    (<>
+                                        <div class="mx-5 pt-5 px-5 pb-2 bg-(--main-bg) border border-(--main-border) rounded-lg">
+                                            <div class="flex items-center gap-20 max-sm:flex-col max-sm:gap-5">
+                                                <div class="loader"></div>
+                                                <p>Loading your virtual machine.</p>
                                             </div>
+                                            <small class="flex justify-end text-current/40">UUID: {uuid}</small>
                                         </div>
-
-                                        <div class="bg-(--main-bg) rounded-xl border border-(--main-border) p-4">
-                                            {/* Overview */}
-                                            <div class={`container ${tab == "overview" ? "" : "hidden"}`}>
-                                                <p class="font-bold mb-2">{machine_data.friendly_name}</p>
-                                                <div class="flex gap-2 max-sm:flex-col max-sm:text-center">
-                                                    <span class="tag">{machine_data.vcpus} vCPU</span>
-                                                    <span class="tag">{Math.floor(machine_data.installed_memory / 1000)} GB RAM</span>
-                                                    <span class="tag">{Math.floor(machine_data.storage_space / 1000)} GB STORAGE</span>
-                                                </div>
-
-                                                <div class="flex justify-between items-center mt-4">
-                                                    <span>Status:</span>
-                                                    <span class="flex items-center gap-2 opacity-80">{service_status.status === "stopped" ? (<><div class="status_ico red"></div>Stopped</>) : service_status.status === "running" ? (<><div class="status_ico green"></div>Up</>) : service_status.status === "unknown" ? (<><div class="status_ico down"></div>Unknown</>) : ''}</span>
-                                                </div>
-
-                                                {/* VM Statistics */}
-                                                <div class={`my-5 ${service_status.cpu_usage == 0 ? 'hidden' : 'flex'}`}>
-                                                    <div class="flex justify-between items-center">
-                                                        <span>Total uptime:</span>
-                                                        <span class="flex items-center gap-2 opacity-80">{service_status.uptime > 3600 ? `${(Math.round(service_status.uptime / 3600))} hr` : service_status.uptime > 86400 ? `${(Math.round(service_status.uptime / 86400))} day/s` : `${Math.round(service_status.uptime / 60)} minute/s`}</span>
-                                                    </div>
-
-                                                    <div class="flex justify-between items-center">
-                                                        <span>CPU usage:</span>
-                                                        <span class="flex items-center gap-2 opacity-80">{Math.round(service_status.cpu_usage * 100)}%</span>
-                                                    </div>
-
-                                                    <div class="flex justify-between items-center">
-                                                        <span>Memory (RAM) usage:</span>
-                                                        <span class="flex items-center gap-2 opacity-80">{service_status.memory_usage > 10 ** 9 ? `${(Math.round(service_status.memory_usage / 10 ** 9))} GB` : `${(Math.round(service_status.memory_usage / 10 ** 6))} MB`}</span>
-                                                    </div>
-
-                                                    <div class="flex justify-between items-center">
-                                                        <span>Network usage:</span>
-                                                        <span class="flex items-center gap-2 opacity-80">{service_status.total_network > 10 ** 12 ? `${(Math.round(service_status.total_network / 10 ** 12))} TB` : service_status.total_network > 10 ** 9 ? `${(Math.round(service_status.total_network / 10 ** 9))} GB` : `${(Math.round(service_status.total_network / 10 ** 6))} MB`}</span>
-                                                    </div>
-                                                </div>
-
-                                                <div class="flex gap-1 flex-col w-fit mb-5">
-                                                    <p>Actions: </p>
-                                                    <ServiceStatus service_status={service_status} machine_data={machine_data} />
-                                                </div>
-
+                                    </>)
+                                    : (<>
+                                        <div class="mx-5">
+                                            <div class="flex flex-col gap-5">
                                                 <div>
-                                                    <div class="w-full h-px bg-[#764922] mb-2 rounded-full"></div>
-                                                    <p>Console:</p>
-                                                    <div class="console">
-                                                        <span>{service_status.status === "stopped" ? 'Start your virtual machine to view the console output.' : ''}</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* VNC */}
-                                            <div class={`container ${tab == "vnc" ? "" : "hidden"}`}>
-                                                <p class="font-bold mb-2">VNC</p>
-                                                <div class="flex gap-2 items-center mt-4">
-                                                    <button>Reset VNC password</button>
-                                                    <span class="font-sm">This setting requires restart in order to take effect.</span>
-                                                </div>
-
-                                                <div class="console"></div>
-                                            </div>
-
-                                            {/* Port Forwarding */}
-                                            <div class={`container ${tab == "portforward" ? "" : "hidden"}`}>
-                                                <p class="font-bold mb-2">Port Forwarding</p>
-                                                <div class="flex gap-2 justify-center items-center mt-4">
-                                                    <div>
-                                                        <div class="flex justify-center gap-10 mr-5">
-                                                            <span>Domain</span>
-                                                            <span>Port</span>
-                                                        </div>
-
-                                                        <div class="flex flex-col items-center gap-2">
-                                                            <div class="flex gap-2">
-                                                                <input class="noshadow" type="text" defaultValue="vm-103.selfvmhost.com" />
-                                                                <input class="noshadow" type="text" defaultValue="127.0.0.1:80" />
-                                                            </div>
-
-                                                            <div class="flex gap-2 noshadow">
-                                                                <input class="noshadow" type="text" defaultValue="vm-103-ssl.selfvmhost.com" />
-                                                                <input class="noshadow" type="text" defaultValue="127.0.0.1:443" />
-                                                            </div>
-                                                        </div>
-
-                                                        <div class="mt-10">
-                                                            <p class="p-2 opacity-40 max-w-100">To use Port Forwarding you have to set Cloudflare API token in your account settings (Cloudflare free tier allows up to 1000/routes).</p>
-                                                            <button class="w-full">Save Changes</button>
+                                                    <a class="flex items-center gap-2 underline underline-offset-2 cursor-pointer select-none" onClick={() => setTabOpen(!tab_opened)}><Cog width="16" />VM Options<ChevronDown width="16" /></a>
+                                                    <div class={`justify-center ${tab_opened ? "flex" : "hidden"}`}>
+                                                        <div class="flex justify-around w-full rounded-2xl bg-[#432818] border border-[#BB9457] mt-5 p-1.5 max-sm:flex-col max-sm:rounded-4xl">
+                                                            <a class={`nav_btn ${tab == "overview" ? "selected" : ""}`} onClick={() => setTab("overview")}>Overview</a>
+                                                            <a class={`nav_btn ${tab == "vnc" ? "selected" : ""}`} onClick={() => setTab("vnc")}>VNC</a>
+                                                            <a class={`nav_btn ${tab == "portforward" ? "selected" : ""}`} onClick={() => setTab("portforward")}>Port Forwarding</a>
+                                                            <a class={`nav_btn ${tab == "file_manager" ? "selected" : ""}`} onClick={() => setTab("file_manager")}>File Manager</a>
                                                         </div>
                                                     </div>
                                                 </div>
-                                            </div>
 
-                                            {/* File Manager */}
-                                            <div class={`container ${tab == "file_manager" ? "" : "hidden"}`}>
-                                                <p class="font-bold mb-2">File Manager</p>
-                                                <div class="flex gap-2 items-center mt-4">
-                                                    <button>Open file manager</button>
+                                                <div class="bg-(--main-bg) rounded-xl border border-(--main-border) p-4">
+                                                    {/* Overview */}
+                                                    <div class={`container ${tab == "overview" ? "" : "hidden"}`}>
+                                                        <p class="font-bold mb-2">{machine_data.friendly_name}</p>
+                                                        <div class="flex gap-2 max-sm:flex-col max-sm:text-center">
+                                                            <span class="tag">{machine_data.vcpus} vCPU</span>
+                                                            <span class="tag">{Math.floor(machine_data.installed_memory / 1000)} GB RAM</span>
+                                                            <span class="tag">{Math.floor(machine_data.storage_space / 1000)} GB STORAGE</span>
+                                                        </div>
+
+                                                        <div class="flex justify-between items-center mt-4">
+                                                            <span>Status:</span>
+                                                            <span class="flex items-center gap-2 opacity-80">{service_status.status === "stopped" ? (<><div class="status_ico red"></div>Stopped</>) : service_status.status === "running" ? (<><div class="status_ico green"></div>Up</>) : service_status.status === "unknown" ? (<><div class="status_ico down"></div>Unknown</>) : ''}</span>
+                                                        </div>
+
+                                                        {/* VM Statistics */}
+                                                        <div class={`my-5 ${service_status.cpu_usage == 0 ? 'hidden' : 'flex flex-col'}`}>
+                                                            <div class="flex justify-between items-center">
+                                                                <span>Total uptime:</span>
+                                                                <span class="flex items-center gap-2 opacity-80">{service_status.uptime > 3600 ? `${(Math.round(service_status.uptime / 3600))} hr` : service_status.uptime > 86400 ? `${(Math.round(service_status.uptime / 86400))} day/s` : `${Math.round(service_status.uptime / 60)} minute/s`}</span>
+                                                            </div>
+
+                                                            <div class="flex justify-between items-center">
+                                                                <span>CPU usage:</span>
+                                                                <span class="flex items-center gap-2 opacity-80">{Math.round(service_status.cpu_usage * 100)}%</span>
+                                                            </div>
+
+                                                            <div class="flex justify-between items-center">
+                                                                <span>Memory (RAM) usage:</span>
+                                                                <span class="flex items-center gap-2 opacity-80">{service_status.memory_usage > 10 ** 9 ? `${(Math.round(service_status.memory_usage / 10 ** 9))} GB` : `${(Math.round(service_status.memory_usage / 10 ** 6))} MB`}</span>
+                                                            </div>
+
+                                                            <div class="flex justify-between items-center">
+                                                                <span>Network usage:</span>
+                                                                <span class="flex items-center gap-2 opacity-80">{service_status.total_network > 10 ** 12 ? `${(Math.round(service_status.total_network / 10 ** 12))} TB` : service_status.total_network > 10 ** 9 ? `${(Math.round(service_status.total_network / 10 ** 9))} GB` : `${(Math.round(service_status.total_network / 10 ** 6))} MB`}</span>
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="flex gap-1 flex-col w-fit mb-5">
+                                                            <p>Actions: </p>
+                                                            <ServiceStatus service_status={service_status} machine_data={machine_data} />
+                                                        </div>
+
+                                                        <div>
+                                                            <div class="w-full h-px bg-[#764922] mb-2 rounded-full"></div>
+                                                            <p>Console:</p>
+                                                            <div class="console">
+                                                                <span>{service_status.status === "stopped" ? 'Start your virtual machine to view the console output.' : ''}</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* VNC */}
+                                                    <div class={`container ${tab == "vnc" ? "" : "hidden"}`}>
+                                                        <p class="font-bold mb-2">VNC</p>
+                                                        <div class="flex gap-2 items-center mt-4">
+                                                            <button>Reset VNC password</button>
+                                                            <span class="font-sm">This setting requires restart in order to take effect.</span>
+                                                        </div>
+
+                                                        <div class="console"></div>
+                                                    </div>
+
+                                                    {/* Port Forwarding */}
+                                                    <div class={`container ${tab == "portforward" ? "" : "hidden"}`}>
+                                                        <p class="font-bold mb-2">Port Forwarding</p>
+                                                        <div class="flex gap-2 justify-center items-center mt-4">
+                                                            <div>
+                                                                <div class="flex justify-center gap-10 mr-5">
+                                                                    <span>Domain</span>
+                                                                    <span>Port</span>
+                                                                </div>
+
+                                                                <div class="flex flex-col items-center gap-2">
+                                                                    <div class="flex gap-2">
+                                                                        <input class="noshadow" type="text" defaultValue="vm-103.selfvmhost.com" />
+                                                                        <input class="noshadow" type="text" defaultValue="127.0.0.1:80" />
+                                                                    </div>
+
+                                                                    <div class="flex gap-2 noshadow">
+                                                                        <input class="noshadow" type="text" defaultValue="vm-103-ssl.selfvmhost.com" />
+                                                                        <input class="noshadow" type="text" defaultValue="127.0.0.1:443" />
+                                                                    </div>
+                                                                </div>
+
+                                                                <div class="mt-10">
+                                                                    <p class="p-2 opacity-40 max-w-100">To use Port Forwarding you have to set Cloudflare API token in your account settings (Cloudflare free tier allows up to 1000/routes).</p>
+                                                                    <button class="w-full">Save Changes</button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* File Manager */}
+                                                    <div class={`container ${tab == "file_manager" ? "" : "hidden"}`}>
+                                                        <p class="font-bold mb-2">File Manager</p>
+                                                        <div class="flex gap-2 items-center mt-4">
+                                                            <button>Open file manager</button>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
-                                </div>
+                                    </>)}
                             </>)
                         : (<>
                             <div class="bg-(--main-bg) rounded-xl border border-(--main-border) p-4">

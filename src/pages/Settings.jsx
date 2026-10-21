@@ -66,7 +66,7 @@ function SettingsPage() {
                 // check if 2FA is enabled
                 const checktwofa_req = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ twofactor: "check" }), credentials: "include" });
                 const checktwofa_res = await checktwofa_req.json();
-                if (checktwofa_res.twofactor){
+                if (checktwofa_res.twofactor) {
                     setHasTwoFactor(true);
                 } else {
                     setHasTwoFactor(false);
@@ -128,8 +128,8 @@ function SettingsPage() {
                             <div class="flex items-center justify-between max-sm:gap-10">
                                 <p>2FA: </p>
                                 <div class="flex gap-2">
-                                    {has_twofactor ?  (<><button class="flex gap-2" onClick={() => saveSettings("disable")}><Lock width="16" />Disable 2FA</button></>)
-                                    : (<><button onClick={() => saveSettings("enable")}>Enable 2FA</button></>)}
+                                    {has_twofactor ? (<><button class="flex gap-2" onClick={() => saveSettings("disable")}><Lock width="16" />Disable 2FA</button></>)
+                                        : (<><button onClick={() => saveSettings("enable")}>Enable 2FA</button></>)}
                                 </div>
                             </div>
 
@@ -158,7 +158,33 @@ function SettingsPage() {
                                     <small>You can get your API key at <a href="https://dash.cloudflare.com/profile/api-tokens" class="link">https://dash.cloudflare.com/profile/api-tokens</a></small>
                                 </div>
                             </div>
+                        </div>
+                    </div>
 
+                    {/* Logged-in sessions */}
+                    <div class="flex flex-col gap-10">
+                        <h1 class="font-bold">Logged-in sessions</h1>
+                        <div class="flex flex-col gap-5">
+                            <div className="overflow-x-auto rounded-lg mt-5 border border-(--main-border)">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>User-Agent</th>
+                                            <th>IP / Location</th>
+                                            <th>Last login</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>10/21/2026</td>
+                                            <td>Mozilla 5.0 - <a class="underline cursor-pointer">see more</a></td>
+                                            <td>88.42.145.32 - New York</td>
+                                            <td>31 minutes ago</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
                             <div class="mt-10">
                                 <button class="w-full" onClick={saveSettings}>Save Changes</button>
                             </div>

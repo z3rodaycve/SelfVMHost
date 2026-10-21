@@ -13,6 +13,21 @@ function Modal({ modal_type, data, id, onClose }) {
     const [nodeinfo, setNodeInfo] = useState(null);
     const [service_status, setServiceStatus] = useState(null);
 
+    // Virtual Machine / Web Hosting
+    const [vm_vcpu, setVmVCPU] = useState();
+    const [vm_cpusocket, setVmCPUSocket] = useState();
+    const [vm_ram, setVmRAM] = useState();
+    const [vm_sys_storage, setVmSysStorage] = useState();
+    const [vm_network, setVmNetwork] = useState();
+    const [vm_os, setVmOS] = useState();
+    const [vm_assign, setVmAssign] = useState();
+    const [vm_friendlyname, setVmFriendlyName] = useState();
+    const [is_loading, setLoading] = useState(false);
+
+    const [web_domain, setWebDomain] = useState();
+    const [allow_mysql, setAllowMySQL] = useState("1");
+    const [mysql_limit, setMySQLLimit] = useState(null);
+
     // User
     const [username, setUserUsername] = useState('');
     const [useremail, setUserEmail] = useState('');
@@ -30,7 +45,6 @@ function Modal({ modal_type, data, id, onClose }) {
     // Hosting Functions
     async function changeNodeInfo(service_type) {
         if (service_type == "create_vm" || service_type == "create_webhost") {
-            console.log('create_vm');
             const status_request = await fetch("http://localhost/selfvmhost/backend/services/get_nodeinfo.php", { credentials: "include" });
             const status_response = await status_request.json();
 
@@ -39,9 +53,9 @@ function Modal({ modal_type, data, id, onClose }) {
             }
         } else {
             let uuid;
-            if (service_type == "virtual_machines"){
+            if (service_type == "virtual_machines") {
                 uuid = data.data.vms[id].vm_db.uuid;
-            } else if (service_type == "web_hosting"){
+            } else if (service_type == "web_hosting") {
                 uuid = data.data.webhost[id].webhost_db.uuid;
             }
 
@@ -71,6 +85,31 @@ function Modal({ modal_type, data, id, onClose }) {
         const status_result = await status_response.json();
         if (status_result.status === "ok") {
             setServiceStatus(JSON.parse(status_result.service_status));
+        }
+    }
+
+    async function create_service(service_type) {
+        const service_owner = vm_assign.length > 1 ? vm_assign : username;
+        setLoading(true);
+
+        let service_response;
+        if (service_type == "web_hosting") {
+            vm_os = "Apache";
+            vm_friendlyname = web_domain;
+            if (mysql_limit == null) {
+                mysql_limit = 'None';
+            }
+            service_response = await fetch("http://localhost/selfvmhost/backend/create_service.php", { method: "POST", body: new URLSearchParams({ service_owner: service_owner, service_type: service_type, vcpu: vm_vcpu, cpu_sockets: vm_cpusocket, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, iso: vm_os, vm_friendlyname: vm_friendlyname, domain_name: web_domain, allow_mysql: allow_mysql, mysql_limit: mysql_limit }), credentials: "include" });
+        } else {
+            service_response = await fetch("http://localhost/selfvmhost/backend/create_service.php", { method: "POST", body: new URLSearchParams({ service_owner: service_owner, service_type: service_type, vcpu: vm_vcpu, cpu_sockets: vm_cpusocket, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, iso: vm_os, vm_friendlyname: vm_friendlyname }), credentials: "include" });
+        }
+
+        const service_result = service_response.json();
+        setLoading(false);
+        if (service_result.status === "ok") {
+            setStatus(`${JSON.parse(service_result.message)} (UUID: ${JSON.parse(service_result.uuid)})`);
+        } else {
+            setStatus(JSON.parse(service_result.message));
         }
     }
 
@@ -173,7 +212,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                 </div>
                                 <div class="flex items-center justify-between">
                                     <p>2FA:</p>
-                                    <span class="flex gap-1 bg-(--darker-bg) px-2 rounded-xl">{data.data.users[id]["2FA"] != "" ? (<BadgeCheck width="16" />) : (<X width="16"/>)}</span>
+                                    <span class="flex gap-1 bg-(--darker-bg) px-2 rounded-xl">{data.data.users[id]["2FA"] != "" ? (<BadgeCheck width="16" />) : (<X width="16" />)}</span>
                                 </div>
                                 <div class="flex items-center justify-between">
                                     <p>Date of registration:</p>
@@ -523,7 +562,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                 <div class="flex flex-col gap-2 max-sm:gap-3">
                                     <div class="flex items-center justify-between max-sm:flex-col">
                                         <p>Friendly Name:</p>
-                                        <input type="text" name="friendlyname" placeholder="MyVirtualMachine" />
+                                        <input type="text" name="friendlyname" placeholder="MyVirtualMachine" value={vm_friendlyname} onChange={(e) => setVmFriendlyName(e.target.value)} />
                                     </div>
 
                                     <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
@@ -534,31 +573,51 @@ function Modal({ modal_type, data, id, onClose }) {
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>Procesor (CPU):</p>
                                                 <div class="flex items-center gap-2 ">
-                                                    <input type="text" name="vcpu" class="w-8 text-center" placeholder="1" />
+                                                    <input type="text" name="vcpu" class="w-8 text-center" placeholder="1" value={vm_vcpu} onChange={(e) => setVmVCPU(e.target.value)} />
                                                     <small>vCPU</small>
                                                 </div>
                                             </div>
-                                            <small class="flex justify-end max-sm:justify-center mt-2">Available {nodeinfo.node_info.cpu[0].vcpus} vCPU</small>
+                                            <small class="flex justify-end max-sm:justify-center mt-2">Total of {nodeinfo.node_info.cpu[0].vcpus} vCPU</small>
+                                        </div>
+
+                                        <div class="mb-2">
+                                            <div class="flex items-center justify-between max-sm:flex-col">
+                                                <p>CPU Sockets:</p>
+                                                <div class="flex items-center gap-2 ">
+                                                    <input type="text" name="cpu_sockets" class="w-8 text-center" placeholder="1" value={vm_cpusocket} onChange={(e) => setVmCPUSocket(e.target.value)} />
+                                                    <small>x</small>
+                                                </div>
+                                            </div>
                                         </div>
 
                                         <div class="mb-2">
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>Installed memory (RAM):</p>
                                                 <div class="flex items-center gap-2 ">
-                                                    <input type="text" name="ram" class="w-18 text-center" placeholder="1024" />
+                                                    <input type="text" name="ram" class="w-18 text-center" placeholder="1024" value={vm_ram} onChange={(e) => setVmRAM(e.target.value)} />
                                                     <small>MB</small>
                                                 </div>
                                             </div>
                                             <small class="flex justify-end max-sm:justify-center mt-2">Available {nodeinfo.node_info.available_memory}GB RAM ({nodeinfo.node_info.total_memory}GB installed)</small>
                                         </div>
 
-                                        <div class="flex flex-col items-center gap-3 justify-between mb-5">
+                                        <div class="mb-2">
+                                            <div class="flex items-center justify-between max-sm:flex-col">
+                                                <p>System storage disk:</p>
+                                                <div class="flex items-center gap-2 ">
+                                                    <input type="text" name="system_storage" class="w-18 text-center" placeholder="5" value={vm_sys_storage} onChange={(e) => setVmSysStorage(e.target.value)} />
+                                                    <small>GB</small>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* <div class="flex flex-col items-center gap-3 justify-between mb-5">
                                             <div class="flex flex-col gap-2 self-start">
-                                                <p>Storage:</p>
+                                                <p>System Storage:</p>
                                                 <div class="flex gap-2">
                                                     <input type="text" placeholder="Storage Name" class="w-36 text-center" />
                                                     <div class="flex gap-2 items-center">
-                                                        <input type="text" placeholder="16" class="w-16 text-center" /><small>GB</small>
+                                                        <input type="text" placeholder="16" class="w-16 text-center" value={vm_storage} onChange={(e) => setVmStorage(e.target.value)} /><small>GB</small>
                                                     </div>
                                                 </div>
                                                 <div className="flex overflow-x-auto rounded-lg border border-(--main-border) max-sm:max-w-60">
@@ -596,12 +655,12 @@ function Modal({ modal_type, data, id, onClose }) {
                                                     </table>
                                                 </div>
                                             </div>
-                                        </div>
+                                        </div> */}
 
                                         <div class="flex flex-col items-center gap-3 justify-between">
                                             <div class="flex flex-col gap-2 self-start">
                                                 <p>Network uplink:</p>
-                                                <input type="text" placeholder="Interface" class="w-24 text-center" />
+                                                <input type="text" placeholder="Interface" class="w-24 text-center" value={vm_network} onChange={(e) => setVmNetwork(e.target.value)} />
                                                 <div className="flex overflow-x-auto rounded-lg border border-(--main-border) max-sm:max-w-60">
                                                     <table>
                                                         <thead>
@@ -641,10 +700,10 @@ function Modal({ modal_type, data, id, onClose }) {
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>OS:</p>
                                                 <div class="flex items-center gap-3">
-                                                    <input type="checkbox" id="ostype" name="debian13" value="debian13" />
+                                                    <input type="radio" id="ostype" name="vm_os" value="debian13" checked={vm_os === "debian13"} onChange={(e) => setVmOS(e.target.value)} />
                                                     <label htmlFor="debian13">Debian 13</label>
 
-                                                    <input class="checkbox" type="checkbox" id="ostype" name="fedora44" value="fedora44" />
+                                                    <input type="radio" id="ostype" name="vm_os" value="fedora44" checked={vm_os === "fedora44"} onChange={(e) => setVmOS(e.target.value)} />
                                                     <label htmlFor="debian13">Fedora Workstation 44</label>
                                                 </div>
                                             </div>
@@ -657,13 +716,21 @@ function Modal({ modal_type, data, id, onClose }) {
                                         <div class="flex items-center justify-between max-sm:flex-col">
                                             <p>Assign to:</p>
                                             <div class="flex items-center gap-2 ">
-                                                <input type="text" name="username" class="w-48 text-center" placeholder="username" />
+                                                <input type="text" name="username" class="w-48 text-center" placeholder="username" value={vm_assign} onChange={(e) => setVmAssign(e.target.value)} />
                                             </div>
                                         </div>
                                     </div>
 
                                     <div class="flex flex-col gap-2 my-5">
-                                        <button>Create virtual machine</button>
+                                        <small class={`${is_loading ? "block" : "hidden"}`}>Performing action...</small>
+                                        <button onClick={() => create_service("virtual_machines")}>Create virtual machine</button>
+                                    </div>
+
+                                    {/* Status Message */}
+                                    <div class={`${show_status ? "block" : "hidden"} px-10 my-5`}>
+                                        <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                                            <p>{status_message}</p>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -680,7 +747,7 @@ function Modal({ modal_type, data, id, onClose }) {
                             <div class="flex justify-start">
                                 <h2>Create new website hosting</h2>
                             </div>
-                            <button class="circle" onClick={setModal}><X width="18" /></button>
+                            <button class="circle" onClick={onClose}><X width="18" /></button>
                         </div>
                         <div class="h-2"></div>
                         <div class="overflow-y-auto overflow-x-hidden max-h-125">
@@ -688,11 +755,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                 <div class="flex flex-col gap-2 max-sm:gap-3">
                                     <div class="flex items-center justify-between max-sm:flex-col">
                                         <p>Domain:</p>
-                                        <input type="text" name="domain" placeholder="mywebsite.com" />
-                                    </div>
-                                    <div class="flex items-center justify-between max-sm:flex-col">
-                                        <span>Registrar:</span>
-                                        <span>GoDaddy</span>
+                                        <input type="text" name="domain" placeholder="mywebsite.com" value={web_domain} onChange={(e) => setWebDomain(e.target.value)} />
                                     </div>
 
                                     <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
@@ -703,18 +766,18 @@ function Modal({ modal_type, data, id, onClose }) {
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>Procesor (CPU):</p>
                                                 <div class="flex items-center gap-2 ">
-                                                    <input type="text" name="vcpu" class="w-8 text-center" placeholder="1" />
+                                                    <input type="text" name="vcpu" class="w-8 text-center" placeholder="1" value={vm_vcpu} onChange={(e) => setVmVCPU(e.target.value)} />
                                                     <small>vCPU</small>
                                                 </div>
                                             </div>
-                                            <small class="flex justify-end max-sm:justify-center mt-2">Available {nodeinfo.node_info.cpu[0].vcpus} vCPU</small>
+                                            <small class="flex justify-end max-sm:justify-center mt-2">Total of {nodeinfo.node_info.cpu[0].vcpus} vCPU</small>
                                         </div>
 
                                         <div class="mb-2">
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>Installed memory (RAM):</p>
                                                 <div class="flex items-center gap-2 ">
-                                                    <input type="text" name="ram" class="w-18 text-center" placeholder="1024" />
+                                                    <input type="text" name="ram" class="w-18 text-center" placeholder="1024" value={vm_ram} onChange={(e) => setVmRAM(e.target.value)} />
                                                     <small>MB</small>
                                                 </div>
                                             </div>
@@ -723,46 +786,12 @@ function Modal({ modal_type, data, id, onClose }) {
 
                                         <div class="flex flex-col items-center gap-3 justify-between mb-5">
                                             <div class="flex flex-col gap-2 self-start">
-                                                <p>Web Storage:</p>
+                                                <p>Web Storage (System):</p>
                                                 <div class="flex gap-2">
-                                                    <input type="text" placeholder="Storage Name" class="w-36 text-center" />
+                                                    <input type="text" placeholder="Storage Name" class="w-36 text-center" value={vm_sys_storage} onChange={(e) => setVmSysStorage(e.target.value)} />
                                                     <div class="flex gap-2 items-center">
                                                         <input type="text" placeholder="16" class="w-16 text-center" /><small>GB</small>
                                                     </div>
-                                                </div>
-                                                <div className="flex overflow-x-auto rounded-lg border border-(--main-border) max-sm:max-w-60">
-                                                    <table>
-                                                        <thead>
-                                                            <tr>
-                                                                <th>Disk type</th>
-                                                                <th>Storage name</th>
-                                                                <th>Available</th>
-                                                                <th>Total</th>
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                            {(() => {
-                                                                if (nodeinfo) {
-                                                                    let storage_rows = [];
-                                                                    let storage_index = 0;
-
-                                                                    Object.entries(nodeinfo.storage).forEach(([storage, storage_obj]) => {
-                                                                        storage_rows.push(
-                                                                            <tr key={storage_index} className="max-sm:text-sm">
-                                                                                <td>{storage_obj.disk_type}</td>
-                                                                                <td>{storage_obj.storage_name}</td>
-                                                                                <td>{Math.round(storage_obj.available_gib > 1000 ? storage_obj.available_gib / 1000 : storage_obj.available_gib)}{storage_obj.available_gib > 1000 ? 'TB' : 'GB'}</td>
-                                                                                <td>{Math.round(storage_obj.total_gib > 1000 ? storage_obj.total_gib / 1000 : storage_obj.total_gib)}{storage_obj.total_gib > 1000 ? 'TB' : 'GB'}</td>
-                                                                            </tr>
-                                                                        );
-                                                                        storage_index++;
-                                                                    });
-
-                                                                    return storage_rows;
-                                                                }
-                                                            })()}
-                                                        </tbody>
-                                                    </table>
                                                 </div>
                                             </div>
                                         </div>
@@ -770,7 +799,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                         <div class="flex flex-col items-center gap-3 justify-between">
                                             <div class="flex flex-col gap-2 self-start">
                                                 <p>Network uplink:</p>
-                                                <input type="text" placeholder="Interface" class="w-24 text-center" />
+                                                <input type="text" placeholder="Interface" class="w-24 text-center" value={vm_network} onChange={(e) => setVmNetwork(e.target.value)} />
                                                 <div className="flex overflow-x-auto rounded-lg border border-(--main-border) max-sm:max-w-60">
                                                     <table>
                                                         <thead>
@@ -816,11 +845,11 @@ function Modal({ modal_type, data, id, onClose }) {
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>Allow MySQL database:</p>
                                                 <div class="flex items-center gap-3">
-                                                    <input type="checkbox" id="usemysql" name="allowmysql" value="allowmysql" />
-                                                    <label htmlFor="allowmysql">Yes</label>
+                                                    <input type="radio" id="usemysql" name="allow_mysql" value="1" checked={allow_mysql == "1"} onChange={(e) => setAllowMySQL(e.target.value)} />
+                                                    <label htmlFor="allow_mysql">Yes</label>
 
-                                                    <input type="checkbox" id="usemysql" name="allowmysql" value="allowmysql" />
-                                                    <label htmlFor="allowmysql">No</label>
+                                                    <input type="radio" id="usemysql" name="allow_mysql" value="0" checked={allow_mysql == "0"} onChange={(e) => setAllowMySQL(e.target.value)} />
+                                                    <label htmlFor="allow_mysql">No</label>
                                                 </div>
                                             </div>
                                             <small class="flex justify-end max-sm:justify-center mt-2">A default database will be automatically created.</small>
@@ -830,10 +859,10 @@ function Modal({ modal_type, data, id, onClose }) {
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>MySQL databases limit:</p>
                                                 <div class="flex items-center gap-2 ">
-                                                    <input type="text" name="limitmysql" class="w-16 text-center" placeholder="3" />
+                                                    <input type="text" name="limitmysql" class="w-16 text-center" placeholder="3" value={mysql_limit} onChange={(e) => setMySQLLimit(e.target.value)} />
                                                 </div>
                                             </div>
-                                            <small class="flex justify-end max-sm:justify-center mt-2">'None' for unlimited databases.</small>
+                                            <small class="flex justify-end max-sm:justify-center mt-2">Keep empty for unlimited databases.</small>
                                         </div>
                                         <div class="mt-2 w-full h-0.5 bg-white/10"></div>
                                     </div>
@@ -842,7 +871,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                         <div class="flex items-center justify-between max-sm:flex-col">
                                             <p>Assign to:</p>
                                             <div class="flex items-center gap-2 ">
-                                                <input type="text" name="username" class="w-48 text-center" placeholder="username" />
+                                                <input type="text" name="username" class="w-48 text-center" placeholder="username" value={vm_assign} onChange={(e) => setVmAssign(e.target.value)} />
                                             </div>
                                         </div>
                                     </div>

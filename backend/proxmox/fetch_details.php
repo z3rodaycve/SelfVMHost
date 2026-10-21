@@ -125,15 +125,6 @@ function parseNetworkOptions($node)
 
 function parseNodeInfo($node)
 {
-    // $login_data = [
-    //     'hostname' => getHost(),
-    //     'username' => $username,
-    //     'realm' => 'pve',
-    //     'token_name' => $tokenid,
-    //     'token_value' => $token_value
-    // ];
-    // Request::Login($login_data);
-
     Request::Login(privilegeLogin());
     $nodes = new Nodes();
 

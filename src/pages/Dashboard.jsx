@@ -109,7 +109,7 @@ function DashboardPage() {
                                                         <span class="tag">{Math.floor(web.installed_memory / 1000)}GB RAM</span>
                                                         <span class="tag">{Math.floor(web.storage_space / 1000)} GB STORAGE</span>
                                                     </div>
-                                                    <small>{web.domain_name}</small>
+                                                    <small>Site: {web.domain_name}</small>
                                                     <div class="flex justify-between items-center mt-4">
                                                         <span class="flex items-center gap-2 opacity-80">
                                                             {service_status.status === "stopped" ? (<><div class="status_ico red"></div>Stopped</>) : service_status.status === "running" ? (<><div class="status_ico green"></div>Up</>) : service_status.status === "unknown" ? (<><div class="status_ico down"></div>Unknown</>) : ''}

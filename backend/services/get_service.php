@@ -72,7 +72,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             "available_space" => $vm_details["available_space"],
             "storage_space" => $vm_details["storage_space"],
             "friendly_name" => $row["friendly_name"],
-            "date_of_creation" => $row["date_of_creation"]
+            "date_of_creation" => $row["date_of_creation"],
+            "os" => $row["os_name"],
+            "domain_name" => isset($row["domain_name"]) ? $row["domain_name"] : null, 
         ];
         array_push($service_data, $vm_rowdata);
     }

@@ -56,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
     }
 
     // fetch webhosting
-    $webhost_sql = "SELECT `uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `domain_name`, `allow_portforwarding`, `date_of_creation`, `owner` FROM `web_hosting`";
+    $webhost_sql = "SELECT `uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `domain_name`, `date_of_creation`, `owner` FROM `web_hosting`";
     $webhost_stmt = $conn->prepare($webhost_sql);
     $webhost_stmt->execute();
     $webhost_result = $webhost_stmt->get_result();
