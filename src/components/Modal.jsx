@@ -216,11 +216,11 @@ function Modal({ modal_type, data, id, onClose }) {
                                 </div>
                                 <div class="flex items-center justify-between">
                                     <p>Date of registration:</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.users[id].registry_date}</span>
+                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{convert_time(data.data.users[id].registry_date)}</span>
                                 </div>
                                 <div class="flex items-center justify-between">
                                     <p>Last login date:</p>
-                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.users[id].lastlogin_date}</span>
+                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{convert_time(data.data.users[id].lastlogin_date)}</span>
                                 </div>
                                 <div class="flex flex-col items-start">
                                     <p>Services:</p>
@@ -320,7 +320,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                         </div>
                                         <div class="flex items-center justify-between max-sm:flex-col">
                                             <p>Date of creation:</p>
-                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.date_of_creation}</span>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{convert_time(data.data.vms[id].vm_db.date_of_creation)}</span>
                                         </div>
 
                                         <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
@@ -374,7 +374,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                             </div>
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>Date of registration:</p>
-                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.users[data.data.vms[id].vm_db.owner].registry_date}</span>
+                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{convert_time(data.data.users[data.data.vms[id].vm_db.owner].registry_date)}</span>
                                             </div>
                                             <div class="mt-2 w-full h-0.5 bg-white/10"></div>
                                         </div>
@@ -430,7 +430,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                     </div>
                                     <div class="flex items-center justify-between max-sm:flex-col">
                                         <p>Date of creation:</p>
-                                        <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.webhost[id].webhost_db.date_of_creation}</span>
+                                        <span class="bg-(--darker-bg) px-2 rounded-xl">{convert_time(data.data.webhost[id].webhost_db.date_of_creation)}</span>
                                     </div>
 
                                     <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
@@ -486,7 +486,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                         </div>
                                         <div class="flex items-center justify-between max-sm:flex-col">
                                             <p>Date of registration:</p>
-                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.users[data.data.webhost[id].webhost_db.owner].registry_date}</span>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{convert_time(data.data.users[data.data.webhost[id].webhost_db.owner].registry_date)}</span>
                                         </div>
                                         <div class="mt-2 w-full h-0.5 bg-white/10"></div>
                                     </div>

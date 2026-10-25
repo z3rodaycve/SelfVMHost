@@ -92,7 +92,6 @@ function AdminDashboard() {
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {/* {parsed_details ? (<><Modal modal_type="webhost_info" data={parsed_details} id={402}/></>) : ''} */}
                                                 {(() => {
                                                     if (parsed_details) {
                                                         let user_rows = [];
@@ -108,7 +107,7 @@ function AdminDashboard() {
                                                                 <tr key={user_index} className="max-sm:text-sm">
                                                                     <td>{user_index}</td>
                                                                     <td>{user_row[1].username} {user_row[1].username == username ? '(you)' : ''}</td>
-                                                                    <td>{user_row[1].registry_date}</td>
+                                                                    <td>{convert_time(user_row[1].registry_date)}</td>
                                                                     <td><button onClick={() => openModal('user_info', user_row[1].username)}><Settings width="20" /></button></td>
                                                                 </tr>
                                                             );
