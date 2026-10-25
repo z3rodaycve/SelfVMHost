@@ -63,7 +63,7 @@ button:hover {
   padding-inline: 5px;
 }
 
-input {
+input, textarea {
   border-radius: 5px;
   border: 1px solid var(--main-border);
   box-shadow: 2.5px 2.5px 0px 2px #2b170c;
@@ -79,7 +79,7 @@ input:focus {
   background-color: var(--main-bg);
 }
 
-input:focus-visible {
+input:focus-visible, textarea:focus-visible {
   outline: 0;
 }
 
@@ -227,7 +227,6 @@ input[type="radio"] {
   display: grid;
   place-content: center;
 }
-
 
 input[type="radio"]:focus {
   outline: max(2px, 0.15em) solid currentColor;

@@ -10,6 +10,9 @@ header('Access-Control-Allow-Credentials: true');
 require_once 'misc/database.php';
 require_once 'misc/misc.php';
 require_once 'misc/emailer.php';
+require_once 'services/services_overview.php';
+require_once 'proxmox/assign_resources.php';
+require_once 'proxmox/config.php';
 require 'twofactor.php';
 
 // Check for session
@@ -196,6 +199,59 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
             }
         } else {
             outputMessage("error", [["message", "You do not have the permission to view this page."]], true);
+        }
+    } else if (isset($_POST["ssh_pubkey"])) {
+        $ssh_pubkey = $_POST["ssh_pubkey"];
+
+        if ($ssh_pubkey == "fetch") {
+            // fetch all ssh public keys saved by user
+            $fetch_sql = "SELECT `ssh_keys` FROM `accounts` WHERE `username` = ?";
+            $fetch_stmt = $conn->prepare($fetch_sql);
+            $fetch_stmt->bind_param("s", $_SESSION["username"]);
+            $fetch_stmt->execute();
+            if ($fetch_result = $fetch_stmt->get_result()) {
+                $row = $fetch_result->fetch_assoc();
+
+                $ssh_keys = json_decode($row["ssh_keys"], true);
+                $all_sshkeys = implode("\n", $ssh_keys);
+
+                outputMessage("ok", [["message", "Successfully fetched all user SSH public keys."], ["ssh_pubkeys", $all_sshkeys]], true);
+            }
+        } else {
+            // get all services by user
+            $services = fetch_overview();
+
+            // change the ssh key in all virtual machines
+            $api = getUserToken($_SESSION["username"]);
+            $api_token_id = $api[0];
+            $api_token_value = $api[1];
+
+            foreach ($services[1][1] as $vm) {
+                $service_sql = "SELECT `proxmox_vmid`, `proxmox_node` FROM `virtual_machines` WHERE `uuid` = ? AND `owner` = ?";
+                $service_stmt = $conn->prepare($service_sql);
+                $service_stmt->bind_param("ss", $vm["uuid"], $_SESSION["username"]);
+                $service_stmt->execute();
+                if (!$service_result = $service_stmt->get_result()) {
+                    outputMessage("error", [["message", "Could not retrieve information about the service with the provided UUID. Do you have permission/s to access this service?"]], true);
+                } else {
+                    while ($service_row = $service_result->fetch_assoc()) {
+                        updateSSHKeys($service_row["proxmox_node"], $api_token_id, $api_token_value, $_SESSION["username"], $service_row["proxmox_vmid"], $ssh_pubkey);
+                    }
+                }
+            }
+
+            // update ssh public keys
+            $ssh_pubkey = array_values(array_filter(array_map("trim", preg_split("/\r\n|\r|\n/", $ssh_pubkey))));
+            $ssh_pubkey_json = json_encode($ssh_pubkey);
+
+            $updatessh_sql = "UPDATE `accounts` SET `ssh_keys` = ? WHERE `username` = ?";
+            $updatessh_stmt = $conn->prepare($updatessh_sql);
+            $updatessh_stmt->bind_param("ss", $ssh_pubkey_json, $_SESSION["username"]);
+            if ($updatessh_stmt->execute()) {
+                outputMessage("ok", [["message", "Successfully updated SSH Public Keys."]], true);
+            } else {
+                outputMessage("error", [["message", "Failed to update SSH Public Keys. Please contact the administrator."]], true);
+            }
         }
     } else if (isset($_POST["twofactor"])) {
         if ($_POST["twofactor"] == "enable") {

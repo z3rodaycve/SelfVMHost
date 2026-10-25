@@ -91,7 +91,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $ssh_keys = json_decode($sshkeys_row["ssh_keys"], true);
 
         $uuid = generateUUID();
-        $result = createVirtualMachine($prefered_node, $api_token_id, $api_token_value, $username, $uuid, $service_vmid, $vcpu, $cpu_sockets, $ram_memory, $network_face, $iso, $ssh_keys, $system_disk, $scsi_disk, $virtio_disk, $ide_disk, $sata_disk);
+        $result = createVirtualMachine($prefered_node, $username, $uuid, $service_vmid, $vcpu, $cpu_sockets, $ram_memory, $network_face, $iso, $ssh_keys, $system_disk, $scsi_disk, $virtio_disk, $ide_disk, $sata_disk);
 
         if (!$result) {
             outputMessage("error", [["message", "Failed to create {$service_type}. Please try again later."]], true);

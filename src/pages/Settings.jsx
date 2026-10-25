@@ -15,6 +15,7 @@ function SettingsPage() {
     const [current_password, setCurrentPassword] = useState("");
     const [new_password, setNewPassword] = useState("");
     const [cloudflare_api, setCloudflareAPI] = useState("");
+    const [ssh_pubkey, setSSHPubKey] = useState("");
     const [twofactor_secret, setTwoFactorSecret] = useState("");
     const [qr_code, setQRCodeValue] = useState("");
     const [has_twofactor, setHasTwoFactor] = useState(false);
@@ -45,7 +46,17 @@ function SettingsPage() {
             const cloudflareapi_req = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ cloudflare_api: cloudflare_api }), credentials: "include" });
             const cloudflareapi_res = await cloudflareapi_req.json();
             status_msg = cloudflareapi_res.message;
+        } else if (ssh_pubkey.length > 0) {
+            // add/remove ssh public keys
+            const sshpubkey_req = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ ssh_pubkey: ssh_pubkey }), credentials: "include" });
+            const sshpubkey_res = await sshpubkey_req.json();
+            status_msg = sshpubkey_res.message;
         } else if (twofa != null) {
+            // parse user ssh public keys
+            const sshfetch_req = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ ssh_pubkey: "fetch" }), credentials: "include" });
+            const sshfetch_res = await sshfetch_req.json();
+            setSSHPubKey(sshfetch_res.ssh_pubkeys);
+
             if (twofa == "enable") {
                 // enable 2FA
                 const enable_req = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ twofactor: "enable" }), credentials: "include" });
@@ -89,7 +100,7 @@ function SettingsPage() {
 
     useEffect(() => {
         saveSettings("check");
-    }, []);
+    }, [username]);
     return (
         <>
             <div class="md:flex md:flex-col md:items-center w-full min-w-0 pb-10">
@@ -144,19 +155,25 @@ function SettingsPage() {
                         </div>
                     </div>
 
-                    {/* Port Forwarding */}
+                    {/* Hosting Related Settings */}
                     <div class="flex flex-col gap-10">
-                        <h1 class="font-bold">Port Forwarding</h1>
+                        <h1 class="font-bold">Hosting</h1>
                         <div class="flex flex-col gap-5">
                             <h2>Cloudflare Tunnel</h2>
                             <div>
-                                <div>
-                                    <div class="flex items-center justify-between mb-2 max-sm:gap-10">
-                                        <p>API Key: </p>
-                                        <input type="text" placeholder="ey365a2......" onChange={(e) => setCloudflareAPI(e.target.value)} />
-                                    </div>
-                                    <small>You can get your API key at <a href="https://dash.cloudflare.com/profile/api-tokens" class="link">https://dash.cloudflare.com/profile/api-tokens</a></small>
+                                <div class="flex items-center justify-between mb-2 max-sm:gap-10">
+                                    <p>API Key: </p>
+                                    <input type="text" placeholder="ey365a2......" onChange={(e) => setCloudflareAPI(e.target.value)} />
                                 </div>
+                                <small>You can get your API key at <a href="https://dash.cloudflare.com/profile/api-tokens" class="link">https://dash.cloudflare.com/profile/api-tokens</a></small>
+                            </div>
+
+                            <h2>SSH Public Keys</h2>
+                            <div>
+                                <div class="flex flex-col mb-2 max-sm:gap-10">
+                                    <textarea type="text" placeholder="ssh-rsa AAAAB3NzaC1yc2EAAAABJQAAAIBmhLUTJiP == username-20060227" value={ssh_pubkey} onChange={(e) => setSSHPubKey(e.target.value)} />
+                                </div>
+                                <small>Enter each one on a new line</small>
                             </div>
                         </div>
                     </div>

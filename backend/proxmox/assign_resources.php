@@ -42,7 +42,7 @@ function waitForProxmox($nodes, $node, $upid, $timeout = 600)
     outputMessage("error", [["message", "Proxmox task timed out"]], true);
 }
 
-function createVirtualMachine($node, $tokenid, $token_value, $username, $uuid, $vmid, $vcpu, $sockets, $ram, $network, $template, $ssh_keys, $system_disk, $scsi_disk = null, $virtio_disk = null, $ide_disk = null, $sata_disk = null)
+function createVirtualMachine($node, $username, $uuid, $vmid, $vcpu, $sockets, $ram, $network, $template, $ssh_keys, $system_disk, $scsi_disk = null, $virtio_disk = null, $ide_disk = null, $sata_disk = null)
 {
     $current_date = date("Y-m-d H:i:s");
 
@@ -161,4 +161,36 @@ function createVirtualMachine($node, $tokenid, $token_value, $username, $uuid, $
     $access->updateAcl($permissions);
 
     return true;
+}
+
+function updateSSHKeys($node, $token_id, $token_value, $username, $vmid, $ssh_keys, $is_admin = false)
+{
+    if (!$is_admin) {
+        $login_data = [
+            'hostname' => getHost(),
+            'username' => $username,
+            'realm' => 'pve',
+            'token_name' => $token_id,
+            'token_value' => $token_value
+        ];
+
+        Request::Login($login_data);
+    } else {
+        Request::Login(privilegeLogin());
+    }
+    
+    $nodes = new Nodes();
+
+    $vm_data = [
+        "sshkeys" => rawurlencode(trim($ssh_keys)),
+    ];
+    
+    $update_result = $nodes->setQemuConfig($node, $vmid, $vm_data);
+    $update_cloudinit = $nodes->setQemuCloudinit($node, $vmid);
+
+    if (!isset($update_cloudinit->errors)){
+        return true;
+    } else {
+        return outputMessage("error", [["message", "Failed to regenerate cloudinit - ({$vmid}). Try again later"]], true);
+    }
 }
