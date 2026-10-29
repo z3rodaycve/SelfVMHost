@@ -67,14 +67,14 @@ function parseStorageOptions($node)
     foreach ($all_storage->data as $storage_key) {
         $type = $storage_key->type;
         $storage_name = $storage_key->storage;
-        $total_size = $storage_key->total / (1024 ** 3); // in gib
-        $available_size = $storage_key->avail / (1024 ** 3); // in gib
+        $total_size = $storage_key->total / (1024 ** 3);
+        $available_size = $storage_key->avail / (1024 ** 3);
 
         $storage_options[$s_index] = [
             "disk_type" => $type,
             "storage_name" => $storage_name,
-            "total_gib" => $total_size,
-            "available_gib" => $available_size
+            "total_gb" => $total_size,
+            "available_gb" => $available_size
 
         ];
         $s_index++;

@@ -13,7 +13,7 @@ import { ChevronDown } from 'lucide-react';
 function MachineOverview() {
     const navigate = useNavigate();
 
-    // vm options tabs
+    // options tabs
     const [tab_opened, setTabOpen] = useState();
     const [tab, setTab] = useState("overview");
 

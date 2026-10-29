@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 
 import { X } from 'lucide-react';
 import { BadgeCheck } from 'lucide-react';
+import { AtSign } from 'lucide-react';
 
 function Modal({ modal_type, data, id, onClose }) {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -27,6 +28,9 @@ function Modal({ modal_type, data, id, onClose }) {
     const [web_domain, setWebDomain] = useState();
     const [allow_mysql, setAllowMySQL] = useState("1");
     const [mysql_limit, setMySQLLimit] = useState(null);
+
+    // Proxmox Configuration
+    const [proxmoxnode_info, setProxmoxNodeInfo] = useState(null);
 
     // User
     const [username, setUserUsername] = useState('');
@@ -88,7 +92,7 @@ function Modal({ modal_type, data, id, onClose }) {
         }
     }
 
-    async function create_service(service_type) {
+    async function createService(service_type) {
         const service_owner = vm_assign.length > 1 ? vm_assign : username;
         setLoading(true);
 
@@ -110,6 +114,16 @@ function Modal({ modal_type, data, id, onClose }) {
             setStatus(`${JSON.parse(service_result.message)} (UUID: ${JSON.parse(service_result.uuid)})`);
         } else {
             setStatus(JSON.parse(service_result.message));
+        }
+    }
+
+
+    // Proxmox Configuration Functions
+    async function getNodeInfo() {
+        const node_response = await fetch("http://localhost/selfvmhost/backend/services/get_nodeinfo.php", { credentials: "include" });
+        const node_result = await node_response.json();
+        if (node_result.status === "ok") {
+            setProxmoxNodeInfo(node_result);
         }
     }
 
@@ -149,6 +163,8 @@ function Modal({ modal_type, data, id, onClose }) {
             changeNodeInfo("create_vm");
         } else if (modal == "create_webhost") {
             changeNodeInfo("create_webhost");
+        } else if (modal == "storage" || modal == "networking") {
+            getNodeInfo();
         }
     }, [modal, id]);
     return (
@@ -723,7 +739,7 @@ function Modal({ modal_type, data, id, onClose }) {
 
                                     <div class="flex flex-col gap-2 my-5">
                                         <small class={`${is_loading ? "block" : "hidden"}`}>Performing action...</small>
-                                        <button onClick={() => create_service("virtual_machines")}>Create virtual machine</button>
+                                        <button onClick={() => createService("virtual_machines")}>Create virtual machine</button>
                                     </div>
 
                                     {/* Status Message */}
@@ -878,6 +894,321 @@ function Modal({ modal_type, data, id, onClose }) {
                                     <div class="flex flex-col gap-2 my-5">
                                         <button>Create website hosting</button>
                                     </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </>) : ''}
+
+            {/*                        Proxmox Configuration                      */}
+
+            {/* Storage */}
+            {modal == "storage" && proxmoxnode_info ? (<>
+                <div class={`modal z-10 flex`}>
+                    <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
+                        <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
+                            <div class="flex justify-start">
+                                <h2>Storage Options</h2>
+                            </div>
+                            <button class="circle" onClick={onClose}><X width="18" /></button>
+                        </div>
+                        <div class="h-2"></div>
+                        <div class="bg-(--main-bg) rounded-xl p-4">
+                            <div class="flex flex-col gap-1">
+                                {/* Status Message */}
+                                <div class={`${show_status ? "block" : "hidden"} px-10 my-5`}>
+                                    <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                                        <p>{status_message}</p>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center justify-between">
+                                    <p>Available Storage:</p>
+                                    {(() => {
+                                        const total_gb = proxmoxnode_info.storage.reduce((sum, item) => sum + item.total_gb, 0);
+                                        const total_available_gb = proxmoxnode_info.storage.reduce((sum, item) => sum + item.available_gb, 0);
+
+                                        return (<span class="bg-(--darker-bg) px-2 rounded-xl">{Math.floor(total_available_gb, 2) > 1000 ? `${Math.floor(total_available_gb / 1000, 2)} TB` : `${Math.floor(total_available_gb, 2)} GB`} ({Math.floor((total_available_gb / total_gb) * 100)}%)</span>);
+                                    })()}
+                                </div>
+
+                                <div class="flex items-center justify-between">
+                                    <p>Total Installed Storage:</p>
+                                    {(() => {
+                                        const total_gb = proxmoxnode_info.storage.reduce((sum, item) => sum + item.total_gb, 0);
+
+                                        return (<span class="bg-(--darker-bg) px-2 rounded-xl">{Math.floor(total_gb, 2) > 1000 ? `${Math.floor(total_gb / 1000, 2)} TB` : `${Math.floor(total_gb, 2)} GB`}</span>);
+                                    })()}
+                                </div>
+
+                                <div class="flex flex-col mt-2 items-start">
+                                    <p>Disks:</p>
+                                    <div className="flex self-center w-full overflow-x-auto rounded-lg mt-2 border border-(--main-border)">
+                                        <table>
+                                            <thead>
+                                                <tr>
+                                                    <th>Disk Type</th>
+                                                    <th>Storage Name</th>
+                                                    <th>Total GB</th>
+                                                    <th>Available GB</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {(() => {
+                                                    if (proxmoxnode_info) {
+                                                        let disk_rows = [];
+
+                                                        Object.entries(proxmoxnode_info.storage).forEach(([disk_obj]) => {
+                                                            disk_rows.push(
+                                                                <tr key={disk_obj} className="max-sm:text-sm">
+                                                                    <td>{proxmoxnode_info.storage[disk_obj].disk_type}</td>
+                                                                    <td>{proxmoxnode_info.storage[disk_obj].storage_name}</td>
+                                                                    <td>{Math.floor(proxmoxnode_info.storage[disk_obj].total_gb, 2)}</td>
+                                                                    <td>{Math.floor(proxmoxnode_info.storage[disk_obj].available_gb, 2)}</td>
+                                                                </tr>
+                                                            );
+                                                        });
+
+                                                        return disk_rows;
+                                                    }
+                                                })()}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </>) : ''}
+
+            {/* Networking */}
+            {modal == "networking" && proxmoxnode_info ? (<>
+                <div class={`modal z-10 flex`}>
+                    <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
+                        <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
+                            <div class="flex justify-start">
+                                <h2>Networking Options</h2>
+                            </div>
+                            <button class="circle" onClick={onClose}><X width="18" /></button>
+                        </div>
+                        <div class="h-2"></div>
+                        <div class="bg-(--main-bg) rounded-xl p-4">
+                            <div class="flex flex-col gap-1">
+                                {/* Status Message */}
+                                <div class={`${show_status ? "block" : "hidden"} px-10 my-5`}>
+                                    <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                                        <p>{status_message}</p>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center justify-between">
+                                    <p>Total Interfaces:</p>
+                                    <span class="bg-(--darker-bg) px-2 rounded-xl">1</span>
+                                </div>
+
+                                <div class="flex flex-col mt-2 items-start">
+                                    <p>Interfaces:</p>
+                                    <div className="flex self-center w-full overflow-x-auto rounded-lg mt-2 border border-(--main-border)">
+                                        <table>
+                                            <thead>
+                                                <tr>
+                                                    <th>Interface</th>
+                                                    <th>Network Gateway</th>
+                                                    <th>IP Address</th>
+                                                    <th>CIDR</th>
+                                                    <th>Used</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {(() => {
+                                                    if (proxmoxnode_info) {
+                                                        let interface_rows = [];
+
+                                                        Object.entries(proxmoxnode_info.network).forEach(([interface_obj]) => {
+                                                            interface_rows.push(
+                                                                <tr key={interface_obj} className="max-sm:text-sm">
+                                                                    <td>{proxmoxnode_info.network[interface_obj].interface}</td>
+                                                                    <td>{proxmoxnode_info.network[interface_obj].network_gateway}</td>
+                                                                    <td>{proxmoxnode_info.network[interface_obj].ip_address}</td>
+                                                                    <td>{proxmoxnode_info.network[interface_obj].cidr}</td>
+                                                                    <td><a class="link cursor-pointer">10x</a></td>
+                                                                </tr>
+                                                            );
+                                                        });
+
+                                                        return interface_rows;
+                                                    }
+                                                })()}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </>) : ''}
+
+            {/* Service Templates */}
+            {modal == "service_templates" ? (<>
+                <div class={`modal z-10 flex`}>
+                    <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
+                        <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
+                            <div class="flex justify-start">
+                                <h2>Service Templates</h2>
+                            </div>
+                            <button class="circle" onClick={onClose}><X width="18" /></button>
+                        </div>
+                        <div class="h-2"></div>
+                        <div class="bg-(--main-bg) rounded-xl p-4">
+                            <div class="flex flex-col gap-1">
+                                {/* Status Message */}
+                                <div class={`${show_status ? "block" : "hidden"} px-10 my-5`}>
+                                    <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                                        <p>{status_message}</p>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center justify-between">
+                                    <p>Most used template:</p>
+                                    <span class="bg-(--darker-bg) px-2 rounded-xl">Debian 13</span>
+                                </div>
+
+                                <div class="flex flex-col mt-2 items-start">
+                                    <p>Templates:</p>
+                                    <div className="flex self-center w-full overflow-x-auto rounded-lg mt-2 border border-(--main-border)">
+                                        <table>
+                                            <thead>
+                                                <tr>
+                                                    <th>Template Name</th>
+                                                    <th>Proxmox VMID</th>
+                                                    <th>Total uses</th>
+                                                    <th>Options</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {/* {(() => {
+                                                    if (proxmoxnode_info) {
+                                                        let interface_rows = [];
+
+                                                        Object.entries(proxmoxnode_info.network).forEach(([interface_obj]) => {
+                                                            interface_rows.push(
+                                                                <tr key={interface_obj} className="max-sm:text-sm">
+                                                                    <td>{proxmoxnode_info.network[interface_obj].interface}</td>
+                                                                    <td>{proxmoxnode_info.network[interface_obj].network_gateway}</td>
+                                                                    <td>{proxmoxnode_info.network[interface_obj].ip_address}</td>
+                                                                    <td>{proxmoxnode_info.network[interface_obj].cidr}</td>
+                                                                    <td><a class="link cursor-pointer">10x</a></td>
+                                                                </tr>
+                                                            );
+                                                        });
+
+                                                        return interface_rows;
+                                                    }
+                                                })()} */}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </>) : ''}
+
+            {/*                         UI Configuration                      */}
+
+            {/* Branding */}
+            {modal == "branding" ? (<>
+                <div class={`modal z-10 flex`}>
+                    <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
+                        <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
+                            <div class="flex justify-start">
+                                <h2>Branding</h2>
+                            </div>
+                            <button class="circle" onClick={onClose}><X width="18" /></button>
+                        </div>
+                        <div class="h-2"></div>
+                        <div class="bg-(--main-bg) rounded-xl p-4">
+                            <div class="flex flex-col gap-2 max-sm:gap-3">
+                                {/* Status Message */}
+                                <div class={`${show_status ? "block" : "hidden"} px-10 my-5`}>
+                                    <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                                        <p>{status_message}</p>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center justify-between">
+                                    <p>Panel Name:</p>
+                                    <input type="text" name="panelname" placeholder="SelfVMHost" />
+                                </div>
+
+                                <div class="flex items-center justify-between">
+                                    <p>Logo:</p>
+                                    <input type="text" name="logo" placeholder="/logo/selfvmhost.png" />
+                                </div>
+                                <small class="self-end">(leave empty for text-only logo)</small>
+
+                                <div class="flex flex-col gap-2 my-5">
+                                    <button>Save changes</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </>) : ''}
+
+
+            {/* Email Configuration */}
+            {modal == "email_config" ? (<>
+                <div class={`modal z-10 flex`}>
+                    <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
+                        <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
+                            <div class="flex justify-start">
+                                <h2>Email Configuration</h2>
+                            </div>
+                            <button class="circle" onClick={onClose}><X width="18" /></button>
+                        </div>
+                        <div class="h-2"></div>
+                        <div class="bg-(--main-bg) rounded-xl p-4">
+                            <div class="flex flex-col gap-2 max-sm:gap-3">
+                                {/* Status Message */}
+                                <div class={`${show_status ? "block" : "hidden"} px-10 my-5`}>
+                                    <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                                        <p>{status_message}</p>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <h3>Email provider:</h3>
+                                    <div class="flex max-sm:flex-col gap-5">
+                                        <div class="flex flex-col mt-2 gap-1 items-center">
+                                            <button class="w-fit"><img src="https://avatars.githubusercontent.com/u/228706481?s=280&v=4" alt="Mailtrap.io" class="w-10 rounded-lg" /></button>
+                                            <small>Mailtrap.io</small>
+                                        </div>
+                                        <div class="flex flex-col mt-2 gap-1 items-center">
+                                            <button class="w-fit"><AtSign class="h-10 w-10" /></button>
+                                            <small>SMTP</small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center justify-between max-sm:flex-col">
+                                    <p>Mailtrap.io API Token:</p>
+                                    <input type="text" name="api_token" />
+                                </div>
+
+                                <div class="flex items-center justify-between max-sm:flex-col">
+                                    <p>Mailtrap.io Email Sender:</p>
+                                    <input type="text" name="api_sender" placeholder="info@selfvmhost.local" />
+                                </div>
+
+                                <div class="flex flex-col gap-2 my-5">
+                                    <button>Edit mail templates</button>
+                                    <button>Send test email</button>
+                                    <button>Save changes</button>
                                 </div>
                             </div>
                         </div>

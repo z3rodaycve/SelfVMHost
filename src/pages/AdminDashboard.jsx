@@ -8,12 +8,18 @@ import UseCheckSession from '../components/CheckSession.jsx';
 import { Settings } from 'lucide-react';
 import { Search } from 'lucide-react';
 import { Plus } from 'lucide-react';
+import { Cog } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
 import '../index.css';
 
 function AdminDashboard() {
     const navigate = useNavigate();
     const username = UseCheckSession(); // check for session
+
+    // option tabs
+    const [option_opened, setOptionOpen] = useState();
+    const [tab_opened, setTabOpen] = useState();
 
     // search
     const [search_bar, showSearchBar] = useState();
@@ -69,6 +75,34 @@ function AdminDashboard() {
                                 <h1 class="font-bold">Welcome to admin dashboard!</h1>
                             </div>
 
+                            <div class="mt-10">
+                                <h2>Configuration Options</h2>
+                                <div class="flex flex-col mt-5 gap-5">
+                                    {/* Hosting */}
+                                    <div>
+                                        <a class="flex items-center gap-2 underline underline-offset-2 cursor-pointer" onClick={() => option_opened == "hosting" ? setOptionOpen("") : setOptionOpen("hosting")}><Cog width="16" />Hosting<ChevronDown width="16" /></a>
+                                        <div class={`${option_opened == "hosting" ? 'flex' : 'hidden'} justify-center`}>
+                                            <div class="flex justify-around w-full rounded-2xl bg-[#432818] border border-[#BB9457] mt-5 p-1.5 max-sm:flex-col max-sm:rounded-4xl">
+                                                <a class="nav_btn">Storage</a>
+                                                <a class="nav_btn">Networking</a>
+                                                <a class="nav_btn">Machine Templates</a>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Personalization */}
+                                    <div>
+                                        <a class="flex items-center gap-2 underline underline-offset-2 cursor-pointer" onClick={() => option_opened == "personalization" ? setOptionOpen("") : setOptionOpen("personalization")}><Cog width="16" />Personalization<ChevronDown width="16" /></a>
+                                        <div class={`${option_opened == "personalization" ? 'flex' : 'hidden'} justify-center`}>
+                                            <div class="flex justify-around w-full rounded-2xl bg-[#432818] border border-[#BB9457] mt-5 p-1.5 max-sm:flex-col max-sm:rounded-4xl">
+                                                <a class="nav_btn">Branding</a>
+                                                <a class="nav_btn">Email Configuration</a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                                                   
                             {/* Modal */}
                             {modal_type ? (<><Modal modal_type={modal_type} data={parsed_details} id={modal_id} onClose={() => { setModalType(null); setModalId(null); }} /></>) : ''}
 
@@ -79,7 +113,7 @@ function AdminDashboard() {
                                         <h2>Users</h2>
                                         <button onClick={() => openModal('create_user')}><Plus width="16" /></button>
                                         <button onClick={() => showSearchBar("users")}><Search width="16" /></button>
-                                        <input type="text" placeholder="Search" class={`${search_bar == "users" ? "block" : "hidden"}`} onChange={(e) => setUsersQuery(e.target.value)} value={users_query}/>
+                                        <input type="text" placeholder="Search" class={`${search_bar == "users" ? "block" : "hidden"}`} onChange={(e) => setUsersQuery(e.target.value)} value={users_query} />
                                     </div>
                                     <div className="overflow-x-auto rounded-lg mt-5 border border-(--main-border)">
                                         <table>
@@ -97,23 +131,23 @@ function AdminDashboard() {
                                                         let user_rows = [];
 
                                                         Object.entries(parsed_details.data.users)
-                                                        .filter(user_row =>
-                                                            user_row[1].username
-                                                                .toLowerCase()
-                                                                .includes(users_query.toLowerCase().trim())
-                                                        )
-                                                        .forEach(user_row => {
-                                                            user_rows.push(
-                                                                <tr key={user_index} className="max-sm:text-sm">
-                                                                    <td>{user_index}</td>
-                                                                    <td>{user_row[1].username} {user_row[1].username == username ? '(you)' : ''}</td>
-                                                                    <td>{convert_time(user_row[1].registry_date)}</td>
-                                                                    <td><button onClick={() => openModal('user_info', user_row[1].username)}><Settings width="20" /></button></td>
-                                                                </tr>
-                                                            );
+                                                            .filter(user_row =>
+                                                                user_row[1].username
+                                                                    .toLowerCase()
+                                                                    .includes(users_query.toLowerCase().trim())
+                                                            )
+                                                            .forEach(user_row => {
+                                                                user_rows.push(
+                                                                    <tr key={user_index} className="max-sm:text-sm">
+                                                                        <td>{user_index}</td>
+                                                                        <td>{user_row[1].username} {user_row[1].username == username ? '(you)' : ''}</td>
+                                                                        <td>{convert_time(user_row[1].registry_date)}</td>
+                                                                        <td><button onClick={() => openModal('user_info', user_row[1].username)}><Settings width="20" /></button></td>
+                                                                    </tr>
+                                                                );
 
-                                                            user_index++;
-                                                        });
+                                                                user_index++;
+                                                            });
 
                                                         return user_rows;
                                                     }
@@ -148,24 +182,24 @@ function AdminDashboard() {
                                                         let vm_rows = [];
 
                                                         Object.entries(parsed_details.data.vms)
-                                                        .filter(vm_row =>
-                                                            vm_row[1].vm_db.uuid
-                                                                .toLowerCase()
-                                                                .includes(vms_query.toLowerCase().trim())
-                                                        )
-                                                        .forEach(vm_row => {
-                                                            vm_rows.push(
-                                                                <tr key={vms_index} className="max-sm:text-sm">
-                                                                    <td>{vms_index}</td>
-                                                                    <td>{vm_row[1].vm_data.vcpus}vCPU, {Math.round(vm_row[1].vm_data.installed_memory / 1024)}GB ram, {Math.floor(vm_row[1].vm_data.storage_space / 1000)}GB storage</td>
-                                                                    <td>{vm_row[1].vm_db.owner}</td>
-                                                                    <td>{vm_row[1].vm_db.uuid}</td>
-                                                                    <td><button onClick={() => openModal('vm_info', vm_row[1].vm_db.proxmox_vmid)}><Settings width="20" /></button></td>
-                                                                </tr>
-                                                            );
+                                                            .filter(vm_row =>
+                                                                vm_row[1].vm_db.uuid
+                                                                    .toLowerCase()
+                                                                    .includes(vms_query.toLowerCase().trim())
+                                                            )
+                                                            .forEach(vm_row => {
+                                                                vm_rows.push(
+                                                                    <tr key={vms_index} className="max-sm:text-sm">
+                                                                        <td>{vms_index}</td>
+                                                                        <td>{vm_row[1].vm_data.vcpus}vCPU, {Math.round(vm_row[1].vm_data.installed_memory / 1024)}GB ram, {Math.floor(vm_row[1].vm_data.storage_space / 1000)}GB storage</td>
+                                                                        <td>{vm_row[1].vm_db.owner}</td>
+                                                                        <td>{vm_row[1].vm_db.uuid}</td>
+                                                                        <td><button onClick={() => openModal('vm_info', vm_row[1].vm_db.proxmox_vmid)}><Settings width="20" /></button></td>
+                                                                    </tr>
+                                                                );
 
-                                                            vms_index++;
-                                                        });
+                                                                vms_index++;
+                                                            });
 
                                                         return vm_rows;
                                                     }
@@ -201,25 +235,25 @@ function AdminDashboard() {
                                                         let webhost_rows = [];
 
                                                         Object.entries(parsed_details.data.webhost)
-                                                        .filter(webhost_row =>
-                                                            webhost_row[1].webhost_db.uuid
-                                                                .toLowerCase()
-                                                                .includes(webhost_query.toLowerCase().trim())
-                                                        )
-                                                        .forEach(webhost_row => {
-                                                            webhost_rows.push(
-                                                                <tr key={webhost_index} className="max-sm:text-sm">
-                                                                    <td>{webhost_index}</td>
-                                                                    <td>{webhost_row[1].webhost_db.domain_name}</td>
-                                                                    <td>{webhost_row[1].webhost_data.vcpus}vCPU, {Math.round(webhost_row[1].webhost_data.installed_memory / 1024)}GB ram, {Math.floor(webhost_row[1].webhost_data.storage_space / 1000)}GB storage</td>
-                                                                    <td>{webhost_row[1].webhost_db.owner}</td>
-                                                                    <td>{webhost_row[1].webhost_db.uuid}</td>
-                                                                    <td><button onClick={() => openModal('webhost_info', webhost_row[1].webhost_db.proxmox_vmid)}><Settings width="20" /></button></td>
-                                                                </tr>
-                                                            );
+                                                            .filter(webhost_row =>
+                                                                webhost_row[1].webhost_db.uuid
+                                                                    .toLowerCase()
+                                                                    .includes(webhost_query.toLowerCase().trim())
+                                                            )
+                                                            .forEach(webhost_row => {
+                                                                webhost_rows.push(
+                                                                    <tr key={webhost_index} className="max-sm:text-sm">
+                                                                        <td>{webhost_index}</td>
+                                                                        <td>{webhost_row[1].webhost_db.domain_name}</td>
+                                                                        <td>{webhost_row[1].webhost_data.vcpus}vCPU, {Math.round(webhost_row[1].webhost_data.installed_memory / 1024)}GB ram, {Math.floor(webhost_row[1].webhost_data.storage_space / 1000)}GB storage</td>
+                                                                        <td>{webhost_row[1].webhost_db.owner}</td>
+                                                                        <td>{webhost_row[1].webhost_db.uuid}</td>
+                                                                        <td><button onClick={() => openModal('webhost_info', webhost_row[1].webhost_db.proxmox_vmid)}><Settings width="20" /></button></td>
+                                                                    </tr>
+                                                                );
 
-                                                            webhost_index++;
-                                                        });
+                                                                webhost_index++;
+                                                            });
 
                                                         return webhost_rows;
                                                     }

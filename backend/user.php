@@ -202,8 +202,8 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         }
     } else if (isset($_POST["ssh_pubkey"])) {
         $ssh_pubkey = $_POST["ssh_pubkey"];
-
-        if ($ssh_pubkey == "fetch") {
+        
+        if ($ssh_pubkey == "fetch") {      
             // fetch all ssh public keys saved by user
             $fetch_sql = "SELECT `ssh_keys` FROM `accounts` WHERE `username` = ?";
             $fetch_stmt = $conn->prepare($fetch_sql);
