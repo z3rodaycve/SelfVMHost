@@ -38,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         // password check
         $change_sql = "SELECT `password` FROM `accounts` WHERE `username` = ?";
         $change_stmt = $conn->prepare($change_sql);
-        $change_stmt->bind_param("s", $_SESSION["username"]);
+        $change_stmt->bind_param("s", $username);
         $change_stmt->execute();
         $change_result = $change_stmt->get_result();
         if ($change_result->num_rows == 1) {
@@ -63,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
     } else if (isset($_POST["new_username"])) {
         // Change username
         $new_username = $_POST["new_username"];
-        $old_username = $_SESSION["username"];
+        $old_username = $username;
 
         // check if user with provided username exists
         $check_sql = "SELECT `registry_date` FROM `accounts` WHERE `username` = ?";
@@ -100,21 +100,22 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         // password check
         $passcheck_sql = "SELECT `password` FROM `accounts` WHERE `username` = ?";
         $passcheck_stmt = $conn->prepare($passcheck_sql);
-        $passcheck_stmt->bind_param("s", $_SESSION["username"]);
+        $passcheck_stmt->bind_param("s", $username);
         $passcheck_stmt->execute();
         $passcheck_result = $passcheck_stmt->get_result();
         if ($passcheck_result->num_rows == 1) {
             $row = $passcheck_result->fetch_assoc();
             if (password_verify($current_password, $row["password"])) {
                 // change email
-                $changemail_sql = "UPDATE `accounts` SET `email` = ? WHERE `username` = ?";
+                $verification_hash = generateEmailHash($new_email);
+
+                $changemail_sql = "UPDATE `accounts` SET `email` = ?, `email_hash` = ?, `email_verified` = 0 WHERE `username` = ?";
                 $changemail_stmt = $conn->prepare($changemail_sql);
-                $changemail_stmt->bind_param("ss", $new_email, $_SESSION["username"]);
+                $changemail_stmt->bind_param("sss", $new_email, $verification_hash, $username);
                 if ($changemail_stmt->execute()) {
-                    $verification_hash = generateEmailHash($new_email);
                     $data = [
                         "email_hash" => $verification_hash,
-                        "username" => $_SESSION["username"]
+                        "username" => $username
                     ];
                     send_email("confirm_email", $new_email, $data);
                     outputMessage("ok", [["message", "Successfully updated email!"]], true);
@@ -131,7 +132,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         // update cloudflare api
         $updatecloudflare_sql = "UPDATE `accounts` SET `cloudflare_apikey` = ? WHERE `username` = ?";
         $updatecloudflare_stmt = $conn->prepare($updatecloudflare_sql);
-        $updatecloudflare_stmt->bind_param("ss", $cloudflare_api, $_SESSION["username"]);
+        $updatecloudflare_stmt->bind_param("ss", $cloudflare_api, $username);
         if ($updatecloudflare_stmt->execute()) {
             outputMessage("ok", [["message", "Successfully updated Cloudflare API key."]], true);
         } else {
@@ -207,12 +208,12 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         }
     } else if (isset($_POST["ssh_pubkey"])) {
         $ssh_pubkey = $_POST["ssh_pubkey"];
-        
-        if ($ssh_pubkey == "fetch") {      
+
+        if ($ssh_pubkey == "fetch") {
             // fetch all ssh public keys saved by user
             $fetch_sql = "SELECT `ssh_keys` FROM `accounts` WHERE `username` = ?";
             $fetch_stmt = $conn->prepare($fetch_sql);
-            $fetch_stmt->bind_param("s", $_SESSION["username"]);
+            $fetch_stmt->bind_param("s", $username);
             $fetch_stmt->execute();
             if ($fetch_result = $fetch_stmt->get_result()) {
                 $row = $fetch_result->fetch_assoc();
@@ -227,20 +228,20 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
             $services = fetch_overview();
 
             // change the ssh key in all virtual machines
-            $api = getUserToken($_SESSION["username"]);
+            $api = getUserToken($username);
             $api_token_id = $api[0];
             $api_token_value = $api[1];
 
             foreach ($services[1][1] as $vm) {
                 $service_sql = "SELECT `proxmox_vmid`, `proxmox_node` FROM `virtual_machines` WHERE `uuid` = ? AND `owner` = ?";
                 $service_stmt = $conn->prepare($service_sql);
-                $service_stmt->bind_param("ss", $vm["uuid"], $_SESSION["username"]);
+                $service_stmt->bind_param("ss", $vm["uuid"], $username);
                 $service_stmt->execute();
                 if (!$service_result = $service_stmt->get_result()) {
                     outputMessage("error", [["message", "Could not retrieve information about the service with the provided UUID. Do you have permission/s to access this service?"]], true);
                 } else {
                     while ($service_row = $service_result->fetch_assoc()) {
-                        updateSSHKeys($service_row["proxmox_node"], $api_token_id, $api_token_value, $_SESSION["username"], $service_row["proxmox_vmid"], $ssh_pubkey);
+                        updateSSHKeys($service_row["proxmox_node"], $api_token_id, $api_token_value, $username, $service_row["proxmox_vmid"], $ssh_pubkey);
                     }
                 }
             }
@@ -251,7 +252,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
 
             $updatessh_sql = "UPDATE `accounts` SET `ssh_keys` = ? WHERE `username` = ?";
             $updatessh_stmt = $conn->prepare($updatessh_sql);
-            $updatessh_stmt->bind_param("ss", $ssh_pubkey_json, $_SESSION["username"]);
+            $updatessh_stmt->bind_param("ss", $ssh_pubkey_json, $username);
             if ($updatessh_stmt->execute()) {
                 outputMessage("ok", [["message", "Successfully updated SSH Public Keys."]], true);
             } else {
@@ -265,7 +266,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
 
             $enable_sql = "UPDATE `accounts` SET `2FA` = ? WHERE `username` = ?";
             $enable_stmt = $conn->prepare($enable_sql);
-            $enable_stmt->bind_param("ss", $secret, $_SESSION["username"]);
+            $enable_stmt->bind_param("ss", $secret, $username);
             if ($enable_stmt->execute()) {
                 outputMessage("ok", [["message", "Successfully enabled 2FA on account - '{$username}'."], ["secret", dehash_contents($secret)]], true);
             } else {
@@ -274,26 +275,42 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         } else if ($_POST["twofactor"] == "disable") {
             $disable_sql = "UPDATE `accounts` SET `2FA` = '' WHERE `username` = ?";
             $disable_stmt = $conn->prepare($disable_sql);
-            $disable_stmt->bind_param("s", $_SESSION["username"]);
+            $disable_stmt->bind_param("s", $username);
             if ($disable_stmt->execute()) {
                 outputMessage("ok", [["message", "Successfully disabled 2FA on account - '{$username}'."]], true);
             } else {
                 outputMessage("error", [["message", "Failed to disable 2FA on your account. Please try again later"]], true);
             }
         } else if ($_POST["twofactor"] == "check") {
-            $check2fa_sql = "SELECT `2FA` FROM `accounts` WHERE `username` = ?";
+            $check2fa_sql = "SELECT `2FA`, `email` FROM `accounts` WHERE `username` = ?";
             $check2fa_stmt = $conn->prepare($check2fa_sql);
-            $check2fa_stmt->bind_param("s", $_SESSION["username"]);
+            $check2fa_stmt->bind_param("s", $username);
             $check2fa_stmt->execute();
             $check2fa_result = $check2fa_stmt->get_result();
             if ($check2fa_result->num_rows == 1) {
                 $row = $check2fa_result->fetch_assoc();
                 if ($row["2FA"] != "") {
-                    outputMessage("ok", [["twofactor", true]], true);
+                    outputMessage("ok", [["twofactor", true], ["email", $row["email"]]], true);
                 } else {
-                    outputMessage("ok", [["twofactor", false]], true);
+                    outputMessage("ok", [["twofactor", false], ["email", $row["email"]]], true);
                 }
             }
+        }
+    } else if (isset($_POST["test_email"])) {
+        if (checkIfAdmin($username)) {
+            // get current user email address
+            $getemail_sql = "SELECT `email` FROM `accounts` WHERE `username` = ?";
+            $getemail_stmt = $conn->prepare($getemail_sql);
+            $getemail_stmt->bind_param("s", $username);
+            $getemail_stmt->execute();
+            $getemail_result = $getemail_stmt->get_result();
+            if ($getemail_result->num_rows == 1) {
+                $row = $getemail_result->fetch_assoc();
+                send_email("test_email", $row["email"], ["username" => $username]);
+                outputMessage("ok", [["message", "An email has been sent to your registered email address. Please also check your SPAM folder."]], true);
+            }
+        } else {
+            outputMessage("error", [["message", "You do not have the permission to view this page"]], true);
         }
     }
 } else {

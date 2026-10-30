@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 
 import Loading from './Loading';
 
-import { X } from 'lucide-react';
+import { Badge, X } from 'lucide-react';
 import { BadgeCheck } from 'lucide-react';
 import { AtSign } from 'lucide-react';
 
@@ -35,8 +35,19 @@ function Modal({ modal_type, data, id, onClose }) {
     const [proxmoxnode_info, setProxmoxNodeInfo] = useState(null);
     const [proxmoxnetwork_stats, setProxmoxNetworkStats] = useState([]);
     const [proxmoxtemplate_stats, setProxmoxTemplateStats] = useState([]);
+
+    // Brand Customization
     const [brand_name, setBrandName] = useState('');
     const [brand_logo, setBrandLogo] = useState('');
+
+    // Email Configuration
+    const [opened_tab, setOpenedTab] = useState("mailtrap");
+    const [mailtrap_api, setMailtrapAPI] = useState('');
+    const [mailtrap_sender, setMailtrapSender] = useState('');
+    const [smtp_host, setSMTPHost] = useState('');
+    const [smtp_port, setSMTPPort] = useState('');
+    const [smtp_username, setSMTPUsername] = useState('');
+    const [smtp_password, setSMTPPassword] = useState('');
 
     // User
     const [username, setUserUsername] = useState('');
@@ -44,7 +55,7 @@ function Modal({ modal_type, data, id, onClose }) {
 
     let vm_index = 0;
 
-    // helper functions
+    //                  Helper Functions
     async function setStatus(message) {
         showStatus(true);
         setStatusMessage(message);
@@ -52,7 +63,7 @@ function Modal({ modal_type, data, id, onClose }) {
         showStatus(false);
     }
 
-    // Hosting Functions
+    //                  Hosting Functions
     async function changeNodeInfo(service_type) {
         if (service_type == "create_vm" || service_type == "create_webhost") {
             const status_request = await fetch("http://localhost/selfvmhost/backend/services/get_nodeinfo.php", { credentials: "include" });
@@ -161,18 +172,48 @@ function Modal({ modal_type, data, id, onClose }) {
 
         if (brand_result.status === "ok") {
             const data = JSON.parse(brand_result.data);
+
+            // Branding
             setBrandName(data.brand_name);
             setBrandLogo(data.brand_logo);
+
+            // Email Configuration
+            setMailtrapAPI(data.mailtrap_api);
+            setMailtrapSender(data.mailtrap_sender);
+            setSMTPHost(data.smtp_host);
+            setSMTPPort(data.smtp_port);
+            setSMTPUsername(data.smtp_username);
         }
     }
 
     async function setBrand() {
         const setbrand_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ brand_name: brand_name, brand_logo: brand_logo }), credentials: "include" });
         const setbrand_result = await setbrand_response.json();
-        setStatus(setbrand_result.message);   
+        setStatus(setbrand_result.message);
     }
 
-    // User Functions
+    // Email configuration
+    async function setEmailConfig() {
+        let setemailcfg_response;
+        if (mailtrap_api != '') {
+            setemailcfg_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ mailtrap_api: mailtrap_api, mailtrap_sender: mailtrap_sender }), credentials: "include" });
+        } else {
+            setemailcfg_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ smtp_host: smtp_host, smtp_port: smtp_port, smtp_username: smtp_username, smtp_password: smtp_password }), credentials: "include" });
+        }
+        const setemailcfg_result = await setemailcfg_response.json();
+        setStatus(setemailcfg_result.message);
+
+        setMailtrapAPI('');
+        setSMTPPassword('');
+    }
+
+    async function sendTestEmail() {
+        const sendtest_response = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ test_email: true }), credentials: "include" });
+        const sendtest_result = await sendtest_response.json();
+        setStatus(sendtest_result.message);
+    }
+
+    //                   User Functions
     async function createUser() {
         const createuser_request = await fetch("http://localhost/selfvmhost/backend/register.php", { method: "POST", body: new URLSearchParams({ username: username, email: useremail, tempcreate: 1 }) });
         const createuser_response = await createuser_request.json();
@@ -210,7 +251,7 @@ function Modal({ modal_type, data, id, onClose }) {
             changeNodeInfo("create_webhost");
         } else if (modal == "storage" || modal == "networking" || modal == "service_templates") {
             getNodeInfo();
-        } else if (modal == "branding") {
+        } else if (modal == "branding" || modal == "email_config") {
             getBrand();
         }
     }, [modal, id]);
@@ -1215,7 +1256,7 @@ function Modal({ modal_type, data, id, onClose }) {
 
                                 <div class="flex items-center justify-between">
                                     <p>Logo:</p>
-                                    <input type="text" name="logo" value={brand_logo} onChange={(e) => setBrandLogo(e.target.value)}/>
+                                    <input type="text" name="logo" value={brand_logo} onChange={(e) => setBrandLogo(e.target.value)} />
                                 </div>
                                 <small class="self-end">(leave empty for text-only logo)</small>
 
@@ -1227,7 +1268,6 @@ function Modal({ modal_type, data, id, onClose }) {
                     </div>
                 </div>
             </>) : ''}
-
 
             {/* Email Configuration */}
             {modal == "email_config" ? (<>
@@ -1243,7 +1283,7 @@ function Modal({ modal_type, data, id, onClose }) {
                         <div class="bg-(--main-bg) rounded-xl p-4">
                             <div class="flex flex-col gap-2 max-sm:gap-3">
                                 {/* Status Message */}
-                                <div class={`${show_status ? "block" : "hidden"} px-10 my-5`}>
+                                <div class={`${show_status ? "block" : "hidden"} my-5`}>
                                     <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
                                         <p>{status_message}</p>
                                     </div>
@@ -1252,31 +1292,55 @@ function Modal({ modal_type, data, id, onClose }) {
                                 <div>
                                     <h3>Email provider:</h3>
                                     <div class="flex max-sm:flex-col gap-5">
-                                        <div class="flex flex-col mt-2 gap-1 items-center">
+                                        <div class="flex flex-col mt-2 gap-1 items-center" onClick={() => setOpenedTab("mailtrap")}>
                                             <button class="w-fit"><img src="https://avatars.githubusercontent.com/u/228706481?s=280&v=4" alt="Mailtrap.io" class="w-10 rounded-lg" /></button>
-                                            <small>Mailtrap.io</small>
+                                            <small class="flex items-center gap-1">{mailtrap_api != "" ? (<><BadgeCheck class="w-3" /></>) : ''}Mailtrap.io</small>
                                         </div>
-                                        <div class="flex flex-col mt-2 gap-1 items-center">
+                                        <div class="flex flex-col mt-2 gap-1 items-center" onClick={() => setOpenedTab("smtp")}>
                                             <button class="w-fit"><AtSign class="h-10 w-10" /></button>
-                                            <small>SMTP</small>
+                                            <small class="flex items-center gap-1">{smtp_host != "" ? (<><BadgeCheck class="w-3" /></>) : ''}SMTP</small>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Mailtrap.io API Token:</p>
-                                    <input type="text" name="api_token" />
+                                <div class={`${opened_tab == "mailtrap" ? 'flex flex-col gap-2' : 'hidden'}`}>
+                                    <div class="flex items-center justify-between max-sm:flex-col">
+                                        <p>Mailtrap.io API Token:</p>
+                                        <input type="text" name="api_token" value={mailtrap_api} onChange={(e) => setMailtrapAPI(e.target.value)} />
+                                    </div>
+
+                                    <div class="flex items-center justify-between max-sm:flex-col">
+                                        <p>Mailtrap.io Email Sender:</p>
+                                        <input type="text" name="api_sender" value={mailtrap_sender} onChange={(e) => setMailtrapSender(e.target.value)} />
+                                    </div>
                                 </div>
 
-                                <div class="flex items-center justify-between max-sm:flex-col">
-                                    <p>Mailtrap.io Email Sender:</p>
-                                    <input type="text" name="api_sender" placeholder="info@selfvmhost.local" />
+                                <div class={`${opened_tab == "smtp" ? 'flex flex-col gap-2' : 'hidden'}`}>
+                                    <div class="flex items-center justify-between max-sm:flex-col">
+                                        <p>SMTP Host:</p>
+                                        <input type="text" name="smtp_host" value={smtp_host} onChange={(e) => setSMTPHost(e.target.value)} />
+                                    </div>
+
+                                    <div class="flex items-center justify-between max-sm:flex-col">
+                                        <p>SMTP Port:</p>
+                                        <input type="number" name="smtp_port" value={smtp_port} onChange={(e) => setSMTPPort(e.target.value)} />
+                                    </div>
+
+                                    <div class="flex items-center justify-between max-sm:flex-col">
+                                        <p>SMTP Username:</p>
+                                        <input type="text" name="smtp_username" value={smtp_username} onChange={(e) => setSMTPUsername(e.target.value)} />
+                                    </div>
+
+                                    <div class="flex items-center justify-between max-sm:flex-col">
+                                        <p>SMTP Password:</p>
+                                        <input type="text" name="smtp_password" value={smtp_password} onChange={(e) => setSMTPPassword(e.target.value)} />
+                                    </div>
                                 </div>
 
                                 <div class="flex flex-col gap-2 my-5">
+                                    <button onClick={setEmailConfig}>Save changes</button>
+                                    <button onClick={sendTestEmail}>Send test email</button>
                                     <button>Edit mail templates</button>
-                                    <button>Send test email</button>
-                                    <button>Save changes</button>
                                 </div>
                             </div>
                         </div>

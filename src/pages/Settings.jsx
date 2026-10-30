@@ -11,6 +11,7 @@ function SettingsPage() {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
 
     const [new_username, setNewUsername] = useState("");
+    const [current_email, setCurrentEmail] = useState("");
     const [new_email, setNewEmail] = useState("");
     const [current_password, setCurrentPassword] = useState("");
     const [new_password, setNewPassword] = useState("");
@@ -82,6 +83,7 @@ function SettingsPage() {
                 } else {
                     setHasTwoFactor(false);
                 }
+                setCurrentEmail(checktwofa_res.email);
                 return;
             }
         }
@@ -123,7 +125,7 @@ function SettingsPage() {
 
                             <div class="flex items-center justify-between max-sm:gap-10">
                                 <p>E-mail: </p>
-                                <input type="text" placeholder="myemail@localhost" onChange={(e) => setNewEmail(e.target.value)} />
+                                <input type="text" placeholder={current_email} onChange={(e) => setNewEmail(e.target.value)} />
                             </div>
 
                             <div class="flex items-center justify-between max-sm:gap-10">

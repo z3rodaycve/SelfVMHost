@@ -2,6 +2,7 @@
     "require": {
         "jefersonflus/proxmox-php-sdk": "^1.0",
         "symfony/polyfill-uuid": "^1.43",
-        "spomky-labs/otphp": "^11.5"
+        "spomky-labs/otphp": "^11.5",
+        "phpmailer/phpmailer": "^7.1"
     }
 }

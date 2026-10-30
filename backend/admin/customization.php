@@ -28,20 +28,45 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
     $db_config = json_encode(getDBConfig());
     outputMessage("ok", [["message", "Successfully fetched database config."], ["data", $db_config]], true);
 } else if ($_SERVER['REQUEST_METHOD'] == "POST") {
-    if (!isset($_POST["brand_name"]) || !isset($_POST["brand_logo"])){
+    if (isset($_POST["brand_name"]) || isset($_POST["brand_logo"])) {
+        $brand_name = $_POST["brand_name"];
+        $brand_logo = $_POST["brand_logo"];
+
+        $change_sql = "UPDATE `config` SET `brand_name` = ?, `brand_logo` = ?";
+        $change_stmt = $conn->prepare($change_sql);
+        $change_stmt->bind_param("ss", $brand_name, $brand_logo);
+        if ($change_stmt->execute()) {
+            outputMessage("ok", [["message", "Successfully updated brand personalization."]], true);
+        } else {
+            outputMessage("error", [["message", "Failed to update brand personalization. Please try again later."]], true);
+        }
+    } else if (isset($_POST["smtp_host"]) || isset($_POST["smtp_port"]) || isset($_POST["smtp_username"]) || isset($_POST["smtp_password"])) {
+        $smtp_host = $_POST["smtp_host"];
+        $smtp_port = (int)$_POST["smtp_port"];
+        $smtp_username = $_POST["smtp_username"];
+        $smtp_password = hash_contents($_POST["smtp_password"]);
+
+        $change_sql = "UPDATE `config` SET `mailtrap_api` = '', `mailtrap_sender` = '', `smtp_host` = ?, `smtp_port` = ?, `smtp_username` = ?, `smtp_password` = ?";
+        $change_stmt = $conn->prepare($change_sql);
+        $change_stmt->bind_param("ssss", $smtp_host, $smtp_port, $smtp_username, $smtp_password);
+        if ($change_stmt->execute()) {
+            outputMessage("ok", [["message", "Successfully updated email configuration."]], true);
+        } else {
+            outputMessage("error", [["message", "Failed to update email configuration. Please try again later."]], true);
+        }
+    } else if (isset($_POST["mailtrap_api"]) || isset($_POST["mailtrap_sender"])) {
+        $mailtrap_api = hash_contents($_POST["mailtrap_api"]);
+        $mailtrap_sender = $_POST["mailtrap_sender"];
+
+        $change_sql = "UPDATE `config` SET `mailtrap_api` = ?, `mailtrap_sender` = ?, `smtp_host` = '', `smtp_port` = '', `smtp_username` = '', `smtp_password` = ''";
+        $change_stmt = $conn->prepare($change_sql);
+        $change_stmt->bind_param("ss", $mailtrap_api, $mailtrap_sender);
+        if ($change_stmt->execute()) {
+            outputMessage("ok", [["message", "Successfully updated email configuration."]], true);
+        } else {
+            outputMessage("error", [["message", "Failed to update email configuration. Please try again later."]], true);
+        }
+    } else {
         outputMessage("error", [["message", "Request is missing required parameters. Please try again later."]], true);
     }
-
-    $brand_name = $_POST["brand_name"];
-    $brand_logo = $_POST["brand_logo"];
-
-    $change_sql = "UPDATE `config` SET `brand_name` = ?, `brand_logo` = ?";
-    $change_stmt = $conn->prepare($change_sql);
-    $change_stmt->bind_param("ss", $brand_name, $brand_logo);
-    if ($change_stmt->execute()){
-        outputMessage("ok", [["message", "Successfully updated brand personalization."]], true);
-    } else {
-        outputMessage("error", [["message", "Failed to update brand personalization. Please try again later."]], true);
-    }
 }
-?>
