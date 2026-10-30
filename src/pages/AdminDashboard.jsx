@@ -10,6 +10,7 @@ import { Search } from 'lucide-react';
 import { Plus } from 'lucide-react';
 import { Cog } from 'lucide-react';
 import { ChevronDown } from 'lucide-react';
+import { Server } from 'lucide-react';
 
 import '../index.css';
 
@@ -80,12 +81,12 @@ function AdminDashboard() {
                                 <div class="flex flex-col mt-5 gap-5">
                                     {/* Hosting */}
                                     <div>
-                                        <a class="flex items-center gap-2 underline underline-offset-2 cursor-pointer" onClick={() => option_opened == "hosting" ? setOptionOpen("") : setOptionOpen("hosting")}><Cog width="16" />Hosting<ChevronDown width="16" /></a>
+                                        <a class="flex items-center gap-2 underline underline-offset-2 cursor-pointer" onClick={() => option_opened == "hosting" ? setOptionOpen("") : setOptionOpen("hosting")}><Server width="16" />Hosting<ChevronDown width="16" /></a>
                                         <div class={`${option_opened == "hosting" ? 'flex' : 'hidden'} justify-center`}>
                                             <div class="flex justify-around w-full rounded-2xl bg-[#432818] border border-[#BB9457] mt-5 p-1.5 max-sm:flex-col max-sm:rounded-4xl">
-                                                <a class="nav_btn">Storage</a>
-                                                <a class="nav_btn">Networking</a>
-                                                <a class="nav_btn">Machine Templates</a>
+                                                <a class="nav_btn" onClick={() => setModalType("storage")}>Storage</a>
+                                                <a class="nav_btn" onClick={() => setModalType("networking")}>Networking</a>
+                                                <a class="nav_btn" onClick={() => setModalType("service_templates")}>Service Templates</a>
                                             </div>
                                         </div>
                                     </div>
@@ -95,14 +96,14 @@ function AdminDashboard() {
                                         <a class="flex items-center gap-2 underline underline-offset-2 cursor-pointer" onClick={() => option_opened == "personalization" ? setOptionOpen("") : setOptionOpen("personalization")}><Cog width="16" />Personalization<ChevronDown width="16" /></a>
                                         <div class={`${option_opened == "personalization" ? 'flex' : 'hidden'} justify-center`}>
                                             <div class="flex justify-around w-full rounded-2xl bg-[#432818] border border-[#BB9457] mt-5 p-1.5 max-sm:flex-col max-sm:rounded-4xl">
-                                                <a class="nav_btn">Branding</a>
-                                                <a class="nav_btn">Email Configuration</a>
+                                                <a class="nav_btn" onClick={() => setModalType("branding")}>Branding</a>
+                                                <a class="nav_btn" onClick={() => setModalType("email_config")}>Email Configuration</a>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
-                                                   
+
                             {/* Modal */}
                             {modal_type ? (<><Modal modal_type={modal_type} data={parsed_details} id={modal_id} onClose={() => { setModalType(null); setModalId(null); }} /></>) : ''}
 
