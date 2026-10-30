@@ -138,6 +138,11 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
             outputMessage("error", [["message", "Failed to update email. Please contact administrator."]], true);
         }
     } else if (isset($_POST["check_admin"])) {
+        // Since this request runs everytime on a new page, we fetch custom brand configuration
+        $db_config = getDBConfig();
+        $db_brand_name = $db_config["brand_name"];
+        $db_brand_logo = $db_config["brand_logo"];
+
         if (checkIfAdmin($username)) {
 
             if (isset($_POST["resetpass_user"])) {
@@ -195,10 +200,10 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
 
                 outputMessage("ok", [["message", "Successfully unbanned user."]], true);
             } else {
-                outputMessage("ok", [["admin", true]], true);
+                outputMessage("ok", [["admin", true], ["brand_name", $db_brand_name], ["brand_logo", $db_brand_logo]], true);
             }
         } else {
-            outputMessage("error", [["message", "You do not have the permission to view this page."]], true);
+            outputMessage("error", [["message", "You do not have the permission to view this page."], ["brand_logo", $db_brand_logo]], true);
         }
     } else if (isset($_POST["ssh_pubkey"])) {
         $ssh_pubkey = $_POST["ssh_pubkey"];

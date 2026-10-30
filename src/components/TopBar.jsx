@@ -7,11 +7,18 @@ function TopBar({ selected, username }) {
     const [showAdmin, setShowAdmin] = useState(false);
     const [menu_show, showMenu] = useState(false);
 
+    // Brand customization options
+    const [brand_name, setBrandName] = useState();
+    const [brand_logo, setBrandLogo] = useState();
+
     async function checkAdmin() {
         const check_request = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: true }), credentials: 'include' })
         const check_result = await check_request.json();
 
         if (check_result.status == "ok") {
+            setBrandName(check_result.brand_name);
+            setBrandLogo(check_result.brand_logo);
+
             setShowAdmin(true);
         }
     }
@@ -24,7 +31,7 @@ function TopBar({ selected, username }) {
             <div className="flex justify-center">
                 <div className="flex justify-around w-full mt-5 mx-5 rounded-full p-2 px-5 gap-5 bg-[#432818] border border-[#BB9457] max-sm:flex-col max-sm:rounded-4xl">
                     <div class="flex gap-5 items-center justify-center">
-                        <p class="font-black text-2xl">SelfVMHost</p>
+                        {brand_logo != "" ? (<><img src={brand_logo} onError={() => setBrandLogo("")} class="w-30"></img></>) : (<><p class="font-black text-2xl">{brand_name}</p></>)}
                         <TextAlignJustify w="8" class="sm:hidden" onClick={() => showMenu(!menu_show)} />
                     </div>
                     <div class={`max-sm:flex-col gap-2 ${menu_show ? 'flex' : 'max-sm:hidden sm:flex'}`}>

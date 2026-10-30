@@ -35,6 +35,8 @@ function Modal({ modal_type, data, id, onClose }) {
     const [proxmoxnode_info, setProxmoxNodeInfo] = useState(null);
     const [proxmoxnetwork_stats, setProxmoxNetworkStats] = useState([]);
     const [proxmoxtemplate_stats, setProxmoxTemplateStats] = useState([]);
+    const [brand_name, setBrandName] = useState('');
+    const [brand_logo, setBrandLogo] = useState('');
 
     // User
     const [username, setUserUsername] = useState('');
@@ -122,7 +124,7 @@ function Modal({ modal_type, data, id, onClose }) {
     }
 
 
-    // Proxmox Configuration Functions
+    //                    Proxmox Configuration Functions
     async function getServiceStatistics(network = '') {
         const stats_response = await fetch("http://localhost/selfvmhost/backend/services/service_statistics.php", { method: "POST", body: new URLSearchParams({ network_interface: network }), credentials: "include" });
         const stats_result = await stats_response.json();
@@ -150,6 +152,24 @@ function Modal({ modal_type, data, id, onClose }) {
                 }
             }
         }
+    }
+
+    // Branding options
+    async function getBrand() {
+        const brand_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { credentials: "include" });
+        const brand_result = await brand_response.json();
+
+        if (brand_result.status === "ok") {
+            const data = JSON.parse(brand_result.data);
+            setBrandName(data.brand_name);
+            setBrandLogo(data.brand_logo);
+        }
+    }
+
+    async function setBrand() {
+        const setbrand_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ brand_name: brand_name, brand_logo: brand_logo }), credentials: "include" });
+        const setbrand_result = await setbrand_response.json();
+        setStatus(setbrand_result.message);   
     }
 
     // User Functions
@@ -190,6 +210,8 @@ function Modal({ modal_type, data, id, onClose }) {
             changeNodeInfo("create_webhost");
         } else if (modal == "storage" || modal == "networking" || modal == "service_templates") {
             getNodeInfo();
+        } else if (modal == "branding") {
+            getBrand();
         }
     }, [modal, id]);
     return (
@@ -1180,7 +1202,7 @@ function Modal({ modal_type, data, id, onClose }) {
                         <div class="bg-(--main-bg) rounded-xl p-4">
                             <div class="flex flex-col gap-2 max-sm:gap-3">
                                 {/* Status Message */}
-                                <div class={`${show_status ? "block" : "hidden"} px-10 my-5`}>
+                                <div class={`${show_status ? "block" : "hidden"} my-5`}>
                                     <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
                                         <p>{status_message}</p>
                                     </div>
@@ -1188,17 +1210,17 @@ function Modal({ modal_type, data, id, onClose }) {
 
                                 <div class="flex items-center justify-between">
                                     <p>Panel Name:</p>
-                                    <input type="text" name="panelname" placeholder="SelfVMHost" />
+                                    <input type="text" name="panelname" value={brand_name} onChange={(e) => setBrandName(e.target.value)} />
                                 </div>
 
                                 <div class="flex items-center justify-between">
                                     <p>Logo:</p>
-                                    <input type="text" name="logo" placeholder="/logo/selfvmhost.png" />
+                                    <input type="text" name="logo" value={brand_logo} onChange={(e) => setBrandLogo(e.target.value)}/>
                                 </div>
                                 <small class="self-end">(leave empty for text-only logo)</small>
 
                                 <div class="flex flex-col gap-2 my-5">
-                                    <button>Save changes</button>
+                                    <button onClick={setBrand}>Save changes</button>
                                 </div>
                             </div>
                         </div>
