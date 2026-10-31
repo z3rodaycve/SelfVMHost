@@ -21,6 +21,9 @@ function SettingsPage() {
     const [qr_code, setQRCodeValue] = useState("");
     const [has_twofactor, setHasTwoFactor] = useState(false);
 
+    // Login history
+    const [login_history, setLoginHistory] = useState('');
+
     const [show_status, showStatus] = useState(false);
     const [status_message, setStatusMessage] = useState("");
 
@@ -84,6 +87,7 @@ function SettingsPage() {
                     setHasTwoFactor(false);
                 }
                 setCurrentEmail(checktwofa_res.email);
+                setLoginHistory(JSON.parse(checktwofa_res.login_history));
                 return;
             }
         }
@@ -184,26 +188,45 @@ function SettingsPage() {
                     <div class="flex flex-col gap-10">
                         <h1 class="font-bold">Logged-in sessions</h1>
                         <div class="flex flex-col gap-5">
-                            <div className="overflow-x-auto rounded-lg mt-5 border border-(--main-border)">
-                                <table>
-                                    <thead>
-                                        <tr>
-                                            <th>Date</th>
-                                            <th>User-Agent</th>
-                                            <th>IP / Location</th>
-                                            <th>Last login</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td>10/21/2026</td>
-                                            <td>Mozilla 5.0 - <a class="underline cursor-pointer">see more</a></td>
-                                            <td>88.42.145.32 - New York</td>
-                                            <td>31 minutes ago</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
+                            {console.log(login_history)}
+                            {login_history.length > 0 ? (<>
+                                <div class="flex flex-col gap-4">
+                                    <div className="overflow-x-auto rounded-lg mt-5 border border-(--main-border)">
+                                        <table>
+                                            <thead>
+                                                <tr>
+                                                    <th>User-Agent</th>
+                                                    <th>IP / Location</th>
+                                                    <th>Last login</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {(() => {
+                                                    if (login_history) {
+                                                        let session_rows = [];
+
+                                                        Object.entries(login_history).reverse().forEach(([session_key, session_row]) => {
+                                                            session_rows.push(
+                                                                <tr key={session_key} className="max-sm:text-sm">
+                                                                    <td>{(session_row.user_agent).substring(0, 35)}</td>
+                                                                    <td>{session_row.ip_location}</td>
+                                                                    <td>{Math.floor((Date.now() - new Date(session_row.date).getTime()) / 86400000) >= 1 ? `${Math.floor((Date.now() - new Date(session_row.date).getTime()) / 86400000)} days ago` : Math.floor((Date.now() - new Date(session_row.date).getTime()) / 3600000) >= 1 ? `${Math.floor((Date.now() - new Date(session_row.date).getTime()) / 3600000)} hours ago` : Math.floor((Date.now() - new Date(session_row.date).getTime()) / 60000) >= 1 ? `${Math.floor((Date.now() - new Date(session_row.date).getTime()) / 60000)} minutes ago` : "Now"}
+                                                                    </td>
+                                                                </tr>
+                                                            );
+                                                        });
+
+                                                        return session_rows;
+                                                    }
+                                                })()}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <small>Only 5 recent login sessions are saved.</small>
+                                </div>
+                            </>) : (<>
+                                <p class="self-center text-current/80">No login history</p>
+                            </>)}
                             <div class="mt-10">
                                 <button class="w-full" onClick={saveSettings}>Save Changes</button>
                             </div>

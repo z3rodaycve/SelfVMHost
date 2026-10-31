@@ -30,7 +30,7 @@ if (!isset($_SESSION["username"]) and !isset($_SESSION["2fa_user"])) {
         $two_factor = $row["2FA"];
 
         if (password_verify($password, $hashed_password)) {
-            if ($two_factor != ""){
+            if ($two_factor != "") {
                 $_SESSION["2fa_user"] = $username;
                 header('Location: /two_factor');
                 die();
@@ -39,12 +39,35 @@ if (!isset($_SESSION["username"]) and !isset($_SESSION["2fa_user"])) {
             $_SESSION["username"] = $username;
             outputMessage("ok", [["message", "Logged in"], ["username", $username]], false);
 
-            // set last login date
-            $current_date = date("Y-m-d H:i:s");
+            // SESSION HANDLING
+            $current_date = date("Y-m-d H:i:s"); // set last login date
 
-            $lastlogin_sql = "UPDATE `accounts` SET `lastlogin_date` = ? WHERE `username` = ?";
+            // get past login sessions
+            $loginsessions_sql = "SELECT `login_history` FROM `accounts` WHERE `username` = ?";
+            $loginsessions_stmt = $conn->prepare($loginsessions_sql);
+            $loginsessions_stmt->bind_param("s", $username);
+            $loginsessions_stmt->execute();
+            $login_sessions = $loginsessions_stmt->get_result()->fetch_assoc()["login_history"];
+
+            $new_loginsession = [
+                "date" => $current_date,
+                "user_agent" => $_SERVER['HTTP_USER_AGENT'],
+                "ip_location" => $_SERVER['REMOTE_ADDR'],
+            ];
+            
+            $login_sessions = json_decode($login_sessions, true);
+            if (!is_array($login_sessions)){
+                $login_sessions = [];
+            }
+
+            $login_sessions[] = $new_loginsession;
+            // keep only 5 sessions
+            $login_sessions = array_slice($login_sessions, -5);
+            $logindata_json = json_encode($login_sessions);
+
+            $lastlogin_sql = "UPDATE `accounts` SET `lastlogin_date` = ?, `login_history` = ? WHERE `username` = ?";
             $lastlogin_stmt = $conn->prepare($lastlogin_sql);
-            $lastlogin_stmt->bind_param("ss", $current_date, $username);
+            $lastlogin_stmt->bind_param("sss", $current_date, $logindata_json, $username);
             $lastlogin_stmt->execute();
         } else {
             outputMessage("error", [["message", "Username or password does not match. Please try again."]], true);
@@ -52,7 +75,7 @@ if (!isset($_SESSION["username"]) and !isset($_SESSION["2fa_user"])) {
     } else {
         outputMessage("error", [["message", "Username or password does not match. Please try again."]], true);
     }
-} else if ($_POST["session_check"]){
+} else if ($_POST["session_check"]) {
     // check if user email is confirmed
     $check_sql = "SELECT `email_verified`, `role`, `2FA` FROM `accounts` WHERE `username` = ?";
     $check_stmt = $conn->prepare($check_sql);
@@ -62,13 +85,13 @@ if (!isset($_SESSION["username"]) and !isset($_SESSION["2fa_user"])) {
 
     if ($check_result->num_rows == 1) {
         $row = $check_result->fetch_assoc();
-        if ($row["role"] == "banned"){
+        if ($row["role"] == "banned") {
             outputMessage("error", [["username", $_SESSION["username"]], ["message", "Your account is banned."], ["banned", true]], true);
         } else if ($row["email_verified"] == 1) {
             outputMessage("ok", [["username", $_SESSION["username"]]], true);
         } else if ($row["email_verified"] == 0) {
             outputMessage("error", [["message", "Please verify your email to continue."], ["username", $_SESSION["username"]]], true);
-        } else if ($row["2FA"] != ""){
+        } else if ($row["2FA"] != "") {
             outputMessage("ok", [["username", $_SESSION["2fa_user"]]], true);
         }
     }
@@ -82,7 +105,7 @@ if (!isset($_SESSION["username"]) and !isset($_SESSION["2fa_user"])) {
     if ($parsesecret_result->num_rows == 1) {
         $row = $parsesecret_result->fetch_assoc();
         $twofactor_solution = totp_verify(dehash_contents($row["2FA"]), $_POST["twofactor"]);
-        if ($twofactor_solution){
+        if ($twofactor_solution) {
             $_SESSION["username"] = $_SESSION["2fa_user"];
             outputMessage("ok", [["message", "Logged in"], ["username", $_SESSION["username"]]], false);
 
@@ -97,7 +120,6 @@ if (!isset($_SESSION["username"]) and !isset($_SESSION["2fa_user"])) {
             outputMessage("error", [["message", "Wrong 2FA verification code entered. Please try again."]], true);
         }
     }
-
 } else {
     outputMessage("error", [["message", "You are already logged in."], ["username", $_SESSION["username"]]], true);
 }

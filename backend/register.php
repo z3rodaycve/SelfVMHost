@@ -61,7 +61,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 ];
                 send_email("temp_password", $email, $data);
 
-                $create_sql = "INSERT INTO `accounts` (`username`, `password`, `email`, `email_hash`, `email_verified`, `2FA`, `role`, `proxmox_tokenid`, `proxmox_api`, `cloudflare_apikey`, `registry_date`, `lastlogin_date`) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)";
+                $create_sql = "INSERT INTO `accounts` (`username`, `password`, `email`, `email_hash`, `email_verified`, `2FA`, `role`, `proxmox_tokenid`, `proxmox_api`, `cloudflare_apikey`, `registry_date`, `lastlogin_date`, `login_history`) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, '')";
                 $create_stmt = $conn->prepare($create_sql);
                 $create_stmt->bind_param("ssssssssss", $username, $temp_password_hash, $email, $verification_hash, $email_verified, $user_role, $api[0], $api_hashedkey, $cloudflare_apikey, $current_date, $current_date);
                 if ($create_stmt->execute()) {
@@ -74,7 +74,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     outputMessage("ok", [["message", "Successfully registered a new account."]], true);
                 }
             } else {
-                $create_sql = "INSERT INTO `accounts` (`username`, `password`, `email`, `email_hash`, `email_verified`, `2FA`, `role`, `proxmox_tokenid`, `proxmox_api`, `cloudflare_apikey`, `registry_date`, `lastlogin_date`) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)";
+                $create_sql = "INSERT INTO `accounts` (`username`, `password`, `email`, `email_hash`, `email_verified`, `2FA`, `role`, `proxmox_tokenid`, `proxmox_api`, `cloudflare_apikey`, `registry_date`, `lastlogin_date`, `login_history`) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, '')";
                 $create_stmt = $conn->prepare($create_sql);
                 $create_stmt->bind_param("ssssssssss", $username, $password_hash, $email, $verification_hash, $email_verified, $user_role, $api[0], $api_hashedkey, $current_date, $current_date);
                 if ($create_stmt->execute()) {

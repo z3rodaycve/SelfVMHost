@@ -282,7 +282,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
                 outputMessage("error", [["message", "Failed to disable 2FA on your account. Please try again later"]], true);
             }
         } else if ($_POST["twofactor"] == "check") {
-            $check2fa_sql = "SELECT `2FA`, `email` FROM `accounts` WHERE `username` = ?";
+            $check2fa_sql = "SELECT `2FA`, `email`, `login_history` FROM `accounts` WHERE `username` = ?";
             $check2fa_stmt = $conn->prepare($check2fa_sql);
             $check2fa_stmt->bind_param("s", $username);
             $check2fa_stmt->execute();
@@ -290,9 +290,9 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
             if ($check2fa_result->num_rows == 1) {
                 $row = $check2fa_result->fetch_assoc();
                 if ($row["2FA"] != "") {
-                    outputMessage("ok", [["twofactor", true], ["email", $row["email"]]], true);
+                    outputMessage("ok", [["twofactor", true], ["email", $row["email"]], ["login_history", $row["login_history"]]], true);
                 } else {
-                    outputMessage("ok", [["twofactor", false], ["email", $row["email"]]], true);
+                    outputMessage("ok", [["twofactor", false], ["email", $row["email"]], ["login_history", $row["login_history"]]], true);
                 }
             }
         }
