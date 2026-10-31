@@ -5,6 +5,8 @@ import Loading from './Loading';
 import { Badge, X } from 'lucide-react';
 import { BadgeCheck } from 'lucide-react';
 import { AtSign } from 'lucide-react';
+import { Cog } from 'lucide-react';
+import { Trash } from 'lucide-react';
 
 function Modal({ modal_type, data, id, onClose }) {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -17,15 +19,18 @@ function Modal({ modal_type, data, id, onClose }) {
     const [service_status, setServiceStatus] = useState(null);
 
     // Virtual Machine / Web Hosting
-    const [vm_vcpu, setVmVCPU] = useState();
-    const [vm_cpusocket, setVmCPUSocket] = useState();
-    const [vm_ram, setVmRAM] = useState();
-    const [vm_sys_storage, setVmSysStorage] = useState();
-    const [vm_network, setVmNetwork] = useState();
-    const [vm_os, setVmOS] = useState();
-    const [vm_assign, setVmAssign] = useState();
-    const [vm_friendlyname, setVmFriendlyName] = useState();
+    const [vm_vcpu, setVmVCPU] = useState('');
+    const [vm_cpusocket, setVmCPUSocket] = useState('');
+    const [vm_ram, setVmRAM] = useState('');
+    const [vm_sys_storage, setVmSysStorage] = useState('');
+    const [vm_network, setVmNetwork] = useState('');
+    const [vm_os, setVmOS] = useState('');
+    const [vm_assign, setVmAssign] = useState('');
+    const [vm_friendlyname, setVmFriendlyName] = useState('');
     const [is_loading, setLoading] = useState(false);
+
+    // Resizing options for virtual machines / web hosting
+    const [edit_mode, setEditMode] = useState(false);
 
     const [web_domain, setWebDomain] = useState();
     const [allow_mysql, setAllowMySQL] = useState("1");
@@ -80,7 +85,7 @@ function Modal({ modal_type, data, id, onClose }) {
                 uuid = data.data.webhost[id].webhost_db.uuid;
             }
 
-            const status_request = await fetch("http://localhost/selfvmhost/backend/services/get_service.php", { method: "POST", body: new URLSearchParams({ uuid: data.data.vms[id].vm_db.uuid, service_type: service_type }), credentials: 'include' });
+            const status_request = await fetch("http://localhost/selfvmhost/backend/services/get_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: service_type }), credentials: 'include' });
             const status_response = await status_request.json();
 
             if (status_response.status == "ok") {
@@ -125,15 +130,24 @@ function Modal({ modal_type, data, id, onClose }) {
             service_response = await fetch("http://localhost/selfvmhost/backend/create_service.php", { method: "POST", body: new URLSearchParams({ service_owner: service_owner, service_type: service_type, vcpu: vm_vcpu, cpu_sockets: vm_cpusocket, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, iso: vm_os, vm_friendlyname: vm_friendlyname }), credentials: "include" });
         }
 
-        const service_result = service_response.json();
+        const service_result = await service_response.json();
+
         setLoading(false);
         if (service_result.status === "ok") {
-            setStatus(`${JSON.parse(service_result.message)} (UUID: ${JSON.parse(service_result.uuid)})`);
+            setStatus(`${service_result.message} (UUID: ${service_result.uuid})`);
         } else {
-            setStatus(JSON.parse(service_result.message));
+            setStatus(service_result.message);
         }
     }
 
+    async function editService(uuid, vmid) {
+        if (vm_friendlyname.length == 0){
+            setVmFriendlyName(data.data.vms[id].vm_db.friendly_name);
+        }
+        const edit_request = await fetch("http://localhost/selfvmhost/backend/services/edit_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, vmid: vmid, friendly_name: vm_friendlyname, vcpu: vm_vcpu, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage }), credentials: "include" });
+        const edit_response = await edit_request.json();
+        setStatus(edit_response.message);
+    }
 
     //                    Proxmox Configuration Functions
     async function getServiceStatistics(network = '') {
@@ -255,6 +269,12 @@ function Modal({ modal_type, data, id, onClose }) {
             getBrand();
         }
     }, [modal, id]);
+
+    useEffect(() => {
+        if (edit_mode) {
+            document.getElementById("vm_config")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+    }, [edit_mode]);
     return (
         <>
             {/* Action Modal */}
@@ -417,7 +437,11 @@ function Modal({ modal_type, data, id, onClose }) {
                                             </div>
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>Friendly Name:</p>
-                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.friendly_name}</span>
+                                                {!edit_mode ? (<>
+                                                        <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.friendly_name}</span>
+                                                    </>) : (
+                                                        <><input type="text" class="w-40 text-center" placeholder={data.data.vms[id].vm_db.friendly_name} onChange={(e) => setVmFriendlyName(e.target.value)} /></>
+                                                    )}
                                             </div>
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>Proxmox VMID:</p>
@@ -429,24 +453,52 @@ function Modal({ modal_type, data, id, onClose }) {
                                             </div>
 
                                             <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
-                                                <h2 class="font-semibold">VM Configuration:</h2>
+                                                <h2 class="font-semibold" id="vm_config">VM Configuration:</h2>
                                                 <div class="my-2 w-full h-0.5 bg-white/10"></div>
                                                 <div class="flex items-center justify-between max-sm:flex-col">
-                                                    <p>Procesor (CPU):</p>
-                                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_data.vcpus}vCPU</span>
+                                                    <p>Procesor (vCPU):</p>
+                                                    {!edit_mode ? (<>
+                                                        <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_data.vcpus}vCPU</span>
+                                                    </>) : (
+                                                        <><input type="number" class="w-10 text-center" placeholder={data.data.vms[id].vm_data.vcpus} onChange={(e) => setVmVCPU(e.target.value)} /></>
+                                                    )}
                                                 </div>
                                                 <div class="flex items-center justify-between max-sm:flex-col">
                                                     <p>Installed memory (RAM):</p>
-                                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{Math.round(data.data.vms[id].vm_data.installed_memory / 1000)} GB</span>
+                                                    {!edit_mode ? (<>
+                                                        <span class="bg-(--darker-bg) px-2 rounded-xl">{Math.round(data.data.vms[id].vm_data.installed_memory / 1000)} GB</span>
+                                                    </>) : (
+                                                        <><input type="number" class="w-25 text-center" placeholder={data.data.vms[id].vm_data.installed_memory + " MB"} onChange={(e) => setVmRAM(e.target.value)} /></>
+                                                    )}
                                                 </div>
                                                 <div class="flex items-center justify-between max-sm:flex-col">
                                                     <p>Installed storage:</p>
-                                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{Math.floor(data.data.vms[id].vm_data.storage_space / 1000)} GB</span>
+                                                    {!edit_mode ? (<>
+                                                        <span class="bg-(--darker-bg) px-2 rounded-xl">{Math.floor(data.data.vms[id].vm_data.storage_space / 1000)} GB</span>
+                                                    </>) : (
+                                                        <>
+                                                            <div class="flex gap-2 items-center">
+                                                                <small>Resize storage by:</small>
+                                                                <input type="number" class="w-25 text-center" placeholder="1240 MB" onChange={(e) => setVmSysStorage(e.target.value)} />
+                                                            </div>
+                                                        </>
+                                                    )}
+                                                </div>
+                                                <div class="flex items-center justify-between max-sm:flex-col">
+                                                    <p>Network Interface/s:</p>
+                                                    {!edit_mode ? (<>
+                                                        <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.network}</span>
+                                                    </>) : (
+                                                        <><input type="text" class="w-25 text-center" placeholder={data.data.vms[id].vm_db.network} onChange={(e) => setVmNetwork(e.target.value)} /></>
+                                                    )}
                                                 </div>
                                                 <div class="flex items-center justify-between max-sm:flex-col">
                                                     <p>Installed OS:</p>
                                                     <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.os_name}</span>
                                                 </div>
+                                                {edit_mode ? (<>
+                                                    <button class="mt-2" onClick={() => editService(data.data.vms[id].vm_db.uuid, data.data.vms[id].vm_db.proxmox_vmid)}>Save changes</button>
+                                                </>) : ''}
                                                 <div class="mt-2 w-full h-0.5 bg-white/10"></div>
                                             </div>
 
@@ -484,13 +536,6 @@ function Modal({ modal_type, data, id, onClose }) {
                                                 <div class="mt-2 w-full h-0.5 bg-white/10"></div>
                                             </div>
 
-                                            <div class="flex flex-col gap-2 mb-5">
-                                                <button onClick={() => changeStatus("virtual_machines", "start")}>Power on VM</button>
-                                                <button onClick={() => changeStatus("virtual_machines", "shutdown")}>Power off VM</button>
-                                                <button onClick={() => changeStatus("virtual_machines", "force_stop")}>Force power off VM</button>
-                                                <button onClick={() => changeStatus("virtual_machines", "reboot")}>Restart VM</button>
-                                            </div>
-
                                             {/* Status Message */}
                                             <div class={`${show_status ? "block" : "hidden"} my-5`}>
                                                 <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
@@ -498,6 +543,20 @@ function Modal({ modal_type, data, id, onClose }) {
                                                 </div>
                                             </div>
 
+                                            <div class="flex flex-col gap-2 mb-5">
+                                                <button onClick={() => changeStatus("virtual_machines", "start")}>Power on VM</button>
+                                                <button onClick={() => changeStatus("virtual_machines", "shutdown")}>Power off VM</button>
+                                                <button onClick={() => changeStatus("virtual_machines", "force_stop")}>Force power off VM</button>
+                                                <button onClick={() => changeStatus("virtual_machines", "reboot")}>Restart VM</button>
+                                            </div>
+
+                                            <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
+                                                <div class="flex gap-2">
+                                                    <button class="flex items-center w-fit gap-2" onClick={() => setEditMode(!edit_mode)}><Cog /><small>Edit Service</small></button>
+                                                    <button class="flex items-center w-fit gap-2" onClick={() => changeStatus("virtual_machines", "delete")}><Trash /><small>Delete Service</small></button>
+                                                </div>
+                                                <small class="text-current/70">Be aware that delete destroys all data inside of the virtual machine.</small>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -830,16 +889,16 @@ function Modal({ modal_type, data, id, onClose }) {
                                             </div>
                                         </div>
 
-                                        <div class="flex flex-col gap-2 my-5">
-                                            <small class={`${is_loading ? "block" : "hidden"}`}>Performing action...</small>
-                                            <button onClick={() => createService("virtual_machines")}>Create virtual machine</button>
-                                        </div>
-
                                         {/* Status Message */}
                                         <div class={`${show_status ? "block" : "hidden"} px-10 my-5`}>
                                             <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
                                                 <p>{status_message}</p>
                                             </div>
+                                        </div>
+
+                                        <div class="flex flex-col gap-2 my-5">
+                                            <small class={`${is_loading ? "block" : "hidden"}`}>Performing action...</small>
+                                            <button onClick={() => createService("virtual_machines")}>Create virtual machine</button>
                                         </div>
                                     </div>
                                 </div>

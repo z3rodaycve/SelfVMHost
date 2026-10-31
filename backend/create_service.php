@@ -26,7 +26,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $vcpu = $_POST["vcpu"];
         $cpu_sockets = $_POST["cpu_sockets"];
         $ram_memory = $_POST["ram_memory"];
-        $network_face = json_decode($_POST["network_face"], true);
+        $network_face = $_POST["network_face"];
         $iso = $_POST["iso"];
         $system_disk = isset($_POST["system_disk"]) ? $_POST["system_disk"] : 0;
         $scsi_disk = isset($_POST["scsi_disk"]) ? json_decode($_POST["scsi_disk"], true) : null;
@@ -111,17 +111,17 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
 
         if ($service_type == "virtual_machines") {
-            $vm_sql = "INSERT INTO `virtual_machines` (`uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `allow_portforwarding`, `date_of_creation`, `owner`) VALUES (?,?,?,?,?,?,?)";
+            $vm_sql = "INSERT INTO `virtual_machines` (`uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `allow_portforwarding`, `date_of_creation`, `os_name`, `network`, `owner`) VALUES (?,?,?,?,?,?,?,?,?)";
             $vm_stmt = $conn->prepare($vm_sql);
-            $vm_stmt->bind_param("sssssss", $uuid, $friendly_name, $service_vmid, $prefered_node, $allow_portforwarding, $current_date, $service_owner);
+            $vm_stmt->bind_param("sssssssss", $uuid, $friendly_name, $service_vmid, $prefered_node, $allow_portforwarding, $current_date, $iso, $network_face, $service_owner);
             $vm_stmt->execute();
 
             $overview_url .= "vm_overview/{$uuid}";
             $service_type = "Virtual Machine";
         } else if ($service_type == "web_hosting") {
-            $webhost_sql = "INSERT INTO `web_hosting` (`uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `domain_name`, `allow_mysql`, `mysql_limit`, `date_of_creation`, `owner`) VALUES (?, ?,?,?,?,?,?,?,?)";
+            $webhost_sql = "INSERT INTO `web_hosting` (`uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `domain_name`, `allow_mysql`, `mysql_limit`, `network`, `date_of_creation`, `owner`) VALUES (?, ?, ?,?,?,?,?,?,?,?)";
             $webhost_stmt = $conn->prepare($webhost_sql);
-            $webhost_stmt->bind_param("ssssssss", $uuid, $friendly_name, $service_vmid, $prefered_node, $domain_name, $allow_mysql, $mysql_limit, $current_date, $service_owner);
+            $webhost_stmt->bind_param("ssssssss", $uuid, $friendly_name, $service_vmid, $prefered_node, $domain_name, $allow_mysql, $mysql_limit, $network_face, $current_date, $service_owner);
             $webhost_stmt->execute();
 
             $overview_url .= "webhost_overview/{$uuid}";
@@ -134,9 +134,20 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             "username" => $service_owner,
             "url" => $overview_url,
             "service_type" => $service_type,
+            "service_uuid" => $uuid,
             "specs" => "{$vcpu}vCPUs, {$ram_gb}GB RAM, {$iso}"
         ];
-        send_email("new_service", $service_owner, $email_data);
+
+        // get user email
+        $useremail_sql = "SELECT `email` FROM `accounts` WHERE `username` = ?";
+        $useremail_stmt = $conn->prepare($useremail_sql);
+        $useremail_stmt->bind_param("s", $service_owner);
+        $useremail_stmt->execute();
+        $useremail_result = $useremail_stmt->get_result();
+        $useremail_row = $useremail_result->fetch_assoc();
+        $user_email = $useremail_row["email"];
+
+        send_email("new_service", $user_email, $email_data);
         outputMessage("ok", [["message", "Successfully created a new {$service_type}."], ["uuid", $uuid]], true);
     } else {
         outputMessage("error", [["message", "You don't have permission to view this page."]], true);

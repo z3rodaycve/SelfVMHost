@@ -14,16 +14,20 @@ use Proxmox\Nodes;
 
 function actionVirtualMachine($node, $token_value, $username, $vmid, $action_type)
 {
-   $login_data = [
-        'hostname' => getHost(),
-        'username' => $username,
-        'realm' => 'pve',
-        'token_name' => 'hostcustomer_' . $username,
-        'token_value' => $token_value
-    ];
-    Request::Login($login_data);
+    if ($action_type == "delete") {
+        Request::Login(privilegeLogin());
+    } else {
+        $login_data = [
+            'hostname' => getHost(),
+            'username' => $username,
+            'realm' => 'pve',
+            'token_name' => 'hostcustomer_' . $username,
+            'token_value' => $token_value
+        ];
+        Request::Login($login_data);
+    }
     $nodes = new Nodes();
-    
+
     switch ($action_type) {
         case "start":
             $status = $nodes->qemuStart($node, $vmid);
@@ -37,10 +41,12 @@ function actionVirtualMachine($node, $token_value, $username, $vmid, $action_typ
         case "reboot":
             $status = $nodes->qemuReboot($node, $vmid);
             break;
+        case "delete":
+            $status = $nodes->deleteQemu($node, $vmid, ["purge" => 1, "destroy-unreferenced-disks" => 1]);
+            break;
         default:
             outputMessage("error", [["message", "Invalid action type."]], true);
     }
 
     return $status;
 }
-?>

@@ -1,0 +1,51 @@
+<?php
+session_start();
+define('is_backend', TRUE);
+
+// hide error reporting
+error_reporting(E_ERROR | E_PARSE);
+header('Access-Control-Allow-Origin: http://localhost:5173');
+header('Access-Control-Allow-Credentials: true');
+
+require_once '../misc/misc.php';
+require_once '../proxmox/config.php';
+require_once '../proxmox/assign_resources.php';
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    if (!isset($_POST["vmid"]) || !isset($_POST["vcpu"]) || !isset($_POST["ram_memory"]) || !isset($_POST["network_face"]) || !isset($_POST["system_disk"])) {
+        outputMessage("error", [["message", "One or more parameters is missing from the request. Please try again later."]], true);
+    }
+
+    $uuid = $_POST["uuid"];
+    $vmid = empty($_POST["vmid"]) ? 0 : $_POST["vmid"];
+    $friendly_name = $_POST["friendly_name"];
+    $vcpu = empty($_POST["vcpu"]) ? 0 : $_POST["vcpu"];
+    $ram_memory = empty($_POST["ram_memory"]) ? 0 : $_POST["ram_memory"];
+    $network_face = empty($_POST["network_face"]) ? null : $_POST["network_face"];
+    $system_disk = empty($_POST["system_disk"]) ? 0 : $_POST["system_disk"];
+    $prefered_node = getDBConfig()["nodes"];
+
+    $update_response = updateVirtualMachine($prefered_node, $vmid, $vcpu, $ram_memory, $network_face, $system_disk);
+
+    // change friendly name
+    $change_sql = "UPDATE `virtual_machines` SET `friendly_name` = ? WHERE `uuid` = ?";
+    $change_stmt = $conn->prepare($change_sql);
+    $change_stmt->bind_param("ss", $friendly_name, $uuid);
+    if ($change_stmt->execute()) {
+        if ($update_response->data) {
+            outputMessage("ok", [["message", "Successfully updated virtual machine - VMID {$vmid}"]], true);
+        } else {
+            if ($system_disk > 0) {
+                outputMessage("ok", [["message", "Successfully updated virtual machine - VMID {$vmid}"]], true);
+            } else if ($vcpu == 0 && $ram_memory == 0 && $network_face == 0 && $system_disk == 0) {
+                outputMessage("ok", [["message", "Successfully updated virtual machine - VMID {$vmid}"]], true);
+            } else {
+                outputMessage("error", [["message", "Error while trying to update service - VMID {$vmid}"]], true);
+            }
+        }
+    } else {
+        outputMessage("error", [["message", "Error while trying to update service friendly name - VMID {$vmid}"]], true);
+    }
+} else {
+    outputMessage("error", [["message", "This endpoint does not allow " . $_SERVER["REQUEST_METHOD"] . " request method."]], true);
+}

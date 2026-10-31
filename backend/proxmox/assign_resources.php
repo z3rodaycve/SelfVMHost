@@ -163,6 +163,36 @@ function createVirtualMachine($node, $username, $uuid, $vmid, $vcpu, $sockets, $
     return true;
 }
 
+function updateVirtualMachine($node, $vmid, $vcpu, $ram, $network, $disk_extension){
+    Request::Login(privilegeLogin());
+    $nodes = new Nodes();
+
+    $new_config = [];
+    if ($vcpu > 0){
+        $new_config['cores'] = $vcpu;
+    }
+
+    if ($ram > 0){
+        $new_config['memory'] = $ram;
+    }
+
+    if ($network != ''){
+        $new_config['net1'] = $network;
+    }
+        
+    $update_config = $nodes->createQemuConfig($node, $vmid, $new_config);
+    
+    if ($disk_extension > 0) {
+        $disk_data = [
+            'disk' => "scsi0",
+            "size" => "+{$disk_extension}M"
+        ];
+        $update_disk = $nodes->qemuResize($node, $vmid, $disk_data);
+    }
+
+    return $update_config;
+}
+
 function updateSSHKeys($node, $token_id, $token_value, $username, $vmid, $ssh_keys, $is_admin = false)
 {
     if (!$is_admin) {

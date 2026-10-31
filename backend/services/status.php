@@ -58,10 +58,27 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }
 
     $action_result = actionVirtualMachine($proxmox_node, $api_token_value, $username, $proxmox_vmid, $action_type);
+
     if ($action_result->data) {
-        outputMessage("ok", [["message", "Successfully started {$table} with UUID {$uuid}."]], true);
+        if ($action_type == "delete") {
+            $delete_sql = "DELETE FROM `$table` WHERE `uuid` = ?";
+            $delete_stmt = $conn->prepare($delete_sql);
+            $delete_stmt->bind_param("s", $uuid);
+            if ($delete_stmt->execute()) {
+                $delete_service_sql = "DELETE FROM `services` WHERE `uuid` = ?";
+                $delete_service_stmt = $conn->prepare($delete_service_sql);
+                $delete_service_stmt->bind_param("s", $uuid);
+                if ($delete_service_stmt->execute()) {
+                    outputMessage("ok", [["message", "Successfully deleted UUID ({$uuid})."]], true);
+                } else {
+                    outputMessage("error", [["message", "Could not delete/unlink service UUID ({$uuid})."]], true);
+                }
+            } else {
+                outputMessage("error", [["message", "Could not delete service from database - UUID ({$uuid})."]], true);
+            }
+        }
     } else {
-        outputMessage("error", [["message", "Could not start {$table}."]], true);
+        outputMessage("error", [["message", "Could not perform action ({$action_type}) to UUID ({$uuid})."]], true);
     }
 } else {
     outputMessage("error", [["message", "This endpoint does not allow {$_SERVER["REQUEST_METHOD"]} request method."]], true);

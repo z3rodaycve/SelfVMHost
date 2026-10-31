@@ -71,6 +71,17 @@ input, textarea {
   padding: 4px;
 }
 
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+    display: none;
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+input[type=number] {
+    -moz-appearance:textfield;
+}
+
 .noshadow {
   box-shadow: none !important;
 }

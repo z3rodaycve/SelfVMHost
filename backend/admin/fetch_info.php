@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
     }
 
     // fetch vms
-    $vms_sql = "SELECT `uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `allow_portforwarding`, `date_of_creation`, `os_name`, `owner` FROM `virtual_machines`";
+    $vms_sql = "SELECT `uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `allow_portforwarding`, `date_of_creation`, `os_name`, `network`, `owner` FROM `virtual_machines`";
     $vms_stmt = $conn->prepare($vms_sql);
     $vms_stmt->execute();
     $vms_result = $vms_stmt->get_result();

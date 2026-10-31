@@ -123,14 +123,10 @@ function send_email($email_type, $recipient, $data)
         $service_type = $data["service_type"];
         $service_uuid = $data["service_uuid"];
 
-        $url = 'http://localhost:5173/';
         $custom_start_msg = '';
-
-        if ($service_type == "virtual_machines") {
-            $url .= "vm_overview/{$service_uuid}";
+        if ($service_type == "Virtual Machine") {
             $custom_start_msg = "Start your machine, enter your SSH private keys and use your VM using SSH or VNC";
-        } else if ($service_type == "web_hosting") {
-            $url .= "webhost_overview/{$service_uuid}";
+        } else if ($service_type == "Web Hosting") {
             $custom_start_msg = "Start your webhosting, create MySQL database and drop in your website source using WebFTP";
         }
 
@@ -139,7 +135,7 @@ function send_email($email_type, $recipient, $data)
         $template_replace = [
             '{{brand_name}}' => htmlspecialchars($db_config["brand_name"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
             '{{username}}' => htmlspecialchars($data["username"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            '{{url}}' => htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            '{{url}}' => htmlspecialchars($data["url"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
             '{{service_type}}' => htmlspecialchars($service_type, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
             '{{custom_start_msg}}' => htmlspecialchars($custom_start_msg, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
             '{{specs}}' => htmlspecialchars($data["specs"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),

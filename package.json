@@ -17,6 +17,8 @@
     "postprocessing": "^6.39.5",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "react-qr-code": "^2.2.0",
+    "react-router-dom": "^7.18.4",
     "tailwindcss": "^4.3.3",
     "three": "^0.186.1"
   },
