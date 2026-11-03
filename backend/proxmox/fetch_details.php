@@ -27,6 +27,7 @@ function parseVMDetails($vmid, $node, $token_id, $token_value, $username, $is_ad
         Request::Login(privilegeLogin());
     }
 
+
     $nodes = new Nodes();
 
     $vm = $nodes->qemuConfig($node, $vmid);

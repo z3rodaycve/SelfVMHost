@@ -27,6 +27,9 @@ function MachineOverview() {
     const [service_status, setServiceStatus] = useState([]);
     const [port_forward, setPortForward] = useState([]);
 
+    const [console_command, setConsoleCommand] = useState('');
+    const [console_response, setConsoleResponse] = useState('');
+
     //                  Helper Functions
     async function setStatus(message) {
         showStatus(true);
@@ -66,6 +69,25 @@ function MachineOverview() {
             setStatus(service_result.message);
         } else {
             setStatus(service_result.message);
+        }
+    }
+
+    async function sendCommand(uuid, command) {
+        const array_command = JSON.stringify(command.trim().split(/\s+/));
+        
+        const command_response = await fetch("http://localhost/selfvmhost/backend/services/console.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, command: array_command }), credentials: "include" })
+        const command_result = await command_response.json();
+        if (command_result.status == "ok") {
+            if (command_result.exitcode == 0){
+                const pre_element = document.createElement("pre");
+                pre_element.textContent = `#vm> ${command_result.stdout}`;
+
+                document.getElementById("console").replaceChildren(pre_element);
+            } else {
+                setConsoleResponse(`#vm> ${command_result.stderr}`);
+            }
+        } else {
+            setStatus(command_result.message);
         }
     }
 
@@ -170,8 +192,12 @@ function MachineOverview() {
                                                         <div>
                                                             <div class="w-full h-px bg-[#764922] mb-2 rounded-full"></div>
                                                             <p>Console:</p>
-                                                            <div class="console">
-                                                                <span>{service_status.status === "stopped" ? 'Start your virtual machine to view the console output.' : ''}</span>
+                                                            <div class={`${service_status.status === "stopped" ? "" : "justify-end"} console`}>
+                                                                <span class="console_text" id="console">{service_status.status === "stopped" ? 'Start your virtual machine to view the console output.' : console_response}</span>
+                                                                <div class={`${service_status.status === "stopped" ? "hidden" : "flex"} gap-2 w-full mt-5`}>
+                                                                    <input type="text" class="w-full" name="command" placeholder="whoami" value={console_command} onChange={(e) => setConsoleCommand(e.target.value)} />
+                                                                    <button onClick={() => sendCommand(uuid, console_command)}>Send</button>
+                                                                </div>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -192,10 +218,11 @@ function MachineOverview() {
                                                         <p class="font-bold mb-2">Port Forwarding</p>
                                                         <div class="flex gap-2 justify-center items-center mt-4">
                                                             <div>
-                                                                <div class="flex justify-center gap-10 mr-5">
+                                                                <div class={`${port_forward.length < 1 ? "hidden" : "flex"} justify-center gap-10 mr-5`}>
                                                                     <span>Domain</span>
                                                                     <span>Port</span>
                                                                 </div>
+                                                                <span class={`${port_forward.length > 1 ? "hidden" : "flex"} text-current/90`}>No port-forwarding entries yet.</span>
 
                                                                 <div class="flex flex-col items-center gap-2">
                                                                     {/* System Port Forwarding */}

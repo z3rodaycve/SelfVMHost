@@ -63,7 +63,8 @@ button:hover {
   padding-inline: 5px;
 }
 
-input, textarea {
+input,
+textarea {
   border-radius: 5px;
   border: 1px solid var(--main-border);
   box-shadow: 2.5px 2.5px 0px 2px #2b170c;
@@ -71,19 +72,20 @@ input, textarea {
   padding: 4px;
 }
 
-input:disabled, textarea:disabled {
+input:disabled,
+textarea:disabled {
   opacity: 0.75;
 }
 
 input::-webkit-outer-spin-button,
 input::-webkit-inner-spin-button {
-    display: none;
-    -webkit-appearance: none;
-    margin: 0;
+  display: none;
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 input[type=number] {
-    -moz-appearance:textfield;
+  -moz-appearance: textfield;
 }
 
 .noshadow {
@@ -94,7 +96,8 @@ input:focus {
   background-color: var(--main-bg);
 }
 
-input:focus-visible, textarea:focus-visible {
+input:focus-visible,
+textarea:focus-visible {
   outline: 0;
 }
 
@@ -154,6 +157,9 @@ input:focus-visible, textarea:focus-visible {
 }
 
 .console {
+  display: flex;
+  flex-direction: column;
+
   background-color: var(--darker-bg);
 
   width: calc(fit-content, 60vw);
@@ -163,6 +169,10 @@ input:focus-visible, textarea:focus-visible {
   border-radius: 10px;
   margin-block: 10px;
   padding: 10px;
+}
+
+.console_text {
+  color: color-mix(in oklab, currentcolor 50%, transparent);
 }
 
 @media (max-width: 500px) {
@@ -177,7 +187,7 @@ input:focus-visible, textarea:focus-visible {
   gap: 20px;
 }
 
-table { 
+table {
   width: 100%;
 }
 
@@ -265,6 +275,11 @@ input[type="radio"]:checked {
 
 /* Safari */
 @-webkit-keyframes spin {
-  0% { -webkit-transform: rotate(0deg); }
-  100% { -webkit-transform: rotate(360deg); }
+  0% {
+    -webkit-transform: rotate(0deg);
+  }
+
+  100% {
+    -webkit-transform: rotate(360deg);
+  }
 }

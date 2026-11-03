@@ -12,6 +12,24 @@ require_once __DIR__ . '/../misc/misc.php';
 use Proxmox\Request;
 use Proxmox\Nodes;
 
+function waitForCommandExec($nodes, $node, $vmid, $upid, $timeout = 600)
+{
+    $deadline = time() + $timeout;
+
+    do {
+        $response = $nodes->qemuAgentExecStatus($node, $vmid, ["pid" => $upid]);
+        $status = $response->data ?? null;
+
+        if ($status->exited == true) {
+            return $status;
+        }
+
+        usleep(500000);
+    } while (time() < $deadline);
+
+    outputMessage("error", [["message", "Proxmox task timed out"]], true);
+}
+
 function actionVirtualMachine($node, $token_value, $username, $vmid, $action_type)
 {
     if ($action_type == "delete") {
@@ -92,4 +110,26 @@ function getIPVirtualMachine($node, $token_value, $username, $vmid, $isadmin = f
         }
     }
     return $ip_address;
+}
+
+function executeCommandVirtualMachine($node, $vmid, $send_command)
+{
+    Request::Login(privilegeLogin());
+    $nodes = new Nodes();
+
+    $args = json_decode($send_command, true);
+    
+    $command = $nodes->qemuAgentExec($node, $vmid, ["command" => $args]);
+
+    if (isset($command->data->pid)) {
+        $command_result = waitForCommandExec($nodes, $node, $vmid, $command->data->pid);
+        
+        return [
+            "stdout" => $command_result->{"out-data"} ?? "",
+            "stderr" => $command_result->{"err-data"} ?? "",
+            "exitcode" => $command_result->{"exitcode"} ?? 0
+        ];
+    } else {
+        outputMessage("error", [["message", "Entered command could not be executed (probably invalid command). Please try again later."]], true);
+    }
 }
