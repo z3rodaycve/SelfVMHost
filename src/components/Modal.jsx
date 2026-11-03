@@ -367,7 +367,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                 </div>
                                 <div class="flex flex-col items-start">
                                     <p>Services:</p>
-                                    <div className="flex self-center w-full overflow-x-auto rounded-lg mt-2 border border-(--main-border)">
+                                    <div className={`${(Object.entries(data.data.vms).filter(([k, vm_obj]) => vm_obj.vm_db.owner === id).length + Object.entries(data.data.webhost).filter(([k, webhost_obj]) => webhost_obj.webhost_db.owner === id).length) == 0 ? "hidden" : "flex"} self-center w-full overflow-x-auto rounded-lg mt-2 border border-(--main-border)`}>
                                         <table>
                                             <thead>
                                                 <tr>
@@ -421,6 +421,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                             </tbody>
                                         </table>
                                     </div>
+                                    <span class={`text-current/80 ${(Object.entries(data.data.vms).filter(([k, vm_obj]) => vm_obj.vm_db.owner === id).length + Object.entries(data.data.webhost).filter(([k, webhost_obj]) => webhost_obj.webhost_db.owner === id).length) == 0 ? "block" : "hidden"}`}>No services owned by {data.data.users[id].username}</span>
                                 </div>
                                 <div class="flex flex-col gap-2 my-2">
                                     <button onClick={resetUserPass}>Reset user password</button>
@@ -1164,8 +1165,8 @@ function Modal({ modal_type, data, id, onClose }) {
                                                 return (<span class="bg-(--darker-bg) px-2 rounded-xl">{Math.floor(total_gb, 2) > 1000 ? `${Math.floor(total_gb / 1000, 2)} TB` : `${Math.floor(total_gb, 2)} GB`}</span>);
                                             })()}
                                         </div>
-
-                                        <div class="flex flex-col mt-2 items-start">
+                                        
+                                        <div class="flex-col mt-2 items-start">
                                             <p>Disks:</p>
                                             <div className="flex self-center w-full overflow-x-auto rounded-lg mt-2 border border-(--main-border)">
                                                 <table>
