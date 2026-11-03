@@ -64,6 +64,23 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         // parse service status
         $service_status_data = json_decode(parseVMStatus($proxmox_vmid, $proxmox_node, $api_token_id, $api_token_value, $username), true);
 
+        // get port forwarding
+        $portforward_data = [];
+
+        $portforward_sql = "SELECT `forward_url`, `port`  FROM `forwarding` WHERE `uuid` = ? AND `owner` = ?";
+        $portforward_stmt = $conn->prepare($portforward_sql);
+        $portforward_stmt->bind_param("ss", $uuid, $username);
+        $portforward_stmt->execute();
+        $portforward_result = $portforward_stmt->get_result();
+        if ($portforward_result->num_rows > 0){
+            while ($portforward_row = $portforward_result->fetch_assoc()){
+                $portforward_data[] = [
+                    "port" => $portforward_row["port"],
+                    "url" => $portforward_row["forward_url"]
+                ];
+            }
+        }
+
         $vm_rowdata = [
             "service_type" => "virtual_machines",
             "uuid" => $uuid,
@@ -74,7 +91,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             "friendly_name" => $row["friendly_name"],
             "date_of_creation" => $row["date_of_creation"],
             "os" => $row["os_name"],
-            "domain_name" => isset($row["domain_name"]) ? $row["domain_name"] : null, 
+            "domain_name" => isset($row["domain_name"]) ? $row["domain_name"] : null,
+            "forwarding" => $portforward_data, 
         ];
         array_push($service_data, $vm_rowdata);
     }

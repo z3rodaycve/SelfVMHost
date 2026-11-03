@@ -1,5 +1,6 @@
 <?php
 session_start();
+define('is_backend', TRUE);
 
 // hide error reporting
 error_reporting(E_ERROR | E_PARSE);

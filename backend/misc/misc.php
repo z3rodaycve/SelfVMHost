@@ -1,4 +1,7 @@
 <?php
+if (!defined('is_backend')) {
+    die('Direct access is not permitted.');
+}
 
 function outputMessage($status, $message_body, $die)
 {

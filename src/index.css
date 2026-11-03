@@ -71,6 +71,10 @@ input, textarea {
   padding: 4px;
 }
 
+input:disabled, textarea:disabled {
+  opacity: 0.75;
+}
+
 input::-webkit-outer-spin-button,
 input::-webkit-inner-spin-button {
     display: none;

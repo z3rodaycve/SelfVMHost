@@ -7,11 +7,12 @@ error_reporting(E_ERROR | E_PARSE);
 header('Access-Control-Allow-Origin: http://localhost:5173');
 header('Access-Control-Allow-Credentials: true');
 
-require 'proxmox/assign_resources.php';
 require_once 'misc/database.php';
 require_once 'misc/misc.php';
 require_once 'misc/emailer.php';
+require 'proxmox/assign_resources.php';
 require_once 'proxmox/config.php';
+require_once 'proxmox/actions.php';
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     if (checkIfAdmin($_SESSION["username"])) {
@@ -51,7 +52,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $api_token_id = $api[0];
         $api_token_value = $api[1];
         $vmid = 0;
-        $prefered_node = getDBConfig()["nodes"];
+        $preferred_node = getDBConfig()["nodes"];
 
         // get usable vmid
         $vmid_range = explode('-', getDBConfig()["vmid_range"]);
@@ -91,11 +92,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $ssh_keys = json_decode($sshkeys_row["ssh_keys"], true);
 
         $uuid = generateUUID();
-        $result = createVirtualMachine($prefered_node, $username, $uuid, $service_vmid, $vcpu, $cpu_sockets, $ram_memory, $network_face, $iso, $ssh_keys, $system_disk, $scsi_disk, $virtio_disk, $ide_disk, $sata_disk);
+        $result = createVirtualMachine($preferred_node, $username, $uuid, $service_vmid, $vcpu, $cpu_sockets, $ram_memory, $network_face, $iso, $ssh_keys, $system_disk, $scsi_disk, $virtio_disk, $ide_disk, $sata_disk);
 
         if (!$result) {
             outputMessage("error", [["message", "Failed to create {$service_type}. Please try again later."]], true);
         }
+
+        // start the VM
+        actionVirtualMachine($preferred_node, $api_token_value, $username, $service_vmid, "start");
 
         // save service to user
         $friendly_name = $friendly_name != null ? $friendly_name : randomFriendlyName();
@@ -113,7 +117,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         if ($service_type == "virtual_machines") {
             $vm_sql = "INSERT INTO `virtual_machines` (`uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `allow_portforwarding`, `date_of_creation`, `os_name`, `network`, `owner`) VALUES (?,?,?,?,?,?,?,?,?)";
             $vm_stmt = $conn->prepare($vm_sql);
-            $vm_stmt->bind_param("sssssssss", $uuid, $friendly_name, $service_vmid, $prefered_node, $allow_portforwarding, $current_date, $iso, $network_face, $service_owner);
+            $vm_stmt->bind_param("sssssssss", $uuid, $friendly_name, $service_vmid, $preferred_node, $allow_portforwarding, $current_date, $iso, $network_face, $service_owner);
             $vm_stmt->execute();
 
             $overview_url .= "vm_overview/{$uuid}";
@@ -121,7 +125,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         } else if ($service_type == "web_hosting") {
             $webhost_sql = "INSERT INTO `web_hosting` (`uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `domain_name`, `allow_mysql`, `mysql_limit`, `network`, `date_of_creation`, `owner`) VALUES (?, ?, ?,?,?,?,?,?,?,?)";
             $webhost_stmt = $conn->prepare($webhost_sql);
-            $webhost_stmt->bind_param("ssssssss", $uuid, $friendly_name, $service_vmid, $prefered_node, $domain_name, $allow_mysql, $mysql_limit, $network_face, $current_date, $service_owner);
+            $webhost_stmt->bind_param("ssssssss", $uuid, $friendly_name, $service_vmid, $preferred_node, $domain_name, $allow_mysql, $mysql_limit, $network_face, $current_date, $service_owner);
             $webhost_stmt->execute();
 
             $overview_url .= "webhost_overview/{$uuid}";

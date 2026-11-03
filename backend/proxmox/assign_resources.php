@@ -92,6 +92,9 @@ function createVirtualMachine($node, $username, $uuid, $vmid, $vcpu, $sockets, $
         'sockets' => $sockets,
         'memory' => $ram,
         'ostype' => 'l26', // linux
+
+        'agent' => 1,
+        'cicustom' => "vendor=local:snippets/{$template}.yaml" // custom cloudinit configuration
     ];
 
     // SSH keys
@@ -159,7 +162,7 @@ function createVirtualMachine($node, $username, $uuid, $vmid, $vcpu, $sockets, $
         'users' => "{$username}@pve"
     ];
     $access->updateAcl($permissions);
-
+    
     return true;
 }
 

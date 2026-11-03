@@ -8,10 +8,14 @@ import ServiceStatus from '../components/ServiceStatus.jsx';
 import { ChevronLeft } from 'lucide-react';
 import { Cog } from 'lucide-react';
 import { ChevronDown } from 'lucide-react';
-
+import { Copy } from 'lucide-react';
 
 function MachineOverview() {
     const navigate = useNavigate();
+
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const [show_status, showStatus] = useState(false);
+    const [status_message, setStatusMessage] = useState("");
 
     // options tabs
     const [tab_opened, setTabOpen] = useState();
@@ -21,6 +25,21 @@ function MachineOverview() {
     const username = UseCheckSession(); // check for session
     const [machine_data, setMachineData] = useState([]);
     const [service_status, setServiceStatus] = useState([]);
+    const [port_forward, setPortForward] = useState([]);
+
+    //                  Helper Functions
+    async function setStatus(message) {
+        showStatus(true);
+        setStatusMessage(message);
+        await sleep(3000);
+        showStatus(false);
+    }
+
+    function saveToClipboard(data) {
+        navigator.clipboard.writeText(data);
+        setStatus("Successfully copied text.");
+    }
+
 
     async function getMachineOverview(uuid) {
         const services_response = await fetch("http://localhost/selfvmhost/backend/services/get_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: 'virtual_machines' }), credentials: "include" });
@@ -28,6 +47,25 @@ function MachineOverview() {
         if (services_result.status === "ok") {
             setMachineData(services_result.data[0]);
             setServiceStatus(services_result.service_status);
+            setPortForward(services_result.data[0].forwarding);
+        }
+    }
+
+    async function enableService(uuid) {
+        const service_response = await fetch("http://localhost/selfvmhost/backend/services/enable_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid }), credentials: "include" })
+        const service_result = await service_response.json();
+        if (service_result.status == "ok") {
+            const access_url = service_result.access;
+            const portforward_data = [
+                {
+                    "port": 22,
+                    "url": access_url
+                }
+            ];
+            setPortForward(portforward_data);
+            setStatus(service_result.message);
+        } else {
+            setStatus(service_result.message);
         }
     }
 
@@ -61,6 +99,13 @@ function MachineOverview() {
                                     </>)
                                     : (<>
                                         <div class="mx-5">
+                                            {/* Status Message */}
+                                            <div class={`${show_status ? "block" : "hidden"} my-5`}>
+                                                <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                                                    <p>{status_message}</p>
+                                                </div>
+                                            </div>
+
                                             <div class="flex flex-col gap-5">
                                                 <div>
                                                     <a class="flex items-center gap-2 underline underline-offset-2 cursor-pointer select-none" onClick={() => setTabOpen(!tab_opened)}><Cog width="16" />VM Options<ChevronDown width="16" /></a>
@@ -87,6 +132,11 @@ function MachineOverview() {
                                                         <div class="flex justify-between items-center mt-4">
                                                             <span>Status:</span>
                                                             <span class="flex items-center gap-2 opacity-80">{service_status.status === "stopped" ? (<><div class="status_ico red"></div>Stopped</>) : service_status.status === "running" ? (<><div class="status_ico green"></div>Up</>) : service_status.status === "unknown" ? (<><div class="status_ico down"></div>Unknown</>) : ''}</span>
+                                                        </div>
+
+                                                        <div class="flex justify-between items-center">
+                                                            <span>SSH connection:</span>
+                                                            <span class="flex items-center gap-2 opacity-80">{port_forward.find(entry => entry.port == 22)?.url ? (<><span class="flex items-center gap-2 bg-(--darker-bg) cursor-pointer" onClick={() => saveToClipboard(port_forward.find(entry => entry.port == 22)?.url)}>{(port_forward.find(entry => entry.port == 22)?.url).substring(0, 25)}...<Copy class="cursor-pointer w-4" /></span></>) : (<><button onClick={() => enableService(uuid)}>Enable SSH</button></>)}</span>
                                                         </div>
 
                                                         {/* VM Statistics */}
@@ -148,20 +198,23 @@ function MachineOverview() {
                                                                 </div>
 
                                                                 <div class="flex flex-col items-center gap-2">
-                                                                    <div class="flex gap-2">
-                                                                        <input class="noshadow" type="text" defaultValue="vm-103.selfvmhost.com" />
-                                                                        <input class="noshadow" type="text" defaultValue="127.0.0.1:80" />
-                                                                    </div>
+                                                                    {/* System Port Forwarding */}
+                                                                    {(() => {
+                                                                        if (port_forward) {
+                                                                            let port_rows = [];
 
-                                                                    <div class="flex gap-2 noshadow">
-                                                                        <input class="noshadow" type="text" defaultValue="vm-103-ssl.selfvmhost.com" />
-                                                                        <input class="noshadow" type="text" defaultValue="127.0.0.1:443" />
-                                                                    </div>
-                                                                </div>
+                                                                            Object.entries(port_forward).forEach(([port_ind, port_obj]) => {
+                                                                                port_rows.push(
+                                                                                    <div class="flex gap-2" key={port_ind}>
+                                                                                        <input class="noshadow" type="text" value={port_obj.url} disabled></input>
+                                                                                        <input class="noshadow" type="text" value={port_obj.port} disabled></input>
+                                                                                    </div>
+                                                                                );
+                                                                            });
 
-                                                                <div class="mt-10">
-                                                                    <p class="p-2 opacity-40 max-w-100">To use Port Forwarding you have to set Cloudflare API token in your account settings (Cloudflare free tier allows up to 1000/routes).</p>
-                                                                    <button class="w-full">Save Changes</button>
+                                                                            return port_rows;
+                                                                        }
+                                                                    })()}
                                                                 </div>
                                                             </div>
                                                         </div>

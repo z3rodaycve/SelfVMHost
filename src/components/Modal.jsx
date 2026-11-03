@@ -2,11 +2,12 @@ import { useState, useEffect } from 'react';
 
 import Loading from './Loading';
 
-import { Badge, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { BadgeCheck } from 'lucide-react';
 import { AtSign } from 'lucide-react';
 import { Cog } from 'lucide-react';
 import { Trash } from 'lucide-react';
+import { Copy } from 'lucide-react';
 
 function Modal({ modal_type, data, id, onClose }) {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -28,6 +29,12 @@ function Modal({ modal_type, data, id, onClose }) {
     const [vm_assign, setVmAssign] = useState('');
     const [vm_friendlyname, setVmFriendlyName] = useState('');
     const [is_loading, setLoading] = useState(false);
+
+    // Port Forwarding
+    const [port_forward, setPortForward] = useState([]);
+    const [port_to_forward, setPortToForward] = useState(22);
+    const [url_to_forward, setUrlToForward] = useState('');
+    let port_rows = [];
 
     // Resizing options for virtual machines / web hosting
     const [edit_mode, setEditMode] = useState(false);
@@ -68,6 +75,11 @@ function Modal({ modal_type, data, id, onClose }) {
         showStatus(false);
     }
 
+    function saveToClipboard(data) {
+        navigator.clipboard.writeText(data);
+        setStatus("Successfully copied text.");
+    }
+
     //                  Hosting Functions
     async function changeNodeInfo(service_type) {
         if (service_type == "create_vm" || service_type == "create_webhost") {
@@ -90,6 +102,7 @@ function Modal({ modal_type, data, id, onClose }) {
 
             if (status_response.status == "ok") {
                 setNodeInfo(status_response.nodeinfo);
+                setPortForward(status_response.data[0].forwarding);
             }
         }
     }
@@ -102,8 +115,7 @@ function Modal({ modal_type, data, id, onClose }) {
             uuid = data.data.webhost[id].webhost_db.uuid;
         }
         const base_request = await fetch("http://localhost/selfvmhost/backend/services/status.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: service_type, action_type: action_type }), credentials: 'include' });
-        const base_response = await base_request.json();
-        setStatus(base_response.message);
+        setStatus("Performing action...");
     }
 
     async function getStatus(uuid, service_type) {
@@ -141,7 +153,7 @@ function Modal({ modal_type, data, id, onClose }) {
     }
 
     async function editService(uuid, vmid) {
-        if (vm_friendlyname.length == 0){
+        if (vm_friendlyname.length == 0) {
             setVmFriendlyName(data.data.vms[id].vm_db.friendly_name);
         }
         const edit_request = await fetch("http://localhost/selfvmhost/backend/services/edit_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, vmid: vmid, friendly_name: vm_friendlyname, vcpu: vm_vcpu, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage }), credentials: "include" });
@@ -225,6 +237,13 @@ function Modal({ modal_type, data, id, onClose }) {
         const sendtest_response = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ test_email: true }), credentials: "include" });
         const sendtest_result = await sendtest_response.json();
         setStatus(sendtest_result.message);
+    }
+
+    // Port forwarding
+    async function setPortForwarding(action, uuid) {
+        const portforward_response = await fetch("http://localhost/selfvmhost/backend/services/enable_service.php", { method: "POST", body: new URLSearchParams({ action: action, uuid: uuid, port: port_to_forward, hostname: url_to_forward}), credentials: "include" });
+        const portforward_result = await portforward_response.json();
+        setStatus(portforward_result.message);
     }
 
     //                   User Functions
@@ -417,7 +436,13 @@ function Modal({ modal_type, data, id, onClose }) {
             {modal == "vm_info" ? (
                 <>
                     {!service_status ? (<Loading text="Loading data about virtual machine." />) : (<>
-                        <div class="modal z-10 flex">
+                        <div class="modal z-10 flex flex-col">
+                            {/* Status Message */}
+                            <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw]`}>
+                                <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                                    <p>{status_message}</p>
+                                </div>
+                            </div>
                             <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
                                 <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
                                     <div class="flex justify-start">
@@ -438,10 +463,10 @@ function Modal({ modal_type, data, id, onClose }) {
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>Friendly Name:</p>
                                                 {!edit_mode ? (<>
-                                                        <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.friendly_name}</span>
-                                                    </>) : (
-                                                        <><input type="text" class="w-40 text-center" placeholder={data.data.vms[id].vm_db.friendly_name} onChange={(e) => setVmFriendlyName(e.target.value)} /></>
-                                                    )}
+                                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.friendly_name}</span>
+                                                </>) : (
+                                                    <><input type="text" class="w-40 text-center" placeholder={data.data.vms[id].vm_db.friendly_name} onChange={(e) => setVmFriendlyName(e.target.value)} /></>
+                                                )}
                                             </div>
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>Proxmox VMID:</p>
@@ -522,6 +547,57 @@ function Modal({ modal_type, data, id, onClose }) {
                                                 </div>
                                             </>) : ''}
 
+                                            {/* Port Forwarding */}
+                                            <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
+                                                <h2 class="font-semibold" id="vm_config">Port Forwarding:</h2>
+                                                <div class="my-2 w-full h-0.5 bg-white/10"></div>
+
+                                                <table class="border border-(--main-border) mb-5">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>URL</th>
+                                                            <th>Port</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {(() => {
+                                                            if (port_forward) {
+                                                                Object.entries(port_forward).forEach(([port_ind, port_obj]) => {
+                                                                    port_rows.push(
+                                                                        <tr key={port_ind} className="max-sm:text-xs">
+                                                                            <td class="flex items-center gap-2 cursor-pointer" onClick={() => saveToClipboard(port_obj.url)}>{(port_obj.url).substring(0, 10)}...{(port_obj.url).substring((port_obj.url).length, ((port_obj.url).length) - 20)}<Copy class="w-4" /></td>
+                                                                            <td>{port_obj.port}</td>
+                                                                        </tr>
+                                                                    );
+                                                                });
+
+                                                                if (port_rows.length == 0){
+                                                                    return (<>
+                                                                    <tr class="flex">
+                                                                        <td>No port forwarding on this service.</td>
+                                                                    </tr>
+                                                                    </>);
+                                                                } else {
+                                                                    return port_rows;
+                                                                }
+                                                            }
+                                                        })()}
+                                                    </tbody>
+                                                </table>
+                                                <div class="flex items-center justify-between max-sm:flex-col">
+                                                    <p>Port to be forwarded:</p>
+                                                    <input type="number" class="w-15 text-center" placeholder={port_to_forward} onChange={(e) => setPortToForward(e.target.value)} />
+                                                </div>
+                                                <div class="flex items-center justify-between max-sm:flex-col">
+                                                    <p>Forward URL <small>(without domain)</small>:</p>
+                                                    <input type="text" class="w-60 text-center" placeholder="service-01129" onChange={(e) => setUrlToForward(e.target.value)} />
+                                                </div>
+                                                <button onClick={() => setPortForwarding("add", data.data.vms[id].vm_db.uuid)}>Add port forwarding</button>
+                                                <button class={`${port_rows.length == 0 ? 'hidden' : 'block'}`} onClick={() => setPortForwarding("remove", data.data.vms[id].vm_db.uuid)}>Remove port forwarding</button>
+                                                <small class="text-current/80">To disable port forwarding, enter the port number you want to remove.</small>
+                                                <div class="mt-2 w-full h-0.5 bg-white/10"></div>
+                                            </div>
+
                                             <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
                                                 <h2 class="font-semibold">Owner Information:</h2>
                                                 <div class="my-2 w-full h-0.5 bg-white/10"></div>
@@ -534,13 +610,6 @@ function Modal({ modal_type, data, id, onClose }) {
                                                     <span class="bg-(--darker-bg) px-2 rounded-xl">{convert_time(data.data.users[data.data.vms[id].vm_db.owner].registry_date)}</span>
                                                 </div>
                                                 <div class="mt-2 w-full h-0.5 bg-white/10"></div>
-                                            </div>
-
-                                            {/* Status Message */}
-                                            <div class={`${show_status ? "block" : "hidden"} my-5`}>
-                                                <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
-                                                    <p>{status_message}</p>
-                                                </div>
                                             </div>
 
                                             <div class="flex flex-col gap-2 mb-5">
@@ -674,7 +743,13 @@ function Modal({ modal_type, data, id, onClose }) {
 
             {/* Create User Modal */}
             {modal == "create_user" ? (<>
-                <div class="modal z-10 flex">
+                <div class="modal z-10 flex flex-col">
+                    {/* Status Message */}
+                    <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw]`}>
+                        <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                            <p>{status_message}</p>
+                        </div>
+                    </div>
                     <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
                         <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
                             <div class="flex justify-start">
@@ -686,13 +761,6 @@ function Modal({ modal_type, data, id, onClose }) {
                         <div class="overflow-y-auto max-h-125">
                             <div class="bg-(--main-bg) rounded-xl p-4">
                                 <div class="flex flex-col gap-2 max-sm:gap-3">
-                                    {/* Status Message */}
-                                    <div class={`${show_status ? "block" : "hidden"} px-10 my-5`}>
-                                        <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
-                                            <p>{status_message}</p>
-                                        </div>
-                                    </div>
-
                                     <div class="flex items-center justify-between max-sm:flex-col">
                                         <p>Username:</p>
                                         <input type="text" name="username" placeholder="admin" onChange={(e) => setUserUsername(e.target.value)} />
@@ -716,7 +784,13 @@ function Modal({ modal_type, data, id, onClose }) {
             {/* Create Virtual Machines Modal */}
             {modal == "create_vm" ? (<>
                 {!nodeinfo ? (<Loading text="Loading resources." />) : (<>
-                    <div class={`modal z-10 ${modal === "create_vm" ? "flex" : "hidden"}`}>
+                    <div class="modal z-10 flex flex-col">
+                        {/* Status Message */}
+                        <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw]`}>
+                            <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                                <p>{status_message}</p>
+                            </div>
+                        </div>
                         <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
                             <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
                                 <div class="flex justify-start">
@@ -889,13 +963,6 @@ function Modal({ modal_type, data, id, onClose }) {
                                             </div>
                                         </div>
 
-                                        {/* Status Message */}
-                                        <div class={`${show_status ? "block" : "hidden"} px-10 my-5`}>
-                                            <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
-                                                <p>{status_message}</p>
-                                            </div>
-                                        </div>
-
                                         <div class="flex flex-col gap-2 my-5">
                                             <small class={`${is_loading ? "block" : "hidden"}`}>Performing action...</small>
                                             <button onClick={() => createService("virtual_machines")}>Create virtual machine</button>
@@ -1062,7 +1129,13 @@ function Modal({ modal_type, data, id, onClose }) {
             {modal == "storage" ? (<>
                 {!proxmoxnode_info ? (<Loading text="Loading your Proxmox storage data." />) : (
                     <>
-                        <div class={`modal z-10 flex`}>
+                        <div class="modal z-10 flex flex-col">
+                            {/* Status Message */}
+                            <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw]`}>
+                                <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                                    <p>{status_message}</p>
+                                </div>
+                            </div>
                             <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
                                 <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
                                     <div class="flex justify-start">
@@ -1073,13 +1146,6 @@ function Modal({ modal_type, data, id, onClose }) {
                                 <div class="h-2"></div>
                                 <div class="bg-(--main-bg) rounded-xl p-4">
                                     <div class="flex flex-col gap-1">
-                                        {/* Status Message */}
-                                        <div class={`${show_status ? "block" : "hidden"} px-10 my-5`}>
-                                            <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
-                                                <p>{status_message}</p>
-                                            </div>
-                                        </div>
-
                                         <div class="flex items-center justify-between">
                                             <p>Available Storage:</p>
                                             {(() => {
@@ -1147,7 +1213,13 @@ function Modal({ modal_type, data, id, onClose }) {
             {modal == "networking" ? (<>
                 {!proxmoxnode_info ? (<Loading text="Loading your Proxmox networking interfaces." />) : (
                     <>
-                        <div class={`modal z-10 flex`}>
+                        <div class="modal z-10 flex">
+                            {/* Status Message */}
+                            <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw]`}>
+                                <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                                    <p>{status_message}</p>
+                                </div>
+                            </div>
                             <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
                                 <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
                                     <div class="flex justify-start">
@@ -1158,13 +1230,6 @@ function Modal({ modal_type, data, id, onClose }) {
                                 <div class="h-2"></div>
                                 <div class="bg-(--main-bg) rounded-xl p-4">
                                     <div class="flex flex-col gap-1">
-                                        {/* Status Message */}
-                                        <div class={`${show_status ? "block" : "hidden"} px-10 my-5`}>
-                                            <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
-                                                <p>{status_message}</p>
-                                            </div>
-                                        </div>
-
                                         <div class="flex items-center justify-between">
                                             <p>Total Interfaces:</p>
                                             <span class="bg-(--darker-bg) px-2 rounded-xl">{proxmoxnode_info.network.length}</span>
@@ -1219,7 +1284,13 @@ function Modal({ modal_type, data, id, onClose }) {
             {modal == "service_templates" ? (<>
                 {!proxmoxtemplate_stats.most_used ? (<Loading text="Loading your Proxmox service templates." />) : (
                     <>
-                        <div class={`modal z-10 flex`}>
+                        <div class="modal z-10 flex">
+                            {/* Status Message */}
+                            <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw]`}>
+                                <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                                    <p>{status_message}</p>
+                                </div>
+                            </div>
                             <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
                                 <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
                                     <div class="flex justify-start">
@@ -1230,13 +1301,6 @@ function Modal({ modal_type, data, id, onClose }) {
                                 <div class="h-2"></div>
                                 <div class="bg-(--main-bg) rounded-xl p-4">
                                     <div class="flex flex-col gap-1">
-                                        {/* Status Message */}
-                                        <div class={`${show_status ? "block" : "hidden"} px-10 my-5`}>
-                                            <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
-                                                <p>{status_message}</p>
-                                            </div>
-                                        </div>
-
                                         <div class="flex items-center justify-between max-sm:flex-col max-sm:gap-2">
                                             <p>Most used template:</p>
                                             <span class="bg-(--darker-bg) px-2 rounded-xl">{proxmoxtemplate_stats.most_used} ({proxmoxtemplate_stats.most_used_count})</span>
@@ -1290,7 +1354,13 @@ function Modal({ modal_type, data, id, onClose }) {
 
             {/* Branding */}
             {modal == "branding" ? (<>
-                <div class={`modal z-10 flex`}>
+                <div class="modal z-10 flex">
+                    {/* Status Message */}
+                    <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw]`}>
+                        <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                            <p>{status_message}</p>
+                        </div>
+                    </div>
                     <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
                         <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
                             <div class="flex justify-start">
@@ -1301,13 +1371,6 @@ function Modal({ modal_type, data, id, onClose }) {
                         <div class="h-2"></div>
                         <div class="bg-(--main-bg) rounded-xl p-4">
                             <div class="flex flex-col gap-2 max-sm:gap-3">
-                                {/* Status Message */}
-                                <div class={`${show_status ? "block" : "hidden"} my-5`}>
-                                    <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
-                                        <p>{status_message}</p>
-                                    </div>
-                                </div>
-
                                 <div class="flex items-center justify-between">
                                     <p>Panel Name:</p>
                                     <input type="text" name="panelname" value={brand_name} onChange={(e) => setBrandName(e.target.value)} />
@@ -1330,7 +1393,13 @@ function Modal({ modal_type, data, id, onClose }) {
 
             {/* Email Configuration */}
             {modal == "email_config" ? (<>
-                <div class={`modal z-10 flex`}>
+                <div class="modal z-10 flex flex-col">
+                    {/* Status Message */}
+                    <div class={`${show_status ? "block" : "hidden"} my-5`}>
+                        <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                            <p>{status_message}</p>
+                        </div>
+                    </div>
                     <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
                         <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
                             <div class="flex justify-start">
@@ -1341,13 +1410,6 @@ function Modal({ modal_type, data, id, onClose }) {
                         <div class="h-2"></div>
                         <div class="bg-(--main-bg) rounded-xl p-4">
                             <div class="flex flex-col gap-2 max-sm:gap-3">
-                                {/* Status Message */}
-                                <div class={`${show_status ? "block" : "hidden"} my-5`}>
-                                    <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
-                                        <p>{status_message}</p>
-                                    </div>
-                                </div>
-
                                 <div>
                                     <h3>Email provider:</h3>
                                     <div class="flex max-sm:flex-col gap-5">
