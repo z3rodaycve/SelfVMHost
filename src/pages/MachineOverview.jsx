@@ -51,6 +51,8 @@ function MachineOverview() {
             setMachineData(services_result.data[0]);
             setServiceStatus(services_result.service_status);
             setPortForward(services_result.data[0].forwarding);
+        } else {
+            setServiceStatus("error");
         }
     }
 
@@ -74,11 +76,11 @@ function MachineOverview() {
 
     async function sendCommand(uuid, command) {
         const array_command = JSON.stringify(command.trim().split(/\s+/));
-        
+
         const command_response = await fetch("http://localhost/selfvmhost/backend/services/console.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, command: array_command }), credentials: "include" })
         const command_result = await command_response.json();
         if (command_result.status == "ok") {
-            if (command_result.exitcode == 0){
+            if (command_result.exitcode == 0) {
                 const pre_element = document.createElement("pre");
                 pre_element.textContent = `#vm> ${command_result.stdout}`;
 
@@ -119,7 +121,12 @@ function MachineOverview() {
                                             <small class="flex justify-end text-current/40">UUID: {uuid}</small>
                                         </div>
                                     </>)
-                                    : (<>
+                                    : service_status == "error" ? (<>
+                                        <div class="bg-(--main-bg) rounded-xl border border-(--main-border) p-4">
+                                            <p>Could not find machine with the provided UUID.</p>
+                                            <p>Try again later.</p>
+                                        </div>
+                                    </>) : (<>
                                         <div class="mx-5">
                                             {/* Status Message */}
                                             <div class={`${show_status ? "block" : "hidden"} my-5`}>
@@ -222,7 +229,7 @@ function MachineOverview() {
                                                                     <span>Domain</span>
                                                                     <span>Port</span>
                                                                 </div>
-                                                                <span class={`${port_forward.length > 1 ? "hidden" : "flex"} text-current/90`}>No port-forwarding entries yet.</span>
+                                                                <span class={`${Object.keys(port_forward).length > 0 ? "hidden" : "flex"} text-current/90`}>No port-forwarding entries yet.</span>
 
                                                                 <div class="flex flex-col items-center gap-2">
                                                                     {/* System Port Forwarding */}
