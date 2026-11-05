@@ -241,7 +241,7 @@ function Modal({ modal_type, data, id, onClose }) {
 
     // Port forwarding
     async function setPortForwarding(action, uuid) {
-        const portforward_response = await fetch("http://localhost/selfvmhost/backend/services/enable_service.php", { method: "POST", body: new URLSearchParams({ action: action, uuid: uuid, port: port_to_forward, hostname: url_to_forward}), credentials: "include" });
+        const portforward_response = await fetch("http://localhost/selfvmhost/backend/services/enable_service.php", { method: "POST", body: new URLSearchParams({ action: action, uuid: uuid, port: port_to_forward, hostname: url_to_forward }), credentials: "include" });
         const portforward_result = await portforward_response.json();
         setStatus(portforward_result.message);
     }
@@ -296,28 +296,6 @@ function Modal({ modal_type, data, id, onClose }) {
     }, [edit_mode]);
     return (
         <>
-            {/* Action Modal */}
-            <div class={`modal z-10 ${modal === "action" ? "flex" : "hidden"}`}>
-                <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
-                    <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
-                        <div class="flex justify-start">
-                            <h2>Action</h2>
-                        </div>
-                        <button class="circle" onClick={setModal}><X width="18" /></button>
-                    </div>
-                    <div class="h-2"></div>
-                    <div class="bg-(--main-bg) rounded-xl p-4">
-                        <div class="flex flex-col gap-1">
-                            <p>Are you sure that you want to....?</p>
-                            <div class="flex justify-center gap-2 my-2">
-                                <button class="w-full">Yes</button>
-                                <button class="w-full">No</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
             {/* User Modal */}
             {modal == "user_info" ? (<>
                 <div class={`modal z-10 flex`}>
@@ -572,11 +550,11 @@ function Modal({ modal_type, data, id, onClose }) {
                                                                     );
                                                                 });
 
-                                                                if (port_rows.length == 0){
+                                                                if (port_rows.length == 0) {
                                                                     return (<>
-                                                                    <tr class="flex">
-                                                                        <td>No port forwarding on this service.</td>
-                                                                    </tr>
+                                                                        <tr class="flex">
+                                                                            <td>No port forwarding on this service.</td>
+                                                                        </tr>
                                                                     </>);
                                                                 } else {
                                                                     return port_rows;
@@ -1165,7 +1143,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                                 return (<span class="bg-(--darker-bg) px-2 rounded-xl">{Math.floor(total_gb, 2) > 1000 ? `${Math.floor(total_gb / 1000, 2)} TB` : `${Math.floor(total_gb, 2)} GB`}</span>);
                                             })()}
                                         </div>
-                                        
+
                                         <div class="flex-col mt-2 items-start">
                                             <p>Disks:</p>
                                             <div className="flex self-center w-full overflow-x-auto rounded-lg mt-2 border border-(--main-border)">
@@ -1214,7 +1192,7 @@ function Modal({ modal_type, data, id, onClose }) {
             {modal == "networking" ? (<>
                 {!proxmoxnode_info ? (<Loading text="Loading your Proxmox networking interfaces." />) : (
                     <>
-                        <div class="modal z-10 flex">
+                        <div class="modal z-10 flex flex-col">
                             {/* Status Message */}
                             <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw]`}>
                                 <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
@@ -1285,7 +1263,7 @@ function Modal({ modal_type, data, id, onClose }) {
             {modal == "service_templates" ? (<>
                 {!proxmoxtemplate_stats.most_used ? (<Loading text="Loading your Proxmox service templates." />) : (
                     <>
-                        <div class="modal z-10 flex">
+                        <div class="modal z-10 flex flex-col">
                             {/* Status Message */}
                             <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw]`}>
                                 <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
@@ -1355,7 +1333,7 @@ function Modal({ modal_type, data, id, onClose }) {
 
             {/* Branding */}
             {modal == "branding" ? (<>
-                <div class="modal z-10 flex">
+                <div class="modal z-10 flex flex-col">
                     {/* Status Message */}
                     <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw]`}>
                         <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
@@ -1469,6 +1447,42 @@ function Modal({ modal_type, data, id, onClose }) {
                     </div>
                 </div>
             </>) : ''}
+
+
+            {/*                         Help                      */}
+            {/* Reply to ticket */}
+            {modal == "reply_ticket" ? (<>
+                <div class="modal z-10 flex flex-col">
+                    {/* Status Message */}
+                    <div class={`${show_status ? "block" : "hidden"} my-5`}>
+                        <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                            <p>{status_message}</p>
+                        </div>
+                    </div>
+                    <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
+                        <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
+                            <div class="flex justify-start">
+                                <h2>Reply to ticket</h2>
+                            </div>
+                            <button class="circle" onClick={onClose}><X width="18" /></button>
+                        </div>
+                        <div class="h-2"></div>
+                        <div class="bg-(--main-bg) rounded-xl p-4">
+                            <div class="flex flex-col gap-2 max-sm:gap-3">
+                                <div class="flex flex-col gap-2.5">
+                                    <p>Message:</p>
+                                    <textarea type="text" placeholder="Hello, ..."/>
+                                </div>
+
+                                <div class="flex flex-col gap-2 my-5">
+                                    <button>Reply to ticket</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </>) : ''
+            }
         </>
     );
 }
