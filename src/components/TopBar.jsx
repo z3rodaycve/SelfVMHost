@@ -30,12 +30,12 @@ function TopBar({ selected, username }) {
     return (
         <>
             <div className="flex justify-center">
-                <div className="flex justify-around w-full mt-5 mx-5 rounded-full p-2 px-5 gap-5 bg-(--main-bg) border border-(--main-border) max-sm:flex-col max-sm:rounded-4xl">
+                <div className="flex justify-around w-full mt-5 mx-5 rounded-full p-2 px-5 gap-5 bg-(--main-bg) border border-(--main-border) max-md:flex-col max-md:rounded-4xl">
                     <div class="flex gap-5 items-center justify-center">
                         {brand_logo != "" ? (<><img src={brand_logo} onError={() => setBrandLogo("")} class="w-30"></img></>) : (<><a class="font-black text-2xl" href="/">{brand_name}</a></>)}
-                        <TextAlignJustify w="8" class="sm:hidden" onClick={() => showMenu(!menu_show)} />
+                        <TextAlignJustify w="8" class="md:hidden" onClick={() => showMenu(!menu_show)} />
                     </div>
-                    <div class={`max-sm:flex-col items-center max-sm:items-start gap-2 ${menu_show ? 'flex' : 'max-sm:hidden sm:flex'}`}>
+                    <div class={`max-md:flex-col items-center max-md:items-start gap-2 ${menu_show ? 'flex' : 'max-md:hidden md:flex'}`}>
                         {showAdmin ? (<a className={`nav_btn ${selected === "admin_overview" ? "selected" : ""}`} href="/admin">Admin Overview</a>) : ''}
                         <a className={`nav_btn ${selected === "services" ? "selected" : ""}`} href="/dashboard">My Services</a>
                         <a className={`nav_btn ${selected === "settings" ? "selected" : ""}`} href="/settings">Settings</a>
@@ -52,7 +52,7 @@ function TopBar({ selected, username }) {
                 <div class="flex">
                     {showAdmin ? (<><a className="nav_btn" href="/all_tickets">Ticket query</a></>) : ''}
                     <a className="nav_btn" href="/tickets">Tickets</a>
-                    <a className="nav_btn">Uptime</a>
+                    <a className="nav_btn" href="/uptime">Uptime</a>
                 </div>
             </div>
         </>

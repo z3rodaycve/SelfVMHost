@@ -14,6 +14,7 @@ import SettingsPage from './Settings.jsx';
 // Misc
 import ErrorPage from './ErrorPage.jsx';
 import TwoFactorPage from './TwoFactor.jsx';
+import UptimePage from './Uptime.jsx';
 
 // Tickets
 import TicketsPage from './Tickets.jsx';
@@ -26,11 +27,14 @@ export default function App() {
     <Routes>
       <Route path="/" element={<LoginPage />} />
       <Route path="/two_factor" element={<TwoFactorPage />} />
+      <Route path="/uptime" element={<UptimePage/>}/>
+
       <Route path="/admin" element={<AdminDashboard />} />
       <Route path="/dashboard" element={<DashboardPage />} />
       <Route path="/settings" element={<SettingsPage />} />
       <Route path="/vm_overview/:uuid" element={<MachineOverview />} />
       <Route path="/webhost_overview/:uuid" element={<WebhostOverview />} />
+      
       <Route path="/tickets" element={<TicketsPage/>}/>
       <Route path="/new_ticket" element={<NewTicketPage/>}/>
       <Route path="/ticket/:uid" element={<TicketOverviewPage/>}/>

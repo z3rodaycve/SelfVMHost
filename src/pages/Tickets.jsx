@@ -15,7 +15,7 @@ function TicketsPage() {
                     <div class="flex flex-col gap-15 md:max-w-[50vw] sm:max-w-[60vw] m-auto">
                         <div>
                             <h1 class="font-bold">Tickets</h1>
-                            <span>Experiencing issues with your virtual machines / need few other ports forwarded?</span>
+                            <span>Experiencing issues with your services / need few other ports forwarded?</span>
                         </div>
 
                         <div>

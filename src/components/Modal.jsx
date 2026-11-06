@@ -65,6 +65,17 @@ function Modal({ modal_type, data, id, onClose }) {
     const [username, setUserUsername] = useState('');
     const [useremail, setUserEmail] = useState('');
 
+    // Tickets
+    const [enable_tickets, setEnableTickets] = useState('yes');
+    const [max_tickets, setMaximumTickets] = useState(3);
+
+    // Uptime
+    const [show_cpu, setShowCPU] = useState('yes');
+    const [show_ram, setShowRAM] = useState('yes');
+    const [show_storage, setShowStorage] = useState('yes');
+    const [show_iodelay, setShowIODelay] = useState('yes');
+    const [show_network, setShowNetwork] = useState('yes');
+
     let vm_index = 0;
 
     //                  Helper Functions
@@ -1450,6 +1461,58 @@ function Modal({ modal_type, data, id, onClose }) {
 
 
             {/*                         Help                      */}
+            {/* Ticket options configuration */}
+            {modal == "support_tickets" ? (<>
+                <div class="modal z-10 flex flex-col">
+                    {/* Status Message */}
+                    <div class={`${show_status ? "block" : "hidden"} my-5`}>
+                        <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                            <p>{status_message}</p>
+                        </div>
+                    </div>
+                    <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
+                        <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
+                            <div class="flex justify-start">
+                                <h2>Support Tickets</h2>
+                            </div>
+                            <button class="circle" onClick={onClose}><X width="18" /></button>
+                        </div>
+                        <div class="h-2"></div>
+                        <div class="bg-(--main-bg) rounded-xl p-4">
+                            <div class="flex flex-col gap-2 max-sm:gap-3">
+                                <div class="flex items-center justify-between max-sm:flex-col">
+                                    <p>Enable tickets:</p>
+                                    <div class="flex items-center gap-3">
+                                        <input type="radio" id="ticket_status" name="ticket_status" value="yes" checked={enable_tickets === "yes"} onChange={(e) => setEnableTickets(e.target.value)} />
+                                        <label htmlFor="ticket_status">Yes</label>
+
+                                        <input type="radio" id="ticket_status" name="ticket_status" value="no" checked={enable_tickets === "no"} onChange={(e) => setEnableTickets(e.target.value)} />
+                                        <label htmlFor="ticket_status">No</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col my-5 gap-1 max-sm:gap-2">
+                                <h2 class="font-semibold">Ticket Limits:</h2>
+                                <div class="my-2 w-full h-0.5 bg-white/10"></div>
+
+                                <div class="flex items-center mb-2 justify-between max-sm:flex-col">
+                                    <p>Max. tickets per user:</p>
+                                    <div class="flex items-center gap-2 ">
+                                        <input type="text" name="max_tickets" class="w-8 text-center" placeholder="3" value={max_tickets} onChange={(e) => setMaximumTickets(e.target.value)} />
+                                        <small>x</small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col gap-2 my-5">
+                                <button>Save changes</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </>) : ''}
+
             {/* Reply to ticket */}
             {modal == "reply_ticket" ? (<>
                 <div class="modal z-10 flex flex-col">
@@ -1471,7 +1534,7 @@ function Modal({ modal_type, data, id, onClose }) {
                             <div class="flex flex-col gap-2 max-sm:gap-3">
                                 <div class="flex flex-col gap-2.5">
                                     <p>Message:</p>
-                                    <textarea type="text" placeholder="Hello, ..."/>
+                                    <textarea type="text" placeholder="Hello, ..." />
                                 </div>
 
                                 <div class="flex flex-col gap-2 my-5">
@@ -1481,8 +1544,103 @@ function Modal({ modal_type, data, id, onClose }) {
                         </div>
                     </div>
                 </div>
-            </>) : ''
-            }
+            </>) : ''}
+
+            {/* Uptime configuration*/}
+            {modal == "uptime_config" ? (<>
+                <div class="modal z-10 flex flex-col">
+                    {/* Status Message */}
+                    <div class={`${show_status ? "block" : "hidden"} my-5`}>
+                        <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                            <p>{status_message}</p>
+                        </div>
+                    </div>
+                    <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
+                        <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
+                            <div class="flex justify-start">
+                                <h2>Uptime configuration</h2>
+                            </div>
+                            <button class="circle" onClick={onClose}><X width="18" /></button>
+                        </div>
+                        <div class="h-2"></div>
+                        <div class="bg-(--main-bg) rounded-xl p-4">
+                            <div class="flex flex-col gap-1 max-sm:gap-2">
+                                <h2 class="font-semibold">User permissions:</h2>
+                                <div class="my-2 w-full h-0.5 bg-white/10"></div>
+
+                                <div class="flex items-center mb-2 justify-between max-sm:flex-col">
+                                    <p>Show CPU usage:</p>
+                                    <div class="flex items-center gap-2 ">
+                                        <div class="flex items-center gap-3">
+                                            <input type="radio" id="cpu_usage" name="cpu_usage" value="yes" checked={show_cpu === "yes"} onChange={(e) => setShowCPU(e.target.value)} />
+                                            <label htmlFor="cpu_usage">Yes</label>
+
+                                            <input type="radio" id="cpu_usage" name="cpu_usage" value="no" checked={show_cpu === "no"} onChange={(e) => setShowCPU(e.target.value)} />
+                                            <label htmlFor="cpu_usage">No</label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center mb-2 justify-between max-sm:flex-col">
+                                    <p>Show Memory (RAM) usage:</p>
+                                    <div class="flex items-center gap-2 ">
+                                        <div class="flex items-center gap-3">
+                                            <input type="radio" id="ram_usage" name="ram_usage" value="yes" checked={show_ram === "yes"} onChange={(e) => setShowRAM(e.target.value)} />
+                                            <label htmlFor="ram_usage">Yes</label>
+
+                                            <input type="radio" id="ram_usage" name="ram_usage" value="no" checked={show_ram === "no"} onChange={(e) => setShowRAM(e.target.value)} />
+                                            <label htmlFor="ram_usage">No</label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center mb-2 justify-between max-sm:flex-col">
+                                    <p>Show Storage/Disk usage:</p>
+                                    <div class="flex items-center gap-2 ">
+                                        <div class="flex items-center gap-3">
+                                            <input type="radio" id="storage_usage" name="storage_usage" value="yes" checked={show_storage === "yes"} onChange={(e) => setShowStorage(e.target.value)} />
+                                            <label htmlFor="storage_usage">Yes</label>
+
+                                            <input type="radio" id="storage_usage" name="storage_usage" value="no" checked={show_storage === "no"} onChange={(e) => setShowStorage(e.target.value)} />
+                                            <label htmlFor="storage_usage">No</label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center mb-2 justify-between max-sm:flex-col">
+                                    <p>Show IO delay:</p>
+                                    <div class="flex items-center gap-2 ">
+                                        <div class="flex items-center gap-3">
+                                            <input type="radio" id="io_delay" name="io_delay" value="yes" checked={show_iodelay === "yes"} onChange={(e) => setShowIODelay(e.target.value)} />
+                                            <label htmlFor="io_delay">Yes</label>
+                                            
+                                            <input type="radio" id="io_delay" name="io_delay" value="no" checked={show_iodelay === "no"} onChange={(e) => setShowIODelay(e.target.value)} />
+                                            <label htmlFor="io_delay">No</label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center mb-2 justify-between max-sm:flex-col">
+                                    <p>Show network usage:</p>
+                                    <div class="flex items-center gap-2 ">
+                                        <div class="flex items-center gap-3">
+                                            <input type="radio" id="show_network" name="show_network" value="yes" checked={show_network === "yes"} onChange={(e) => setShowNetwork(e.target.value)} />
+                                            <label htmlFor="show_network">Yes</label>
+
+                                            <input type="radio" id="show_network" name="show_network" value="no" checked={show_network === "no"} onChange={(e) => setShowNetwork(e.target.value)} />
+                                            <label htmlFor="show_network">No</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col gap-2 my-5">
+                                <button>Save changes</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </>) : ''}
         </>
     );
 }

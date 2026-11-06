@@ -98,6 +98,8 @@ function AdminDashboard() {
                                             <div class="flex justify-around w-full rounded-2xl bg-[#432818] border border-[#BB9457] mt-5 p-1.5 max-sm:flex-col max-sm:rounded-4xl">
                                                 <a class="nav_btn" onClick={() => setModalType("branding")}>Branding</a>
                                                 <a class="nav_btn" onClick={() => setModalType("email_config")}>Email Configuration</a>
+                                                <a class="nav_btn" onClick={() => setModalType("support_tickets")}>Support Tickets</a>
+                                                <a class="nav_btn" onClick={() => setModalType("uptime_config")}>Statistics/Uptime</a>
                                             </div>
                                         </div>
                                     </div>
