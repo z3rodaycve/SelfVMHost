@@ -49,152 +49,173 @@ function send_email($email_type, $recipient, $data)
 {
     global $db_config;
 
-    // $use_mailtrap = $db_config["mailtrap_api"] != "" ? true : false;
+    $use_mailtrap = $db_config["mailtrap_api"] != "" ? true : false;
     $use_mailtrap = false;
     $payload = [];
 
+
     // Email Templates
-    if ($email_type == "temp_password") {
-        $temp_password = $data["temp_password"];
+    switch ($email_type) {
+        case "temp_password":
+            $temp_password = $data["temp_password"];
 
-        // html template
-        $mail_template = file_get_contents(__DIR__ . "/../email_templates/account_register.html");
-        $template_replace = [
-            '{{brand_name}}' => htmlspecialchars($db_config["brand_name"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            '{{username}}' => htmlspecialchars($data["username"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            '{{temp_password}}' => htmlspecialchars($temp_password, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            '{{url}}' => htmlspecialchars('http://localhost:5173/', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-        ];
-        $mail_template = str_replace(array_keys($template_replace), array_values($template_replace), $mail_template);
-
-        if ($use_mailtrap) {
-            // Mailtrap
-            $payload = [
-                'from' => [
-                    'email' => $db_config["mailtrap_sender"],
-                    'name'  => $db_config["brand_name"],
-                ],
-                'to' => [
-                    [
-                        'email' => $recipient,
-                    ],
-                ],
-                'subject'  => "{$db_config['brand_name']}: Temporary password for your account",
-                'html' => $mail_template,
-                'text'     => "Your account is ready!\nHere is your new temporary password: {$temp_password}"
+            // html template
+            $mail_template = file_get_contents(__DIR__ . "/../email_templates/account_register.html");
+            $template_replace = [
+                '{{brand_logo}}' => $db_config["brand_logo"] != "" ? "<img src='" . htmlspecialchars($db_config["brand_logo"], ENT_QUOTES, 'UTF-8') . "' alt='" . htmlspecialchars($data["username"], ENT_QUOTES, 'UTF-8') . " logo' width='450px'>" : "",
+                '{{brand_name}}' => htmlspecialchars($db_config["brand_name"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{username}}' => htmlspecialchars($data["username"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{temp_password}}' => htmlspecialchars($temp_password, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{url}}' => htmlspecialchars($data["domain"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{domain}}' => htmlspecialchars($data["domain"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
             ];
-        } else {
-            // SMTP
-            smtp($recipient, $mail_template, "{$db_config['brand_name']}: Temporary password for your account", "Your account is ready!\nHere is your new temporary password: {$temp_password}");
-        }
-    } else if ($email_type == "confirm_email") {
-        $email_hash = $data["email_hash"];
+            $mail_template = str_replace(array_keys($template_replace), array_values($template_replace), $mail_template);
 
-        // html template
-        $mail_template = file_get_contents(__DIR__ . "/../email_templates/confirm_email.html");
-        $template_replace = [
-            '{{brand_name}}' => htmlspecialchars($db_config["brand_name"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            '{{username}}' => htmlspecialchars($data["username"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            '{{url}}' => htmlspecialchars("http://localhost:5173/register.php?verify_email={$email_hash}", ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-        ];
-        $mail_template = str_replace(array_keys($template_replace), array_values($template_replace), $mail_template);
-
-        if ($use_mailtrap) {
-            // Mailtrap
-            $payload = [
-                'from' => [
-                    'email' => $db_config["mailtrap_sender"],
-                    'name'  => $db_config["brand_name"],
-                ],
-                'to' => [
-                    [
-                        'email' => $recipient,
+            if ($use_mailtrap) {
+                // Mailtrap
+                $payload = [
+                    'from' => [
+                        'email' => $db_config["mailtrap_sender"],
+                        'name'  => $db_config["brand_name"],
                     ],
-                ],
-                'subject'  => "{$db_config['brand_name']}: Confirm your email",
-                'html' => $mail_template,
-                'text'     => "Hello!\nTo make your account active confirm your email.\nOpen this link in your browser: http://localhost/selfvmhost/backend/register.php?verify_email={$email_hash}"
-            ];
-        } else {
-            // SMTP
-            smtp($recipient, $mail_template, "{$db_config['brand_name']}: Confirm your email", "Hello!\nTo make your account active confirm your email.\nOpen this link in your browser: http://localhost/selfvmhost/backend/register.php?verify_email={$email_hash}");
-        }
-    } else if ($email_type == "new_service") {
-        $service_type = $data["service_type"];
-        $service_uuid = $data["service_uuid"];
-
-        $custom_start_msg = '';
-        if ($service_type == "Virtual Machine") {
-            $custom_start_msg = "Start your machine, enter your SSH private keys and use your VM using SSH or VNC";
-        } else if ($service_type == "Web Hosting") {
-            $custom_start_msg = "Start your webhosting, create MySQL database and drop in your website source using WebFTP";
-        }
-
-        // html template
-        $mail_template = file_get_contents(__DIR__ . "/../email_templates/new_service.html");
-        $template_replace = [
-            '{{brand_name}}' => htmlspecialchars($db_config["brand_name"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            '{{username}}' => htmlspecialchars($data["username"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            '{{url}}' => htmlspecialchars($data["url"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            '{{service_type}}' => htmlspecialchars($service_type, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            '{{custom_start_msg}}' => htmlspecialchars($custom_start_msg, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            '{{specs}}' => htmlspecialchars($data["specs"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-        ];
-
-        $mail_template = str_replace(array_keys($template_replace), array_values($template_replace), $mail_template);
-
-        if ($use_mailtrap) {
-            $payload = [
-                'from' => [
-                    'email' => $db_config["mailtrap_sender"],
-                    'name'  => $db_config["brand_name"],
-                ],
-                'to' => [
-                    [
-                        'email' => $recipient,
+                    'to' => [
+                        [
+                            'email' => $recipient,
+                        ],
                     ],
-                ],
-                'subject'  => "{$db_config["brand_name"]}: New Service #{$service_uuid}",
-                'html' => $mail_template,
-                'text'     => "Good news!\nYou've got assigned a new {{$service_type}} - {{$data['specs']}}.\nOpen this link in your browser: {$url}"
-            ];
-        } else {
-            // SMTP
-            smtp($recipient, $mail_template, "{$db_config["brand_name"]}: New Service #{$service_uuid}", "Good news!\nYou've got assigned a new {{$service_type}} - {{$data['specs']}}.\nOpen this link in your browser: {$url}");
-        }
-    } else if ($email_type == "test_email") {
-        // html template
-        $mail_template = file_get_contents(__DIR__ . "/../email_templates/test_email.html");
-        $template_replace = [
-            '{{brand_name}}' => htmlspecialchars($db_config["brand_name"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            '{{username}}' => htmlspecialchars($data["username"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            '{{sent_from}}' => htmlspecialchars($_SERVER['HTTP_HOST'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            '{{timestamp}}' => date("Y-m-d H:i:s"),
-        ];
-        $mail_template = str_replace(array_keys($template_replace), array_values($template_replace), $mail_template);
+                    'subject'  => "{$db_config['brand_name']}: Temporary password for your account",
+                    'html' => $mail_template,
+                    'text'     => "Your account is ready!\nHere is your new temporary password: {$temp_password}"
+                ];
+            } else {
+                // SMTP
+                smtp($recipient, $mail_template, "{$db_config['brand_name']}: Temporary password for your account", "Your account is ready!\nHere is your new temporary password: {$temp_password}");
+            }
+            break;
 
-        if ($use_mailtrap) {
-            // Mailtrap
-            $payload = [
-                'from' => [
-                    'email' => $db_config["mailtrap_sender"],
-                    'name'  => $db_config["brand_name"],
-                ],
-                'to' => [
-                    [
-                        'email' => $recipient,
-                    ],
-                ],
-                'subject'  => "{$db_config['brand_name']}: Test Email",
-                'html' => $mail_template,
-                'text'     => "If you received this email then your email configuration settings work perfectly."
+        case "confirm_email":
+            $email_hash = $data["email_hash"];
+
+            // html template
+            $mail_template = file_get_contents(__DIR__ . "/../email_templates/confirm_email.html");
+            $template_replace = [
+                '{{brand_logo}}' => $db_config["brand_logo"] != "" ? "<img src='" . htmlspecialchars($db_config["brand_logo"], ENT_QUOTES, 'UTF-8') . "' alt='" . htmlspecialchars($data["username"], ENT_QUOTES, 'UTF-8') . " logo' width='450px'>" : "",
+                '{{brand_name}}' => htmlspecialchars($db_config["brand_name"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{username}}' => htmlspecialchars($data["username"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{url}}' => htmlspecialchars("{$data['domain']}register.php?verify_email={$email_hash}", ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{domain}}' => htmlspecialchars($data["domain"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
             ];
-        } else {
-            // SMTP
-            smtp($recipient, $mail_template, "{$db_config['brand_name']}: Test Email", "If you received this email then your email configuration settings work perfectly.");
-        }
-    } else {
-        outputMessage("error", [["message", "Could not find email template for provided email type."]], true);
+            $mail_template = str_replace(array_keys($template_replace), array_values($template_replace), $mail_template);
+
+            if ($use_mailtrap) {
+                // Mailtrap
+                $payload = [
+                    'from' => [
+                        'email' => $db_config["mailtrap_sender"],
+                        'name'  => $db_config["brand_name"],
+                    ],
+                    'to' => [
+                        [
+                            'email' => $recipient,
+                        ],
+                    ],
+                    'subject'  => "{$db_config['brand_name']}: Confirm your email",
+                    'html' => $mail_template,
+                    'text'     => "Hello!\nTo make your account active confirm your email.\nOpen this link in your browser: http://localhost/selfvmhost/backend/register.php?verify_email={$email_hash}"
+                ];
+            } else {
+                // SMTP
+                smtp($recipient, $mail_template, "{$db_config['brand_name']}: Confirm your email", "Hello!\nTo make your account active confirm your email.\nOpen this link in your browser: http://localhost/selfvmhost/backend/register.php?verify_email={$email_hash}");
+            }
+            break;
+
+        case "new_service":
+            $service_type = $data["service_type"];
+            $service_uuid = $data["service_uuid"];
+
+            $custom_start_msg = '';
+            if ($service_type == "Virtual Machine") {
+                $custom_start_msg = "Start your machine, enter your SSH private keys and use your VM using SSH or VNC";
+            } else if ($service_type == "Web Hosting") {
+                $custom_start_msg = "Start your webhosting, create MySQL database and drop in your website source using WebFTP";
+            }
+
+            // html template
+            $mail_template = file_get_contents(__DIR__ . "/../email_templates/new_service.html");
+            $template_replace = [
+                '{{brand_logo}}' => $db_config["brand_logo"] != "" ? "<img src='" . htmlspecialchars($db_config["brand_logo"], ENT_QUOTES, 'UTF-8') . "' alt='" . htmlspecialchars($data["username"], ENT_QUOTES, 'UTF-8') . " logo' width='450px'>" : "",
+                '{{brand_name}}' => htmlspecialchars($db_config["brand_name"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{username}}' => htmlspecialchars($data["username"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{url}}' => htmlspecialchars($data["url"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{service_type}}' => htmlspecialchars($service_type, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{custom_start_msg}}' => htmlspecialchars($custom_start_msg, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{specs}}' => htmlspecialchars($data["specs"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{domain}}' => htmlspecialchars($data["domain"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            ];
+
+            $mail_template = str_replace(array_keys($template_replace), array_values($template_replace), $mail_template);
+
+            if ($use_mailtrap) {
+                $payload = [
+                    'from' => [
+                        'email' => $db_config["mailtrap_sender"],
+                        'name'  => $db_config["brand_name"],
+                    ],
+                    'to' => [
+                        [
+                            'email' => $recipient,
+                        ],
+                    ],
+                    'subject'  => "{$db_config["brand_name"]}: New Service #{$service_uuid}",
+                    'html' => $mail_template,
+                    'text'     => "Good news!\nYou've got assigned a new {{$service_type}} - {{$data['specs']}}.\nOpen this link in your browser: {$url}"
+                ];
+            } else {
+                // SMTP
+                smtp($recipient, $mail_template, "{$db_config["brand_name"]}: New Service #{$service_uuid}", "Good news!\nYou've got assigned a new {{$service_type}} - {{$data['specs']}}.\nOpen this link in your browser: {$url}");
+            }
+            break;
+
+        case "test_email":
+            // html template
+            $mail_template = file_get_contents(__DIR__ . "/../email_templates/test_email.html");
+            $template_replace = [
+                '{{brand_logo}}' => $db_config["brand_logo"] != "" ? "<img src='" . htmlspecialchars($db_config["brand_logo"], ENT_QUOTES, 'UTF-8') . "' alt='" . htmlspecialchars($data["username"], ENT_QUOTES, 'UTF-8') . " logo' width='450px'>" : "",
+                '{{brand_name}}' => htmlspecialchars($db_config["brand_name"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{username}}' => htmlspecialchars($data["username"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{sent_from}}' => htmlspecialchars($_SERVER['HTTP_HOST'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{timestamp}}' => date("Y-m-d H:i:s"),
+                '{{domain}}' => htmlspecialchars($data["domain"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            ];
+            $mail_template = str_replace(array_keys($template_replace), array_values($template_replace), $mail_template);
+            
+            if ($use_mailtrap) {
+                // Mailtrap
+                $payload = [
+                    'from' => [
+                        'email' => $db_config["mailtrap_sender"],
+                        'name'  => $db_config["brand_name"],
+                    ],
+                    'to' => [
+                        [
+                            'email' => $recipient,
+                        ],
+                    ],
+                    'subject'  => "{$db_config['brand_name']}: Test Email",
+                    'html' => $mail_template,
+                    'text'     => "If you received this email then your email configuration settings work perfectly."
+                ];
+            } else {
+                // SMTP
+                smtp($recipient, $mail_template, "{$db_config['brand_name']}: Test Email", "If you received this email then your email configuration settings work perfectly.");
+            }
+            break;
+
+
+
+        default:
+            outputMessage("error", [["message", "Could not find email template for provided email type."]], true);
+            break;
     }
 
     if ($use_mailtrap) {

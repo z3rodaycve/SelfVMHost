@@ -29,6 +29,9 @@ if (isset($_GET["logout"])) {
     header('Location: /');
 }
 
+$db_config = getDBConfig();
+$domain =  boolval($db_config["panel_https"]) == true ? "https://{$db_config['panel_url']}/" : "http://{$db_config['panel_url']}/";
+
 if ($_SERVER['REQUEST_METHOD'] == "POST") {
     // Change password
     if (isset($_POST["new_password"]) && isset($_POST["current_password"])) {
@@ -140,7 +143,6 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         }
     } else if (isset($_POST["check_admin"])) {
         // Since this request runs everytime on a new page, we fetch custom brand configuration
-        $db_config = getDBConfig();
         $db_brand_name = $db_config["brand_name"];
         $db_brand_logo = $db_config["brand_logo"];
 
@@ -306,7 +308,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
             $getemail_result = $getemail_stmt->get_result();
             if ($getemail_result->num_rows == 1) {
                 $row = $getemail_result->fetch_assoc();
-                send_email("test_email", $row["email"], ["username" => $username]);
+                send_email("test_email", $row["email"], ["username" => $username, "domain" => $domain]);
                 outputMessage("ok", [["message", "An email has been sent to your registered email address. Please also check your SPAM folder."]], true);
             }
         } else {

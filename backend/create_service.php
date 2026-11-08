@@ -40,8 +40,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         // web hosting
         $domain_name = isset($_POST["domain_name"]) ? $_POST["domain_name"] : '';
-        $allow_mysql = isset($_POST["allow_mysql"]) ? boolval($_POST["allow_mysql"]) : true;
-        $mysql_limit = isset($_POST["mysql_limit"]) ? $_POST["mysql_limit"] : 'None';
+        $ftpuser_password = base64_encode(openssl_random_pseudo_bytes(32)); // ftp password
 
         if (empty($service_type)) {
             outputMessage("error", [["message", "Service type cannot be empty. Please try again."]], true);
@@ -52,10 +51,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $api_token_id = $api[0];
         $api_token_value = $api[1];
         $vmid = 0;
-        $preferred_node = getDBConfig()["nodes"];
+        $db_config = getDBConfig();
+        $preferred_node = $db_config["nodes"];
 
         // get usable vmid
-        $vmid_range = explode('-', getDBConfig()["vmid_range"]);
+        $vmid_range = explode('-', $db_config["vmid_range"]);
         $service_vmid = 0;
         $db_table = '';
         if ($service_type == "virtual_machines") {
@@ -92,8 +92,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $ssh_keys = json_decode($sshkeys_row["ssh_keys"], true);
 
         $uuid = generateUUID();
-        $result = createVirtualMachine($preferred_node, $username, $uuid, $service_vmid, $vcpu, $cpu_sockets, $ram_memory, $network_face, $iso, $ssh_keys, $system_disk, $scsi_disk, $virtio_disk, $ide_disk, $sata_disk);
-
+        if ($service_type == "virtual_machines"){
+            $result = createVirtualMachine($preferred_node, $username, $uuid, $service_vmid, $vcpu, $cpu_sockets, $ram_memory, $network_face, $iso, $ssh_keys, $system_disk, $scsi_disk, $virtio_disk, $ide_disk, $sata_disk);
+        } else {
+            // same template/iso as virtual machine, but with changed cloud-init config
+            $result = createWebHosting($preferred_node, $username, $uuid, $ftpuser_password, $service_vmid, $vcpu, $cpu_sockets, $ram_memory, $network_face, $iso, $system_disk, $scsi_disk, $virtio_disk, $ide_disk, $sata_disk);
+        }
         if (!$result) {
             outputMessage("error", [["message", "Failed to create {$service_type}. Please try again later."]], true);
         }
@@ -102,10 +106,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         actionVirtualMachine($preferred_node, $api_token_value, $username, $service_vmid, "start");
 
         // save service to user
-        $friendly_name = $friendly_name != null ? $friendly_name : randomFriendlyName();
+        $friendly_name = $friendly_name != null || $friendly_name != '' ? $friendly_name : randomFriendlyName();
         $current_date = date("Y-m-d H:i:s");
         $expiry_date = date("Y-m-d H:i:s", strtotime($current_date) + (int)$service_length);
-        $overview_url = "http://localhost:5173/";
+
+        $domain =  boolval($db_config["panel_https"]) == true ? "https://{$db_config['panel_url']}/" : "http://{$db_config['panel_url']}/";
+        $overview_url = $domain;
 
         $service_sql = "INSERT INTO `services` (`service_type`, `uuid`, `owner`, `created_date`, `expiry_date`) VALUES (?, ?, ?, ?, ?)";
         $service_stmt = $conn->prepare($service_sql);
@@ -113,7 +119,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         if (!$service_stmt->execute()) {
             outputMessage("error", [["message", "Failed to save service to the service owner. Please try again."]], true);
         }
-
+        
         if ($service_type == "virtual_machines") {
             $vm_sql = "INSERT INTO `virtual_machines` (`uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `allow_portforwarding`, `date_of_creation`, `os_name`, `network`, `owner`) VALUES (?,?,?,?,?,?,?,?,?)";
             $vm_stmt = $conn->prepare($vm_sql);
@@ -123,9 +129,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $overview_url .= "vm_overview/{$uuid}";
             $service_type = "Virtual Machine";
         } else if ($service_type == "web_hosting") {
-            $webhost_sql = "INSERT INTO `web_hosting` (`uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `domain_name`, `allow_mysql`, `mysql_limit`, `network`, `date_of_creation`, `owner`) VALUES (?, ?, ?,?,?,?,?,?,?,?)";
+            $hashed_ftp_pass = hash_contents($ftpuser_password);
+            $ftp_user = "debian"; // default linux username
+
+            // (whois) domain registrar
+            $domain_registrar = "";
+
+            $webhost_sql = "INSERT INTO `web_hosting` (`uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `domain_name`, `domain_registrar`, `ftp_user`, `ftp_password`, `network`, `date_of_creation`, `owner`) VALUES (?,?,?,?,?,?,?,?,?,?,?)";
             $webhost_stmt = $conn->prepare($webhost_sql);
-            $webhost_stmt->bind_param("ssssssss", $uuid, $friendly_name, $service_vmid, $preferred_node, $domain_name, $allow_mysql, $mysql_limit, $network_face, $current_date, $service_owner);
+            $webhost_stmt->bind_param("ssissssssss", $uuid, $friendly_name, $service_vmid, $preferred_node, $domain_name, $domain_registrar, $ftp_user, $hashed_ftp_pass, $network_face, $current_date, $service_owner);
             $webhost_stmt->execute();
 
             $overview_url .= "webhost_overview/{$uuid}";
@@ -137,9 +149,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $email_data = [
             "username" => $service_owner,
             "url" => $overview_url,
+            "domain" => $domain,
             "service_type" => $service_type,
             "service_uuid" => $uuid,
-            "specs" => "{$vcpu}vCPUs, {$ram_gb}GB RAM, {$iso}"
+            "specs" => $service_type == "web_hosting" ? "{$vcpu}vCPUs, {$ram_gb}GB RAM" : "{$vcpu}vCPUs, {$ram_gb}GB RAM, {$iso}",
         ];
 
         // get user email
@@ -152,7 +165,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $user_email = $useremail_row["email"];
 
         send_email("new_service", $user_email, $email_data);
-        outputMessage("ok", [["message", "Successfully created a new {$service_type}."], ["uuid", $uuid]], true);
+        if ($service_type == "virtual_machines"){
+            outputMessage("ok", [["message", "Successfully created a new {$service_type}."], ["uuid", $uuid]], true);
+        } else {
+            outputMessage("ok", [["message", "Successfully created a new {$service_type}."], ["uuid", $uuid], ["ftp_password", $ftpuser_password]], true);
+        }
     } else {
         outputMessage("error", [["message", "You don't have permission to view this page."]], true);
     }

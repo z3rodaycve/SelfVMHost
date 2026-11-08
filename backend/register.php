@@ -11,6 +11,10 @@ require_once 'misc/database.php';
 require_once 'misc/misc.php';
 require_once 'misc/emailer.php';
 require_once 'proxmox/users.php';
+require_once 'proxmox/config.php';
+
+$db_config = getDBConfig();
+$domain =  boolval($db_config["panel_https"]) == true ? "https://{$db_config['panel_url']}/" : "http://{$db_config['panel_url']}/";
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     if (!$_SESSION["username"] or checkIfAdmin($_SESSION["username"])) {
@@ -55,9 +59,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             if ($temp_create) {
                 $temp_password = generateEmailHash($username);
                 $temp_password_hash = password_hash($temp_password, PASSWORD_BCRYPT);
+
                 $data = [
                     "temp_password" => $temp_password,
-                    "username" => $username
+                    "username" => $username,
+                    "domain" => $domain
                 ];
                 send_email("temp_password", $email, $data);
 
@@ -68,7 +74,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     // send a email with the verification link
                     $data = [
                         "email_hash" => $verification_hash,
-                        "username" => $username
+                        "username" => $username,
+                        "domain" => $domain
                     ];
                     send_email("confirm_email", $email, $data);
                     outputMessage("ok", [["message", "Successfully registered a new account."]], true);
@@ -81,7 +88,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     // send a email with the verification link
                     $data = [
                         "email_hash" => $verification_hash,
-                        "username" => $username
+                        "username" => $username,
+                        "domain" => $domain
                     ];
                     send_email("confirm_email", $email, $data);
                     outputMessage("ok", [["message", "Successfully registered a new account."]], true);
