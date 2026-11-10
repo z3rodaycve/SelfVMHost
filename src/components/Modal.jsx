@@ -29,6 +29,7 @@ function Modal({ modal_type, data, id, onClose }) {
     const [vm_assign, setVmAssign] = useState('');
     const [vm_friendlyname, setVmFriendlyName] = useState('');
     const [is_loading, setLoading] = useState(false);
+    const [web_domain, setWebDomain] = useState();
 
     // Port Forwarding
     const [port_forward, setPortForward] = useState([]);
@@ -39,9 +40,6 @@ function Modal({ modal_type, data, id, onClose }) {
     // Resizing options for virtual machines / web hosting
     const [edit_mode, setEditMode] = useState(false);
 
-    const [web_domain, setWebDomain] = useState();
-    const [allow_mysql, setAllowMySQL] = useState("1");
-    const [mysql_limit, setMySQLLimit] = useState(null);
 
     // Proxmox Configuration
     const [proxmoxnode_info, setProxmoxNodeInfo] = useState(null);
@@ -143,12 +141,9 @@ function Modal({ modal_type, data, id, onClose }) {
 
         let service_response;
         if (service_type == "web_hosting") {
-            vm_os = "Apache";
-            vm_friendlyname = web_domain;
-            if (mysql_limit == null) {
-                mysql_limit = 'None';
-            }
-            service_response = await fetch("http://localhost/selfvmhost/backend/create_service.php", { method: "POST", body: new URLSearchParams({ service_owner: service_owner, service_type: service_type, vcpu: vm_vcpu, cpu_sockets: vm_cpusocket, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, iso: vm_os, vm_friendlyname: vm_friendlyname, domain_name: web_domain, allow_mysql: allow_mysql, mysql_limit: mysql_limit }), credentials: "include" });
+            const os = "debian13";
+            const friendly_name = web_domain.length > 1 ? web_domain : vm_friendlyname;
+            service_response = await fetch("http://localhost/selfvmhost/backend/create_service.php", { method: "POST", body: new URLSearchParams({ service_owner: service_owner, service_type: service_type, vcpu: vm_vcpu, cpu_sockets: vm_cpusocket, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, iso: os, vm_friendlyname: friendly_name, domain_name: web_domain }), credentials: "include" });
         } else {
             service_response = await fetch("http://localhost/selfvmhost/backend/create_service.php", { method: "POST", body: new URLSearchParams({ service_owner: service_owner, service_type: service_type, vcpu: vm_vcpu, cpu_sockets: vm_cpusocket, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, iso: vm_os, vm_friendlyname: vm_friendlyname }), credentials: "include" });
         }
@@ -163,11 +158,25 @@ function Modal({ modal_type, data, id, onClose }) {
         }
     }
 
-    async function editService(uuid, vmid) {
+    async function editService(service_type, uuid, vmid) {
+        let friendly_name;
+        let domain = "";
+
         if (vm_friendlyname.length == 0) {
-            setVmFriendlyName(data.data.vms[id].vm_db.friendly_name);
+            if (service_type == "virtual_machines") {
+                friendly_name = data.data.vms[id].vm_db.friendly_name;
+            } else if (service_type == "web_hosting") {
+                friendly_name = data.data.webhost[id].webhost_db.friendly_name;
+            }
+        } else {
+            friendly_name = vm_friendlyname;
         }
-        const edit_request = await fetch("http://localhost/selfvmhost/backend/services/edit_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, vmid: vmid, friendly_name: vm_friendlyname, vcpu: vm_vcpu, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage }), credentials: "include" });
+
+        if (web_domain.length > 0) {
+            domain = web_domain;
+        }
+
+        const edit_request = await fetch("http://localhost/selfvmhost/backend/services/edit_service.php", { method: "POST", body: new URLSearchParams({ service_type: service_type, uuid: uuid, vmid: vmid, friendly_name: friendly_name, vcpu: vm_vcpu, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, domain: domain }), credentials: "include" });
         const edit_response = await edit_request.json();
         setStatus(edit_response.message);
     }
@@ -302,7 +311,11 @@ function Modal({ modal_type, data, id, onClose }) {
 
     useEffect(() => {
         if (edit_mode) {
-            document.getElementById("vm_config")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            if (modal == "vm_info") {
+                document.getElementById("vm_config")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            } else if (modal == "webhost_info") {
+                document.getElementById("web_config")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
         }
     }, [edit_mode]);
     return (
@@ -512,7 +525,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                                     <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.os_name}</span>
                                                 </div>
                                                 {edit_mode ? (<>
-                                                    <button class="mt-2" onClick={() => editService(data.data.vms[id].vm_db.uuid, data.data.vms[id].vm_db.proxmox_vmid)}>Save changes</button>
+                                                    <button class="mt-2" onClick={() => editService("virtual_machines", data.data.vms[id].vm_db.uuid, data.data.vms[id].vm_db.proxmox_vmid)}>Save changes</button>
                                                 </>) : ''}
                                                 <div class="mt-2 w-full h-0.5 bg-white/10"></div>
                                             </div>
@@ -627,7 +640,13 @@ function Modal({ modal_type, data, id, onClose }) {
             {/* Web Hosting Modal */}
             {modal == "webhost_info" ? (<>
                 {!service_status ? (<Loading text="Loading data about virtual machine." />) : (<>
-                    <div class="modal z-10 flex">
+                    <div class="modal z-10 flex flex-col">
+                        {/* Status Message */}
+                        <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw]`}>
+                            <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                                <p>{status_message}</p>
+                            </div>
+                        </div>
                         <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
                             <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
                                 <div class="flex justify-start">
@@ -647,7 +666,11 @@ function Modal({ modal_type, data, id, onClose }) {
                                         </div>
                                         <div class="flex items-center justify-between max-sm:flex-col">
                                             <p>Friendly Name:</p>
-                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.webhost[id].webhost_db.friendly_name}</span>
+                                            {!edit_mode ? (<>
+                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.webhost[id].webhost_db.friendly_name}</span>
+                                            </>) : (
+                                                <><input type="text" class="w-40 text-center" placeholder={data.data.webhost[id].webhost_db.friendly_name} onChange={(e) => setVmFriendlyName(e.target.value)} /></>
+                                            )}
                                         </div>
                                         <div class="flex items-center justify-between max-sm:flex-col">
                                             <p>(VM) Proxmox VMID:</p>
@@ -659,46 +682,52 @@ function Modal({ modal_type, data, id, onClose }) {
                                         </div>
 
                                         <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
-                                            <h2 class="font-semibold">Website Configuration:</h2>
+                                            <h2 class="font-semibold" id="web_config">Website Configuration:</h2>
                                             <div class="my-2 w-full h-0.5 bg-white/10"></div>
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>Domain Name:</p>
-                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.webhost[id].webhost_db.domain_name}</span>
+                                                {!edit_mode ? (<>
+                                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{(data.data.webhost[id].webhost_db.domain_name).length > 1 ? data.data.webhost[id].webhost_db.domain_name : "Not set"}</span>
+                                                </>) : (
+                                                    <><input type="text" class="w-30 text-center" placeholder={data.data.webhost[id].webhost_db.domain_name} onChange={(e) => setWebDomain(e.target.value)} /></>
+                                                )}
                                             </div>
-                                            {/* <div class="flex items-center justify-between max-sm:flex-col">
-                                            <p>Domain Registrar:</p>
-                                            <span class="bg-(--darker-bg) px-2 rounded-xl">GoDaddy</span>
-                                        </div> */}
+                                            <div class="flex items-center justify-between max-sm:flex-col">
+                                                <p>Domain Registrar:</p>
+                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{(data.data.webhost[id].webhost_db.domain_registrar).length > 1 ? data.data.webhost[id].webhost_db.domain_registrar : "-"}</span>
+                                            </div>
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>Procesor (CPU):</p>
-                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.webhost[id].webhost_data.vcpus}vCPU</span>
+                                                {!edit_mode ? (<>
+                                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.webhost[id].webhost_data.vcpus}vCPU</span>
+                                                </>) : (
+                                                    <><input type="number" class="w-30 text-center" placeholder={data.data.webhost[id].webhost_data.vcpus} onChange={(e) => setVmVCPU(e.target.value)} /></>
+                                                )}
                                             </div>
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>Installed memory (RAM):</p>
-                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{Math.round(data.data.webhost[id].webhost_data.installed_memory / 1000)} GB</span>
+                                                {!edit_mode ? (<>
+                                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{Math.round(data.data.webhost[id].webhost_data.installed_memory / 1000)} GB</span>
+                                                </>) : (
+                                                    <><input type="number" class="w-30 text-center" placeholder={Math.round(data.data.webhost[id].webhost_data.installed_memory) + "MB"} onChange={(e) => setVmRAM(e.target.value)} /></>
+                                                )}
                                             </div>
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>Installed storage:</p>
-                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{Math.floor(data.data.webhost[id].webhost_data.storage_space / 1000)} GB</span>
+                                                {!edit_mode ? (<>
+                                                    <span class="bg-(--darker-bg) px-2 rounded-xl">{Math.floor(data.data.webhost[id].webhost_data.storage_space / 1000)} GB</span>
+                                                </>) : (
+                                                    <>
+                                                        <div class="flex gap-2 items-center">
+                                                            <small>Resize storage by:</small>
+                                                            <input type="number" class="w-25 text-center" placeholder="1240 MB" onChange={(e) => setVmSysStorage(e.target.value)} />
+                                                        </div>
+                                                    </>
+                                                )}
                                             </div>
-                                            <div class="mt-2 w-full h-0.5 bg-white/10"></div>
-                                        </div>
-
-                                        <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
-                                            <h2 class="font-semibold">Additional Info:</h2>
-                                            <div class="my-2 w-full h-0.5 bg-white/10"></div>
-                                            <div class="flex items-center justify-between max-sm:flex-col">
-                                                <p>MySQL databases:</p>
-                                                <span class="bg-(--darker-bg) px-2 rounded-xl">6 (385MB)</span>
-                                            </div>
-                                            <div class="flex items-center justify-between max-sm:flex-col">
-                                                <p>Network used (30 days):</p>
-                                                <span class="bg-(--darker-bg) px-2 rounded-xl">19.65GB</span>
-                                            </div>
-                                            <div class="flex items-center justify-between max-sm:flex-col">
-                                                <p>Cloudflare Tunnel Status:</p>
-                                                <span class="flex items-center gap-2 opacity-80 mr-2.5"><div class="status_ico green"></div>Up</span>
-                                            </div>
+                                            {edit_mode ? (<>
+                                                <button class="mt-2" onClick={() => editService("web_hosting", data.data.webhost[id].webhost_db.uuid, id)}>Save changes</button>
+                                            </>) : ''}
                                             <div class="mt-2 w-full h-0.5 bg-white/10"></div>
                                         </div>
 
@@ -706,7 +735,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                             <h2 class="font-semibold">Owner Information:</h2>
                                             <div class="my-2 w-full h-0.5 bg-white/10"></div>
                                             <div class="flex items-center justify-between max-sm:flex-col">
-                                                <p>Machine Owner:</p>
+                                                <p>Web-hosting Owner:</p>
                                                 <span class="bg-(--darker-bg) px-2 rounded-xl">@{data.data.webhost[id].webhost_db.owner}</span>
                                             </div>
                                             <div class="flex items-center justify-between max-sm:flex-col">
@@ -720,8 +749,14 @@ function Modal({ modal_type, data, id, onClose }) {
                                             <button onClick={() => changeStatus("web_hosting", "shutdown")}>Power off hosting</button>
                                             <button onClick={() => changeStatus("web_hosting", "force_stop")}>Force power off hosting</button>
                                             <button onClick={() => changeStatus("web_hosting", "reboot")}>Restart hosting</button>
-                                            <button>Change domain</button>
-                                            <button>Delete hosting</button>
+                                        </div>
+
+                                        <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
+                                            <div class="flex gap-2">
+                                                <button class="flex items-center w-fit gap-2" onClick={() => setEditMode(!edit_mode)}><Cog /><small>Edit Service</small></button>
+                                                <button class="flex items-center w-fit gap-2" onClick={() => changeStatus("web_hosting", "delete")}><Trash /><small>Delete Service</small></button>
+                                            </div>
+                                            <small class="text-current/70">Be aware that delete destroys all web-hosting data.</small>
                                         </div>
                                     </div>
                                 </div>
@@ -968,7 +1003,13 @@ function Modal({ modal_type, data, id, onClose }) {
             {/* Create Web Hosting Modal */}
             {modal == "create_webhost" ? (<>
                 {!nodeinfo ? (<Loading text="Loading resources." />) : (<>
-                    <div class="modal z-10 flex">
+                    <div class="modal z-10 flex flex-col">
+                        {/* Status Message */}
+                        <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw]`}>
+                            <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                                <p>{status_message}</p>
+                            </div>
+                        </div>
                         <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
                             <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
                                 <div class="flex justify-start">
@@ -1002,6 +1043,16 @@ function Modal({ modal_type, data, id, onClose }) {
 
                                             <div class="mb-2">
                                                 <div class="flex items-center justify-between max-sm:flex-col">
+                                                    <p>CPU Sockets:</p>
+                                                    <div class="flex items-center gap-2 ">
+                                                        <input type="text" name="cpu_sockets" class="w-8 text-center" placeholder="1" value={vm_cpusocket} onChange={(e) => setVmCPUSocket(e.target.value)} />
+                                                        <small>x</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="mb-2">
+                                                <div class="flex items-center justify-between max-sm:flex-col">
                                                     <p>Installed memory (RAM):</p>
                                                     <div class="flex items-center gap-2 ">
                                                         <input type="text" name="ram" class="w-18 text-center" placeholder="1024" value={vm_ram} onChange={(e) => setVmRAM(e.target.value)} />
@@ -1011,14 +1062,12 @@ function Modal({ modal_type, data, id, onClose }) {
                                                 <small class="flex justify-end max-sm:justify-center mt-2">Available {nodeinfo.node_info.available_memory}GB RAM ({nodeinfo.node_info.total_memory}GB installed)</small>
                                             </div>
 
-                                            <div class="flex flex-col items-center gap-3 justify-between mb-5">
-                                                <div class="flex flex-col gap-2 self-start">
+                                            <div class="mb-2">
+                                                <div class="flex items-center justify-between max-sm:flex-col">
                                                     <p>Web Storage (System):</p>
-                                                    <div class="flex gap-2">
-                                                        <input type="text" placeholder="Storage Name" class="w-36 text-center" value={vm_sys_storage} onChange={(e) => setVmSysStorage(e.target.value)} />
-                                                        <div class="flex gap-2 items-center">
-                                                            <input type="text" placeholder="16" class="w-16 text-center" /><small>GB</small>
-                                                        </div>
+                                                    <div class="flex items-center gap-2">
+                                                        <input type="text" name="system_storage" class="w-18 text-center" placeholder="5" value={vm_sys_storage} onChange={(e) => setVmSysStorage(e.target.value)} />
+                                                        <small>GB</small>
                                                     </div>
                                                 </div>
                                             </div>
@@ -1064,36 +1113,6 @@ function Modal({ modal_type, data, id, onClose }) {
                                             <div class="mt-2 w-full h-0.5 bg-white/10"></div>
                                         </div>
 
-                                        <div class="flex flex-col my-2 gap-1 max-sm:gap-2">
-                                            <h2 class="font-semibold">Services Configuration:</h2>
-                                            <div class="my-2 w-full h-0.5 bg-white/10"></div>
-
-                                            <div class="mb-2">
-                                                <div class="flex items-center justify-between max-sm:flex-col">
-                                                    <p>Allow MySQL database:</p>
-                                                    <div class="flex items-center gap-3">
-                                                        <input type="radio" id="usemysql" name="allow_mysql" value="1" checked={allow_mysql == "1"} onChange={(e) => setAllowMySQL(e.target.value)} />
-                                                        <label htmlFor="allow_mysql">Yes</label>
-
-                                                        <input type="radio" id="usemysql" name="allow_mysql" value="0" checked={allow_mysql == "0"} onChange={(e) => setAllowMySQL(e.target.value)} />
-                                                        <label htmlFor="allow_mysql">No</label>
-                                                    </div>
-                                                </div>
-                                                <small class="flex justify-end max-sm:justify-center mt-2">A default database will be automatically created.</small>
-                                            </div>
-
-                                            <div class="mb-2">
-                                                <div class="flex items-center justify-between max-sm:flex-col">
-                                                    <p>MySQL databases limit:</p>
-                                                    <div class="flex items-center gap-2 ">
-                                                        <input type="text" name="limitmysql" class="w-16 text-center" placeholder="3" value={mysql_limit} onChange={(e) => setMySQLLimit(e.target.value)} />
-                                                    </div>
-                                                </div>
-                                                <small class="flex justify-end max-sm:justify-center mt-2">Keep empty for unlimited databases.</small>
-                                            </div>
-                                            <div class="mt-2 w-full h-0.5 bg-white/10"></div>
-                                        </div>
-
                                         <div class="mb-2">
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>Assign to:</p>
@@ -1103,7 +1122,8 @@ function Modal({ modal_type, data, id, onClose }) {
                                             </div>
                                         </div>
                                         <div class="flex flex-col gap-2 my-5">
-                                            <button>Create website hosting</button>
+                                            <small class={`${is_loading ? "block" : "hidden"}`}>Performing action...</small>
+                                            <button onClick={() => createService("web_hosting")}>Create website hosting</button>
                                         </div>
                                     </div>
                                 </div>
@@ -1613,7 +1633,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                         <div class="flex items-center gap-3">
                                             <input type="radio" id="io_delay" name="io_delay" value="yes" checked={show_iodelay === "yes"} onChange={(e) => setShowIODelay(e.target.value)} />
                                             <label htmlFor="io_delay">Yes</label>
-                                            
+
                                             <input type="radio" id="io_delay" name="io_delay" value="no" checked={show_iodelay === "no"} onChange={(e) => setShowIODelay(e.target.value)} />
                                             <label htmlFor="io_delay">No</label>
                                         </div>

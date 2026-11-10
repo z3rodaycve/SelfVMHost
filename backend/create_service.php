@@ -41,6 +41,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         // web hosting
         $domain_name = isset($_POST["domain_name"]) ? $_POST["domain_name"] : '';
         $ftpuser_password = base64_encode(openssl_random_pseudo_bytes(32)); // ftp password
+        $ftp_user = "debian"; // default linux username
 
         if (empty($service_type)) {
             outputMessage("error", [["message", "Service type cannot be empty. Please try again."]], true);
@@ -92,7 +93,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $ssh_keys = json_decode($sshkeys_row["ssh_keys"], true);
 
         $uuid = generateUUID();
-        if ($service_type == "virtual_machines"){
+        if ($service_type == "virtual_machines") {
             $result = createVirtualMachine($preferred_node, $username, $uuid, $service_vmid, $vcpu, $cpu_sockets, $ram_memory, $network_face, $iso, $ssh_keys, $system_disk, $scsi_disk, $virtio_disk, $ide_disk, $sata_disk);
         } else {
             // same template/iso as virtual machine, but with changed cloud-init config
@@ -119,7 +120,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         if (!$service_stmt->execute()) {
             outputMessage("error", [["message", "Failed to save service to the service owner. Please try again."]], true);
         }
-        
+
+        $service_type_label = "";
         if ($service_type == "virtual_machines") {
             $vm_sql = "INSERT INTO `virtual_machines` (`uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `allow_portforwarding`, `date_of_creation`, `os_name`, `network`, `owner`) VALUES (?,?,?,?,?,?,?,?,?)";
             $vm_stmt = $conn->prepare($vm_sql);
@@ -127,21 +129,20 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $vm_stmt->execute();
 
             $overview_url .= "vm_overview/{$uuid}";
-            $service_type = "Virtual Machine";
+            $service_type_label = "Virtual Machine"; // for emails
         } else if ($service_type == "web_hosting") {
             $hashed_ftp_pass = hash_contents($ftpuser_password);
-            $ftp_user = "debian"; // default linux username
 
-            // (whois) domain registrar
-            $domain_registrar = "";
+            $domain_registrar = ""; // (whois) domain registrar
+            $mysql_host = "";
 
-            $webhost_sql = "INSERT INTO `web_hosting` (`uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `domain_name`, `domain_registrar`, `ftp_user`, `ftp_password`, `network`, `date_of_creation`, `owner`) VALUES (?,?,?,?,?,?,?,?,?,?,?)";
+            $webhost_sql = "INSERT INTO `web_hosting` (`uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `domain_name`, `domain_registrar`, `ftp_user`, `ftp_password`, `mysql_host`, `network`, `date_of_creation`, `owner`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)";
             $webhost_stmt = $conn->prepare($webhost_sql);
-            $webhost_stmt->bind_param("ssissssssss", $uuid, $friendly_name, $service_vmid, $preferred_node, $domain_name, $domain_registrar, $ftp_user, $hashed_ftp_pass, $network_face, $current_date, $service_owner);
+            $webhost_stmt->bind_param("ssisssssssss", $uuid, $friendly_name, $service_vmid, $preferred_node, $domain_name, $domain_registrar, $ftp_user, $hashed_ftp_pass, $mysql_host, $network_face, $current_date, $service_owner);
             $webhost_stmt->execute();
 
             $overview_url .= "webhost_overview/{$uuid}";
-            $service_type = "Web Hosting";
+            $service_type_label = "Web Hosting"; // for emails
         }
 
         // send email to user
@@ -150,7 +151,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             "username" => $service_owner,
             "url" => $overview_url,
             "domain" => $domain,
-            "service_type" => $service_type,
+            "service_type" => $service_type_label,
             "service_uuid" => $uuid,
             "specs" => $service_type == "web_hosting" ? "{$vcpu}vCPUs, {$ram_gb}GB RAM" : "{$vcpu}vCPUs, {$ram_gb}GB RAM, {$iso}",
         ];
@@ -165,10 +166,20 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $user_email = $useremail_row["email"];
 
         send_email("new_service", $user_email, $email_data);
-        if ($service_type == "virtual_machines"){
-            outputMessage("ok", [["message", "Successfully created a new {$service_type}."], ["uuid", $uuid]], true);
-        } else {
-            outputMessage("ok", [["message", "Successfully created a new {$service_type}."], ["uuid", $uuid], ["ftp_password", $ftpuser_password]], true);
+
+        if ($service_type == "virtual_machines") {
+            outputMessage("ok", [["message", "Successfully created a new {$service_type_label}."], ["uuid", $uuid]], true);
+        } else if ($service_type == "web_hosting") {
+            // send ftp password (for web-hosting)
+            $ftp_data = [
+                "username" => $service_owner,
+                "domain" => $domain,
+                "service_uuid" => $uuid,
+                "ftp_password" => $ftpuser_password,
+                "ftp_user" => $ftp_user
+            ];
+            send_email("ftp_password", $user_email, $ftp_data);
+            outputMessage("ok", [["message", "Successfully created a new {$service_type_label}."], ["uuid", $uuid], ["ftp_password", $ftpuser_password]], true);
         }
     } else {
         outputMessage("error", [["message", "You don't have permission to view this page."]], true);

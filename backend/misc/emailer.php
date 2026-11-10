@@ -188,7 +188,7 @@ function send_email($email_type, $recipient, $data)
                 '{{domain}}' => htmlspecialchars($data["domain"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
             ];
             $mail_template = str_replace(array_keys($template_replace), array_values($template_replace), $mail_template);
-            
+
             if ($use_mailtrap) {
                 // Mailtrap
                 $payload = [
@@ -213,6 +213,42 @@ function send_email($email_type, $recipient, $data)
 
 
 
+        case "ftp_password":
+            $service_uuid = $data["service_uuid"];
+
+            // html template
+            $mail_template = file_get_contents(__DIR__ . "/../email_templates/ftp_password.html");
+            $template_replace = [
+                '{{brand_logo}}' => $db_config["brand_logo"] != "" ? "<img src='" . htmlspecialchars($db_config["brand_logo"], ENT_QUOTES, 'UTF-8') . "' alt='" . htmlspecialchars($data["username"], ENT_QUOTES, 'UTF-8') . " logo' width='450px'>" : "",
+                '{{brand_name}}' => htmlspecialchars($db_config["brand_name"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{username}}' => htmlspecialchars($data["username"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{service_uuid}}' => $service_uuid,
+                '{{ftp_password}}' => htmlspecialchars($data["ftp_password"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{ftp_user}}' => $data["ftp_user"]
+            ];
+
+            $mail_template = str_replace(array_keys($template_replace), array_values($template_replace), $mail_template);
+
+            if ($use_mailtrap) {
+                $payload = [
+                    'from' => [
+                        'email' => $db_config["mailtrap_sender"],
+                        'name'  => $db_config["brand_name"],
+                    ],
+                    'to' => [
+                        [
+                            'email' => $recipient,
+                        ],
+                    ],
+                    'subject'  => "{$db_config["brand_name"]}: FTP Access for #{$service_uuid}",
+                    'html' => $mail_template,
+                    'text'     => "Greetings!\nBelow are your FTP credentials for your new web-hosting service ({$service_uuid}).\nNever share this password."
+                ];
+            } else {
+                // SMTP
+                smtp($recipient, $mail_template, "{$db_config["brand_name"]}: FTP Access for #{$service_uuid}", "Greetings!\nBelow are your FTP credentials for your new web-hosting service ({$service_uuid}).\nNever share this password.");
+            }
+            break;
         default:
             outputMessage("error", [["message", "Could not find email template for provided email type."]], true);
             break;
