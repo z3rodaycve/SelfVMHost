@@ -12,10 +12,11 @@ require_once '../proxmox/config.php';
 require_once '../proxmox/assign_resources.php';
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    if (!isset($_POST["vmid"]) || !isset($_POST["vcpu"]) || !isset($_POST["ram_memory"]) || !isset($_POST["network_face"]) || !isset($_POST["system_disk"])) {
+    if (!isset($_POST["service_type"]) || !isset($_POST["vmid"]) || !isset($_POST["vcpu"]) || !isset($_POST["ram_memory"]) || !isset($_POST["network_face"]) || !isset($_POST["system_disk"])) {
         outputMessage("error", [["message", "One or more parameters is missing from the request. Please try again later."]], true);
     }
 
+    $service_type = $_POST["service_type"];
     $uuid = $_POST["uuid"];
     $vmid = empty($_POST["vmid"]) ? 0 : $_POST["vmid"];
     $friendly_name = $_POST["friendly_name"];
@@ -23,12 +24,35 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $ram_memory = empty($_POST["ram_memory"]) ? 0 : $_POST["ram_memory"];
     $network_face = empty($_POST["network_face"]) ? null : $_POST["network_face"];
     $system_disk = empty($_POST["system_disk"]) ? 0 : $_POST["system_disk"];
+    $domain = empty($_POST["domain"]) ? null : $_POST["domain"];
     $prefered_node = getDBConfig()["nodes"];
 
     $update_response = updateVirtualMachine($prefered_node, $vmid, $vcpu, $ram_memory, $network_face, $system_disk);
 
+    $table = "";
+    if ($service_type == "virtual_machines") {
+        $table = "virtual_machines";
+    } else if ($service_type == "web_hosting") {
+        $table = "web_hosting";
+    } else {
+        outputMessage("error", [["message", "Unknown service type. Please try again later."]], true);
+    }
+
+
+    // change domain name (for web-hosting)
+    if ($service_type == "web_hosting") {
+        if ($domain != null) {
+            $change_sql = "UPDATE `$table` SET `domain_name` = ? WHERE `uuid` = ?";
+            $change_stmt = $conn->prepare($change_sql);
+            $change_stmt->bind_param("ss", $domain, $uuid);
+            if (!$change_stmt->execute()) {
+                outputMessage("error", [["message", "Error while trying to update domain name for web-hosting - VMID {$vmid}"]], true);
+            }
+        }
+    }
+
     // change friendly name
-    $change_sql = "UPDATE `virtual_machines` SET `friendly_name` = ? WHERE `uuid` = ?";
+    $change_sql = "UPDATE `$table` SET `friendly_name` = ? WHERE `uuid` = ?";
     $change_stmt = $conn->prepare($change_sql);
     $change_stmt->bind_param("ss", $friendly_name, $uuid);
     if ($change_stmt->execute()) {
