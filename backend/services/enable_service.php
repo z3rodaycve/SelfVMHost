@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
     $db_config = getDBConfig();
     $preferred_node = $db_config["nodes"];
     $forward_hostname = null;
-    $action = 'add';
+    $action = $_POST["action"];
     $is_admin = checkIfAdmin($username);
 
     if ($is_admin) {
@@ -84,88 +84,107 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         // get service IP address
         $ip = getIPVirtualMachine($preferred_node, $api_token_value, $username, $vmid, true);
 
+        $creds = get_cloudflare_creds();
+
+        $tunnel_config = cloudflare_request("GET", "accounts/{$creds['cloudflare_account_id']}/cfd_tunnel/{$creds['cloudflare_tunnel_id']}/configurations");
+        $config = $tunnel_config["config"];
+        $ingress = $tunnel_config["config"]["ingress"] ?? [];
+
         // create new port forwarding
-        if ($check_row["service_type"] == "virtual_machines") {
-            $creds = get_cloudflare_creds();
+        if ($action == "web_forward"){
+            // save virtual machine IP
+            $save_service_sql = "UPDATE `web_hosting` SET `local_hostname` = ? WHERE `uuid` = ? AND `owner` = ?";
+            $save_service_stmt = $conn->prepare($save_service_sql);
+            $save_service_stmt->bind_param("sss", $ip, $uuid, $username);
+            if ($save_service_stmt->execute()) {
+                outputMessage("ok", [["message", "Successfully enabled service."], ["local_hostname", $ip]], true);
+            } else {
+                outputMessage("error", [["message", "Failed to save service forwarding to database. Contact administrator to retry."]], true);
+            }
+        } else if ($action == "add") {
+            // Check if port was not forwarded back in time
+            $check_sql = "SELECT `forward_url` FROM `forwarding` WHERE `uuid` = ? AND `port` = ?";
+            $check_stmt = $conn->prepare($check_sql);
+            $check_stmt->bind_param("ss", $uuid, $port);
+            $check_stmt->execute();
+            $check_result = $check_stmt->get_result();
+            if ($check_result->num_rows != 0){
+                $check_row = $check_result->fetch_assoc();
+                outputMessage("error", [["message", "You cannot enable service multiple times. Below is your access URL for port :{$port}"], ["access_url", $check_row["forward_url"]]], true);
+            }
+        
+            // Add a new port forwarding to cloudflare tunnel configuration
 
-            $tunnel_config = cloudflare_request("GET", "accounts/{$creds['cloudflare_account_id']}/cfd_tunnel/{$creds['cloudflare_tunnel_id']}/configurations");
-            $config = $tunnel_config["config"];
-            $ingress = $tunnel_config["config"]["ingress"] ?? [];
+            // remove existing http catch all error
+            $ingress = array_values(array_filter($ingress, fn($rule) => ($rule["service"] ?? "") !== "http_status:404"));
 
-            if ($action == "add") {
-                // Add a new port forwarding to cloudflare tunnel configuration
+            // add VM IP and redirect it to domain
+            $ingress[] = [
+                "hostname" => $forward_hostname,
+                "service" => "ssh://{$ip}:{$port}",
+            ];
 
-                // remove existing http catch all error
-                $ingress = array_values(array_filter($ingress, fn($rule) => ($rule["service"] ?? "") !== "http_status:404"));
+            $ingress[] = [ // add back catch all rule at the end
+                "service" => "http_status:404"
+            ];
 
-                // add VM IP and redirect it to domain
-                $ingress[] = [
-                    "hostname" => $forward_hostname,
-                    "service" => "ssh://{$ip}:{$port}",
-                ];
+            $config["ingress"] = $ingress;
 
-                $ingress[] = [ // add back catch all rule at the end
-                    "service" => "http_status:404"
-                ];
+            // save configuration
+            cloudflare_request("PUT", "accounts/{$creds['cloudflare_account_id']}/cfd_tunnel/{$creds['cloudflare_tunnel_id']}/configurations", ["config" => $config]);
 
-                $config["ingress"] = $ingress;
+            // create DNS record
+            $dns_data = [
+                "type" => "CNAME",
+                "name" => $forward_hostname,
+                "content" => "{$creds['cloudflare_tunnel_id']}.cfargotunnel.com",
+                "proxied" => true,
+                "ttl" => 1
+            ];
+            $dns_record = cloudflare_request("POST", "zones/{$creds['cloudflare_zone_id']}/dns_records", $dns_data);
 
-                // save configuration
-                cloudflare_request("PUT", "accounts/{$creds['cloudflare_account_id']}/cfd_tunnel/{$creds['cloudflare_tunnel_id']}/configurations", ["config" => $config]);
+            // save to database
+            $enable_servicesql = "INSERT INTO `forwarding` (`uuid`, `forward_url`, `forward_dnsrecord`, `port`, `owner`, `cloudflare_owner`) VALUES (?,?,?,?,?,'SYSTEM')";
+            $enable_service_stmt = $conn->prepare($enable_servicesql);
+            $enable_service_stmt->bind_param("sssis", $uuid, $forward_hostname, $dns_record["id"], $port, $username);
+            if ($enable_service_stmt->execute()) {
+                outputMessage("ok", [["message", "Successfully enabled service."], ["access", $forward_hostname]], true);
+            } else {
+                outputMessage("error", [["message", "Failed to save service forwarding to database. Contact administrator and save your URL."], ["access", $forward_hostname]], true);
+            }
+        } else if ($action == "remove") {
+            // Remove specific port forwarding from cloudflare tunnel configuration
 
-                // create DNS record
-                $dns_data = [
-                    "type" => "CNAME",
-                    "name" => $forward_hostname,
-                    "content" => "{$creds['cloudflare_tunnel_id']}.cfargotunnel.com",
-                    "proxied" => true,
-                    "ttl" => 1
-                ];
-                $dns_record = cloudflare_request("POST", "zones/{$creds['cloudflare_zone_id']}/dns_records", $dns_data);
+            $rule_sql = "SELECT `forward_url`, `forward_dnsrecord` FROM `forwarding` WHERE `port` = ? AND `uuid` = ?";
+            $rule_stmt = $conn->prepare($rule_sql);
+            $rule_stmt->bind_param("is", $port, $uuid);
+            $rule_stmt->execute();
+            $rule_result = $rule_stmt->get_result()->fetch_assoc();
 
-                // save to database
-                $enable_servicesql = "INSERT INTO `forwarding` (`uuid`, `forward_url`, `forward_dnsrecord`, `port`, `owner`, `cloudflare_owner`) VALUES (?,?,?,?,?,'SYSTEM')";
-                $enable_service_stmt = $conn->prepare($enable_servicesql);
-                $enable_service_stmt->bind_param("sssis", $uuid, $forward_hostname, $dns_record["id"], $port, $username);
-                if ($enable_service_stmt->execute()) {
-                    outputMessage("ok", [["message", "Successfully set-up SSH access to your virtual machine."], ["access", $forward_hostname]], true);
-                } else {
-                    outputMessage("error", [["message", "Failed to save SSH forwarding to database. Contact administrator and save your URL."], ["access", $forward_hostname]], true);
-                }
-            } else if ($action == "remove") {
-                // Remove specific port forwarding from cloudflare tunnel configuration
-                
-                $rule_sql = "SELECT `forward_url`, `forward_dnsrecord` FROM `forwarding` WHERE `port` = ? AND `uuid` = ?";
-                $rule_stmt = $conn->prepare($rule_sql);
-                $rule_stmt->bind_param("is", $port, $uuid);
-                $rule_stmt->execute();
-                $rule_result = $rule_stmt->get_result()->fetch_assoc();
+            // remove rule with the hostname
+            $ingress = array_values(array_filter($ingress, fn($rule) => ($rule["hostname"] ?? "") !== $rule_result["forward_url"]));
 
-                // remove rule with the hostname
-                $ingress = array_values(array_filter($ingress, fn($rule) => ($rule["hostname"] ?? "") !== $rule_result["forward_url"]));
+            // add back catch all rule at the end
+            $ingress = array_values(array_filter($ingress, fn($rule) => ($rule["service"] ?? "") !== "http_status:404"));
+            $ingress[] = [
+                "service" => "http_status:404"
+            ];
+            $config["ingress"] = $ingress;
 
-                // add back catch all rule at the end
-                $ingress = array_values(array_filter($ingress, fn($rule) => ($rule["service"] ?? "") !== "http_status:404"));
-                $ingress[] = [
-                    "service" => "http_status:404"
-                ];
-                $config["ingress"] = $ingress;
+            // save new configuration
+            cloudflare_request("PUT", "accounts/{$creds['cloudflare_account_id']}/cfd_tunnel/{$creds['cloudflare_tunnel_id']}/configurations", ["config" => $config]);
 
-                // save new configuration
-                cloudflare_request("PUT", "accounts/{$creds['cloudflare_account_id']}/cfd_tunnel/{$creds['cloudflare_tunnel_id']}/configurations", ["config" => $config]);
+            // delete dns record
+            cloudflare_request("DELETE", "zones/{$creds['cloudflare_zone_id']}/dns_records/{$rule_result['forward_dnsrecord']}");
 
-                // delete dns record
-                cloudflare_request("DELETE", "zones/{$creds['cloudflare_zone_id']}/dns_records/{$rule_result['forward_dnsrecord']}");
-
-                // save to database
-                $delete_servicesql = "DELETE FROM `forwarding` WHERE `forward_url` = ?";
-                $delete_service_stmt = $conn->prepare($delete_servicesql);
-                $delete_service_stmt->bind_param("s", $rule_result["forward_url"]);
-                if ($delete_service_stmt->execute()) {
-                    outputMessage("ok", [["message", "Successfully removed port (:{$port}) forwarding."]], true);
-                } else {
-                    outputMessage("error", [["message", "Could not remove port (:{$port}) forwarding from database."]], true);
-                }
+            // save to database
+            $delete_servicesql = "DELETE FROM `forwarding` WHERE `forward_url` = ?";
+            $delete_service_stmt = $conn->prepare($delete_servicesql);
+            $delete_service_stmt->bind_param("s", $rule_result["forward_url"]);
+            if ($delete_service_stmt->execute()) {
+                outputMessage("ok", [["message", "Successfully removed port (:{$port}) forwarding."]], true);
+            } else {
+                outputMessage("error", [["message", "Could not remove port (:{$port}) forwarding from database."]], true);
             }
         }
     } else {
