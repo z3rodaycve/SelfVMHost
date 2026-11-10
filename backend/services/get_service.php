@@ -82,7 +82,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
 
         $vm_rowdata = [
-            "service_type" => "virtual_machines",
+            "service_type" => $table,
             "uuid" => $uuid,
             "vcpus" => $vm_details["vcpus"],
             "installed_memory" => $vm_details["installed_memory"],
@@ -92,6 +92,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             "date_of_creation" => $row["date_of_creation"],
             "os" => $row["os_name"],
             "domain_name" => isset($row["domain_name"]) ? $row["domain_name"] : null,
+            "domain_registrar" => isset($row["domain_registrar"]) ? $row["domain_registrar"] : null,
+            "ftp_user" => isset($row["ftp_user"]) ? $row["ftp_user"] : null,
+            "local_hostname" => isset($row["local_hostname"]) ? $row["local_hostname"] : null,
             "forwarding" => $portforward_data, 
         ];
         array_push($service_data, $vm_rowdata);

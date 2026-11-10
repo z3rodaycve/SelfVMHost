@@ -27,8 +27,8 @@ function ServiceStatus({ service_status, machine_data }) {
             <div class="flex flex-col gap-2">
                 <small class={`${is_loading ? "block" : "hidden"}`}>Performing action...</small>
                 <div class="flex flex-row gap-2">
-                    {service_status.status === "running" ? (<><button class="subico" onClick={() => changeStatus("reboot")}><RotateCcw class="w-5" />Reboot VM</button><button onClick={() => changeStatus("shutdown")}>Turn off VM</button><button onClick={() => changeStatus("force_stop")}>Force stop VM</button></>) : ''}
-                    {service_status.status === "stopped" ? (<><button class="subico" onClick={() => changeStatus("start")}><Power class="w-5" />Power on VM</button></>) : ''}
+                    {service_status.status === "running" ? (<><button class="subico" onClick={() => changeStatus("reboot")}><RotateCcw class="w-5" />Reboot {machine_data.service_type == "virtual_machines" ? "VM" : "hosting"}</button><button onClick={() => changeStatus("shutdown")}>Turn off {machine_data.service_type == "virtual_machines" ? "VM" : "hosting"}</button><button onClick={() => changeStatus("force_stop")}>Force stop {machine_data.service_type == "virtual_machines" ? "VM" : "hosting"}</button></>) : ''}
+                    {service_status.status === "stopped" ? (<><button class="subico" onClick={() => changeStatus("start")}><Power class="w-5" />Power on {machine_data.service_type == "virtual_machines" ? "VM" : "hosting"}</button></>) : ''}
                 </div>
             </div>
         </>

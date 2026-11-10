@@ -183,6 +183,10 @@ function AdminDashboard() {
                                                 {(() => {
                                                     if (parsed_details) {
                                                         let vm_rows = [];
+                                                        
+                                                        if ((parsed_details.data.vms).length < 1){
+                                                            return (<><p class="text-center text-current/90">No virtual machines yet.</p></>);
+                                                        }
 
                                                         Object.entries(parsed_details.data.vms)
                                                             .filter(vm_row =>
@@ -236,6 +240,10 @@ function AdminDashboard() {
                                                 {(() => {
                                                     if (parsed_details) {
                                                         let webhost_rows = [];
+                                                        
+                                                        if ((parsed_details.data.webhost).length < 1){
+                                                            return (<><p class="text-center text-current/90">No web-hosting yet.</p></>);
+                                                        }
 
                                                         Object.entries(parsed_details.data.webhost)
                                                             .filter(webhost_row =>
@@ -247,7 +255,7 @@ function AdminDashboard() {
                                                                 webhost_rows.push(
                                                                     <tr key={webhost_index} className="max-sm:text-sm">
                                                                         <td>{webhost_index}</td>
-                                                                        <td>{webhost_row[1].webhost_db.domain_name}</td>
+                                                                        <td>{(webhost_row[1].webhost_db.domain_name).length > 1 ? webhost_row[1].webhost_db.domain_name : "Not set"}</td>
                                                                         <td>{webhost_row[1].webhost_data.vcpus}vCPU, {Math.round(webhost_row[1].webhost_data.installed_memory / 1024)}GB ram, {Math.floor(webhost_row[1].webhost_data.storage_space / 1000)}GB storage</td>
                                                                         <td>{webhost_row[1].webhost_db.owner}</td>
                                                                         <td>{webhost_row[1].webhost_db.uuid}</td>
