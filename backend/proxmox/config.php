@@ -78,3 +78,20 @@ if (!function_exists('generateUUID')) {
         return $uuid;
     }
 }
+
+if (!function_exists('whois')) {
+    function whois($domain)
+    {
+        $db_config = getDBConfig();
+        $whois_api = dehash_contents($db_config["whois_api"]);
+        $url = "https://api.who.is/v1/whois/{$domain}";
+
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ["Authorization: Bearer " . trim($whois_api), "Accept: application/json"]);
+
+        $response = curl_exec($ch);
+        return $response;
+    }
+}

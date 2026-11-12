@@ -8,6 +8,7 @@ import { AtSign } from 'lucide-react';
 import { Cog } from 'lucide-react';
 import { Trash } from 'lucide-react';
 import { Copy } from 'lucide-react';
+import { RefreshCcw } from 'lucide-react';
 
 function Modal({ modal_type, data, id, onClose }) {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -156,6 +157,12 @@ function Modal({ modal_type, data, id, onClose }) {
         } else {
             setStatus(service_result.message);
         }
+    }
+
+    async function refreshWhoIS(uuid, domain) {
+        const whois_response = await fetch("http://localhost/selfvmhost/backend/services/get_domain.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, domain: domain, action: "whois", save_res: true }), credentials: "include" });
+        const whois_result = await whois_response.json();
+        setStatus(whois_result.message);
     }
 
     async function editService(service_type, uuid, vmid) {
@@ -694,8 +701,9 @@ function Modal({ modal_type, data, id, onClose }) {
                                             </div>
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>Domain Registrar:</p>
-                                                <span class="bg-(--darker-bg) px-2 rounded-xl">{(data.data.webhost[id].webhost_db.domain_registrar).length > 1 ? data.data.webhost[id].webhost_db.domain_registrar : "-"}</span>
+                                                <span class="flex items-center gap-2 bg-(--darker-bg) px-2 rounded-xl">{(data.data.webhost[id].webhost_db.domain_registrar).length > 1 ? data.data.webhost[id].webhost_db.domain_registrar : "-"}<button class="flex items-center gap-2 w-fit" onClick={() => refreshWhoIS(data.data.webhost[id].webhost_db.uuid, data.data.webhost[id].webhost_db.domain_name)}><RefreshCcw class="w-4.5"/></button></span>
                                             </div>
+
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>Procesor (CPU):</p>
                                                 {!edit_mode ? (<>

@@ -132,13 +132,22 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $service_type_label = "Virtual Machine"; // for emails
         } else if ($service_type == "web_hosting") {
             $hashed_ftp_pass = hash_contents($ftpuser_password);
+            $local_hostname = "";
 
-            $domain_registrar = ""; // (whois) domain registrar
-            $mysql_host = "";
+            // fetch whois
+            $whois_response = whois($domain_name);
+            $whois_data = json_decode($whois_response, true);
+            $domain_registrar = "-";
+            if (is_array($whois_data) && isset($whois_data["registrar"])) {
+                $domain_registrar = trim((string)$whois_data["registrar"]);
+                if ($domain_registrar == "") {
+                    $domain_registrar = "-";
+                }
+            }
 
-            $webhost_sql = "INSERT INTO `web_hosting` (`uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `domain_name`, `domain_registrar`, `ftp_user`, `ftp_password`, `mysql_host`, `network`, `date_of_creation`, `owner`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)";
+            $webhost_sql = "INSERT INTO `web_hosting` (`uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `domain_name`, `domain_registrar`, `ftp_user`, `ftp_password`, `local_hostname`, `network`, `date_of_creation`, `owner`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)";
             $webhost_stmt = $conn->prepare($webhost_sql);
-            $webhost_stmt->bind_param("ssisssssssss", $uuid, $friendly_name, $service_vmid, $preferred_node, $domain_name, $domain_registrar, $ftp_user, $hashed_ftp_pass, $mysql_host, $network_face, $current_date, $service_owner);
+            $webhost_stmt->bind_param("ssisssssssss", $uuid, $friendly_name, $service_vmid, $preferred_node, $domain_name, $domain_registrar, $ftp_user, $hashed_ftp_pass, $local_hostname, $network_face, $current_date, $service_owner);
             $webhost_stmt->execute();
 
             $overview_url .= "webhost_overview/{$uuid}";
