@@ -10,6 +10,7 @@ error_reporting(E_ERROR | E_PARSE);
 header('Access-Control-Allow-Origin: http://localhost:5173');
 header('Access-Control-Allow-Credentials: true');
 
+require_once '../cloudflare/config.php';
 require_once __DIR__ . '/../misc/database.php';
 require_once __DIR__ . '/../misc/misc.php';
 require_once __DIR__ . '/../proxmox/actions.php';
@@ -65,14 +66,52 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $delete_stmt = $conn->prepare($delete_sql);
             $delete_stmt->bind_param("s", $uuid);
             if ($delete_stmt->execute()) {
+
+                // delete from services
                 $delete_service_sql = "DELETE FROM `services` WHERE `uuid` = ?";
                 $delete_service_stmt = $conn->prepare($delete_service_sql);
                 $delete_service_stmt->bind_param("s", $uuid);
-                if ($delete_service_stmt->execute()) {
-                    outputMessage("ok", [["message", "Successfully deleted UUID ({$uuid})."]], true);
-                } else {
+                if (!$delete_service_stmt->execute()) {
                     outputMessage("error", [["message", "Could not delete/unlink service UUID ({$uuid})."]], true);
                 }
+
+                // delete forwarding rules
+                $forward_select_sql = "SELECT `forward_url`, `forward_dnsrecord` FROM `forwarding` WHERE `uuid` = ?";
+                $forward_select_stmt = $conn->prepare($forward_select_sql);
+                $forward_select_stmt->bind_param("s", $uuid);
+                $forward_select_stmt->execute();
+                $forward_result = $forward_select_stmt->get_result();
+
+                $forwarding_rules = [];
+                while ($f_row = $forward_result->fetch_assoc()) {
+                    array_push($forwarding_rules, $f_row);
+                }
+
+                if (!empty($forwarding_rules)) {
+                    $creds = get_cloudflare_creds();
+
+                    // remove ingress configuration
+                    $forward_hostnames = array_column($forwarding_rules, "forward_url");
+
+                    $tunnel_config = cloudflare_request("GET", "accounts/{$creds['cloudflare_account_id']}/cfd_tunnel/{$creds['cloudflare_tunnel_id']}/configurations");
+                    $config = $tunnel_config["config"];
+                    $ingress = $tunnel_config["config"]["ingress"] ?? [];
+
+                    $config["ingress"] = array_values(array_filter($config["ingress"] ?? [], fn($rule) => !in_array($rule["hostname"] ?? "", $forward_hostnames, true)));
+                    cloudflare_request("PUT", "accounts/{$creds['cloudflare_account_id']}/cfd_tunnel/{$creds['cloudflare_tunnel_id']}/configurations", ["config" => $config]);
+
+                    // remove dns record
+                    foreach ($forwarding_rules as $forward_row) {
+                        cloudflare_request("DELETE", "zones/{$creds['cloudflare_zone_id']}/dns_records/{$forward_row['forward_dnsrecord']}");
+                    }
+
+                    // lastly we delete it from forwarding database
+                    $delete_sql = "DELETE FROM `forwarding` WHERE `uuid` = ?";
+                    $delete_stmt = $conn->prepare($delete_sql);
+                    $delete_stmt->bind_param("s", $uuid);
+                    $delete_stmt->execute();
+                }
+                outputMessage("ok", [["message", "Successfully deleted UUID ({$uuid})."]], true);
             } else {
                 outputMessage("error", [["message", "Could not delete service from database - UUID ({$uuid})."]], true);
             }
