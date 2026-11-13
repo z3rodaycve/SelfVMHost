@@ -283,3 +283,7 @@ input[type="radio"]:checked {
     -webkit-transform: rotate(360deg);
   }
 }
+
+*:focus {
+  outline: 2px solid var(--main-border);
+}
