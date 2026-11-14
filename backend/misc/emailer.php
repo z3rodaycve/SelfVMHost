@@ -249,6 +249,86 @@ function send_email($email_type, $recipient, $data)
                 smtp($recipient, $mail_template, "{$db_config["brand_name"]}: FTP Access for #{$service_uuid}", "Greetings!\nBelow are your FTP credentials for your new web-hosting service ({$service_uuid}).\nNever share this password.");
             }
             break;
+
+        case "ticket_transcript":
+            $ticket_id = $data["id"];
+            $owner = $data["owner"];
+            $subject = $data["subject"];
+            $affected_service = $data["affected_service"];
+            $ticket_body = $data["more_info"];
+            $open_date = $data["open_date"];
+
+            $replies_html = "";
+            $replies = $data["ticket_replies"];
+            if (is_array($replies) || is_object($replies)) {
+                foreach ($replies as $reply) {
+                    $reply_owner = $reply->owner;
+                    $reply_message = nl2br(htmlspecialchars($reply->message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+                    $reply_date = $reply->date;
+                    $replies_html .= "
+                        <table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0'
+                            style='width:100%; margin-bottom:12px; background-color:#50301D; border:1px solid #BB9457; border-radius:8px;'>
+                            <tr>
+                                <td style='padding:14px 16px;'>
+                                    <table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0'>
+                                        <tr>
+                                            <td style='color:#FFE6A7; font-size:14px; font-weight:bold;'>
+                                                {$reply_owner}
+                                            </td>
+                                            <td align='right' style='color:#BB9457; font-size:11px;'>
+                                                {$reply_date}
+                                            </td>
+                                        </tr>
+                                    </table>
+
+                                    <div style='margin-top:12px; color:#FFE6A7; font-size:14px; line-height:1.6;'>
+                                        {$reply_message}
+                                    </div>
+                                </td>
+                            </tr>
+                        </table>
+                    ";
+                }
+                if ($replies_html == ""){
+                    $replies_html = "<p style='color: #BB9457;'>No replies have been posted yet.</p>";
+                }
+            }
+            // html template
+            $mail_template = file_get_contents(__DIR__ . "/../email_templates/ticket_transcript.html");
+            $template_replace = [
+                '{{brand_logo}}' => $db_config["brand_logo"] != "" ? "<img src='" . htmlspecialchars($db_config["brand_logo"], ENT_QUOTES, 'UTF-8') . "' alt='" . htmlspecialchars($data["username"], ENT_QUOTES, 'UTF-8') . " logo' width='450px'>" : "",
+                '{{brand_name}}' => htmlspecialchars($db_config["brand_name"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{username}}' => htmlspecialchars($owner, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{ticket_id}}' => $ticket_id,
+                '{{ticket_subject}}' => htmlspecialchars($subject, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{affected_service}}' => htmlspecialchars($affected_service != "" ? $affected_service : "-", ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{ticket_body}}' => nl2br(htmlspecialchars($ticket_body, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')),
+                '{{ticket_opendate}}' => $open_date,
+                '{{ticket_replies}}' => $replies_html
+            ];
+
+            $mail_template = str_replace(array_keys($template_replace), array_values($template_replace), $mail_template);
+
+            if ($use_mailtrap) {
+                $payload = [
+                    'from' => [
+                        'email' => $db_config["mailtrap_sender"],
+                        'name'  => $db_config["brand_name"],
+                    ],
+                    'to' => [
+                        [
+                            'email' => $recipient,
+                        ],
+                    ],
+                    'subject'  => "{$db_config["brand_name"]}: Ticket transcript #{$ticket_id}",
+                    'html' => $mail_template,
+                    'text'     => "Hello there!\nBelow is your requested ticket transcript for Ticket #{$ticket_id}."
+                ];
+            } else {
+                // SMTP
+                smtp($recipient, $mail_template, "{$db_config["brand_name"]}: Ticket transcript #{$ticket_id}", "Hello there!\nBelow is your requested ticket transcript for Ticket #{$ticket_id}.");
+            }
+            break;
         default:
             outputMessage("error", [["message", "Could not find email template for provided email type."]], true);
             break;

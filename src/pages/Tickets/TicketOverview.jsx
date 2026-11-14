@@ -59,6 +59,16 @@ function TicketOverviewPage() {
         setStatus(status_result.message);
     }
 
+    async function saveTicketTranscript() {
+        const transcript_request = await fetch("http://localhost/selfvmhost/backend/tickets/email_transcript.php", { method: "POST", body: new URLSearchParams({ id: uid }), credentials: "include" });
+        const transcript_result = await transcript_request.json();
+        if (!transcript_request.ok){
+            setStatus(transcript_result.message);
+        } else {
+            setStatus("Successfully sent ticket transcript to email!");
+        }
+    }
+
     useEffect(() => {
         parseTicket();
         checkIfAdmin();
@@ -166,7 +176,7 @@ function TicketOverviewPage() {
                                     <button class={`${ticket_info.status != "closed" ? "block" : "hidden"}`} onClick={() => changeStatusTicket("close")}>Close ticket</button>
                                     <button class={`${is_admin && ticket_info.status == "closed" ? "block" : "hidden"}`} onClick={() => changeStatusTicket("reopen")}>Re-open ticket</button>
                                     <button class={`${is_admin ? "block" : "hidden"}`} onClick={() => changeStatusTicket("delete")}>Delete ticket</button>
-                                    <button>Save transcript to email</button>
+                                    <button onClick={saveTicketTranscript}>Save transcript to email</button>
                                 </div>
                             </div>
                         </div>
