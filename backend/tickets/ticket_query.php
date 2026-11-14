@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
                 break;
 
             case "replied":
-                $status = "Waiting on reply";
+                $status = "Support replied";
                 break;
             
             case "opened":
