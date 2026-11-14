@@ -41,7 +41,7 @@ function NewTicketPage() {
 
                 <div class="flex flex-col justify-center gap-15 mt-15 px-5">
                     {/* Status Message */}
-                    <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw]`}>
+                    <div class={`${show_status ? "block" : "hidden"} my-5 w-full`}>
                         <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
                             <p>{status_message}</p>
                         </div>

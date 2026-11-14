@@ -39,11 +39,11 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
     // parse old replies
     $old_replies = [];
     if ($is_admin) {
-        $old_replies_sql = "SELECT `ticket_replies` FROM `tickets` WHERE `id`= ?";
+        $old_replies_sql = "SELECT `ticket_replies`, `status` FROM `tickets` WHERE `id`= ?";
         $old_replies_stmt = $conn->prepare($old_replies_sql);
         $old_replies_stmt->bind_param("i", $ticket_id);
     } else {
-        $old_replies_sql = "SELECT `ticket_replies` FROM `tickets` WHERE `id` = ? AND `owner` = ?";
+        $old_replies_sql = "SELECT `ticket_replies`, `status` FROM `tickets` WHERE `id` = ? AND `owner` = ?";
         $old_replies_stmt = $conn->prepare($old_replies_sql);
         $old_replies_stmt->bind_param("is", $ticket_id, $username);
     }
@@ -52,6 +52,11 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
     $ticket_row = $old_replies_result->fetch_assoc();
     if (!$ticket_row) {
         outputMessage("error", [["message", "Could not find ticket with ID #{$ticket_id}"]], true);
+    }
+
+    // return error if the ticket is closed
+    if ($ticket_row["status"] == "closed"){
+        outputMessage("error", [["message", "You can't reply to a closed ticket."]], true);
     }
 
     $old_replies = json_decode($ticket_row["ticket_replies"], true);

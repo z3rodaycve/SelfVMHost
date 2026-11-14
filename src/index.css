@@ -284,6 +284,10 @@ input[type="radio"]:checked {
   }
 }
 
+a:focus, img:focus {
+  outline: none !important;
+}
+
 *:focus {
   outline: 2px solid var(--main-border);
 }

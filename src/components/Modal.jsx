@@ -65,7 +65,7 @@ function Modal({ modal_type, data, id, onClose }) {
     const [useremail, setUserEmail] = useState('');
 
     // Tickets
-    const [enable_tickets, setEnableTickets] = useState('yes');
+    const [enable_tickets, setEnableTickets] = useState(true);
     const [max_tickets, setMaximumTickets] = useState(3);
     const [ticket_message, setTicketMessage] = useState('');
     const [ticket_id, setTicketID] = useState('');
@@ -301,7 +301,27 @@ function Modal({ modal_type, data, id, onClose }) {
     }
 
     async function replyToTicket() {
-        const reply_request = await fetch("http://localhost/selfvmhost/backend/tickets/ticket_reply.php", { method: "POST", body: new URLSearchParams({ message: ticket_message, id: data.id }), credentials: "include" });
+        const reply_request = await fetch("http://localhost/selfvmhost/backend/tickets/ticket_reply.php", { method: "POST", body: new URLSearchParams({ message: ticket_message, id: id }), credentials: "include" });
+        const reply_response = await reply_request.json();
+        setStatus(reply_response.message);
+    }
+
+    async function getTicketConfiguration() {
+        const config_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { credentials: "include" });
+        const config_result = await config_response.json();
+
+        if (config_result.status === "ok") {
+            const data = JSON.parse(config_result.data);
+
+            setMaximumTickets(data.ticket_limit);
+            setEnableTickets(data.enable_tickets);
+        }
+    }
+
+    async function setTicketConfiguration() {
+        const ticketconfig_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ enable_tickets: enable_tickets, tickets_limit: max_tickets }), credentials: "include" });
+        const ticketconfig_result = await ticketconfig_response.json();
+        setStatus(ticketconfig_result.message);
     }
 
     useEffect(() => {
@@ -336,6 +356,10 @@ function Modal({ modal_type, data, id, onClose }) {
             case "branding":
             case "email_config":
                 getBrand();
+                break;
+            
+            case "support_tickets":
+                getTicketConfiguration();
                 break;
 
             // Tickets
@@ -1525,7 +1549,7 @@ function Modal({ modal_type, data, id, onClose }) {
             {modal == "support_tickets" ? (<>
                 <div class="modal z-10 flex flex-col">
                     {/* Status Message */}
-                    <div class={`${show_status ? "block" : "hidden"} my-5`}>
+                    <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw] max-w-400`}>
                         <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
                             <p>{status_message}</p>
                         </div>
@@ -1543,10 +1567,10 @@ function Modal({ modal_type, data, id, onClose }) {
                                 <div class="flex items-center justify-between max-sm:flex-col">
                                     <p>Enable tickets:</p>
                                     <div class="flex items-center gap-3">
-                                        <input type="radio" id="ticket_status" name="ticket_status" value="yes" checked={enable_tickets === "yes"} onChange={(e) => setEnableTickets(e.target.value)} />
+                                        <input type="radio" id="ticket_status" name="ticket_status" value="yes" checked={enable_tickets} onChange={(e) => setEnableTickets(true)} />
                                         <label htmlFor="ticket_status">Yes</label>
 
-                                        <input type="radio" id="ticket_status" name="ticket_status" value="no" checked={enable_tickets === "no"} onChange={(e) => setEnableTickets(e.target.value)} />
+                                        <input type="radio" id="ticket_status" name="ticket_status" value="no" checked={!enable_tickets} onChange={(e) => setEnableTickets(false)} />
                                         <label htmlFor="ticket_status">No</label>
                                     </div>
                                 </div>
@@ -1566,7 +1590,7 @@ function Modal({ modal_type, data, id, onClose }) {
                             </div>
 
                             <div class="flex flex-col gap-2 my-5">
-                                <button>Save changes</button>
+                                <button onClick={setTicketConfiguration}>Save changes</button>
                             </div>
                         </div>
                     </div>
@@ -1577,7 +1601,7 @@ function Modal({ modal_type, data, id, onClose }) {
             {modal == "reply_ticket" ? (<>
                 <div class="modal z-10 flex flex-col">
                     {/* Status Message */}
-                    <div class={`${show_status ? "block" : "hidden"} my-5`}>
+                    <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw] max-w-400`}>
                         <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
                             <p>{status_message}</p>
                         </div>

@@ -66,6 +66,19 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
         } else {
             outputMessage("error", [["message", "Failed to update email configuration. Please try again later."]], true);
         }
+    } else if (isset($_POST["enable_tickets"]) || isset($_POST["tickets_limit"])) {
+        // tickets limit
+        $enable_tickets = filter_var($_POST["enable_tickets"], FILTER_VALIDATE_BOOLEAN);
+        $tickets_limit = $_POST["tickets_limit"];
+        
+        $tickets_sql = "UPDATE `config` SET `ticket_limit` = ?, `enable_tickets` = ?";
+        $tickets_stmt = $conn->prepare($tickets_sql);
+        $tickets_stmt->bind_param("si", $tickets_limit, $enable_tickets);
+        if ($tickets_stmt->execute()) {
+            outputMessage("ok", [["message", "Successfully updated ticket configuration."]], true);
+        } else {
+            outputMessage("error", [["message", "Could not update ticket configuration. Please try again later."]], true);
+        }
     } else {
         outputMessage("error", [["message", "Request is missing required parameters. Please try again later."]], true);
     }

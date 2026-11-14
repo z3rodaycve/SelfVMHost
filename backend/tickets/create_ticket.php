@@ -29,13 +29,19 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
 
     // check if user can open ticket (if he did not exceed the ticket limit)
     $ticket_limit = 0;
-    $check_sql = "SELECT `ticket_limit` FROM `config`";
+    $check_sql = "SELECT `ticket_limit`, `enable_tickets` FROM `config`";
     $check_stmt = $conn->prepare($check_sql);
 
     if ($check_stmt->execute()) {
         $check_result = $check_stmt->get_result();
         $check_row = $check_result->fetch_assoc();
         $ticket_limit = $check_row["ticket_limit"];
+
+        // return error if tickets are disabled by administrator
+        $enable_tickets = boolval($check_row["enable_tickets"]);
+        if (!$enable_tickets) {
+            outputMessage("error", [["message", "Tickets are currently disabled by administrator. Please try again later."]], true);
+        }
     } else {
         outputMessage("error", [["message", "Failed to connect to the database config. Please try again later."]], true);
     }
