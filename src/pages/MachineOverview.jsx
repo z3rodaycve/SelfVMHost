@@ -163,7 +163,7 @@ function MachineOverview() {
                                                             <span class="flex items-center gap-2 opacity-80">{service_status.status === "stopped" ? (<><div class="status_ico red"></div>Stopped</>) : service_status.status === "running" ? (<><div class="status_ico green"></div>Up</>) : service_status.status === "unknown" ? (<><div class="status_ico down"></div>Unknown</>) : ''}</span>
                                                         </div>
 
-                                                        <div class="flex justify-between items-center">
+                                                        <div class="flex justify-between items-center gap-5">
                                                             <span>SSH connection:</span>
                                                             <span class="flex items-center gap-2 opacity-80">{port_forward.find(entry => entry.port == 22)?.url ? (<><span class="flex items-center gap-2 bg-(--darker-bg) cursor-pointer" onClick={() => saveToClipboard(port_forward.find(entry => entry.port == 22)?.url)}>{(port_forward.find(entry => entry.port == 22)?.url).substring(0, 25)}...<Copy class="cursor-pointer w-4" /></span></>) : (<><button onClick={() => enableService(uuid)}>Enable SSH</button></>)}</span>
                                                         </div>

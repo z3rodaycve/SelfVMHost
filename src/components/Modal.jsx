@@ -67,6 +67,8 @@ function Modal({ modal_type, data, id, onClose }) {
     // Tickets
     const [enable_tickets, setEnableTickets] = useState('yes');
     const [max_tickets, setMaximumTickets] = useState(3);
+    const [ticket_message, setTicketMessage] = useState('');
+    const [ticket_id, setTicketID] = useState('');
 
     // Uptime
     const [show_cpu, setShowCPU] = useState('yes');
@@ -298,21 +300,51 @@ function Modal({ modal_type, data, id, onClose }) {
         setStatus(resetuserpass_response.message);
     }
 
+    async function replyToTicket() {
+        const reply_request = await fetch("http://localhost/selfvmhost/backend/tickets/ticket_reply.php", { method: "POST", body: new URLSearchParams({ message: ticket_message, id: data.id }), credentials: "include" });
+    }
+
     useEffect(() => {
-        if (modal == "vm_info") {
-            changeNodeInfo("virtual_machines");
-            getStatus(data.data.vms[id].vm_db.uuid, "virtual_machines");
-        } else if (modal == "webhost_info") {
-            changeNodeInfo("web_hosting");
-            getStatus(data.data.webhost[id].webhost_db.uuid, "web_hosting");
-        } else if (modal == "create_vm") {
-            changeNodeInfo("create_vm");
-        } else if (modal == "create_webhost") {
-            changeNodeInfo("create_webhost");
-        } else if (modal == "storage" || modal == "networking" || modal == "service_templates") {
-            getNodeInfo();
-        } else if (modal == "branding" || modal == "email_config") {
-            getBrand();
+        switch (modal) {
+            // Virtual machines
+            case "vm_info":
+                changeNodeInfo("virtual_machines");
+                getStatus(data.data.vms[id].vm_db.uuid, "virtual_machines");
+                break;
+
+            case "create_vm":
+                changeNodeInfo("create_vm");
+                break;
+
+            // Web-hosting
+            case "webhost_info":
+                changeNodeInfo("web_hosting");
+                getStatus(data.data.webhost[id].webhost_db.uuid, "web_hosting");
+                break;
+
+            case "create_webhost":
+                changeNodeInfo("create_webhost");
+                break;
+
+            // Proxmox Configuration
+            case "storage":
+            case "networking":
+            case "service_templates":
+                getNodeInfo();
+                break;
+
+            case "branding":
+            case "email_config":
+                getBrand();
+                break;
+
+            // Tickets
+            case "reply_ticket":
+                setTicketID(id);
+                break;
+
+            default:
+                break;
         }
     }, [modal, id]);
 
@@ -701,7 +733,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                             </div>
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>Domain Registrar:</p>
-                                                <span class="flex items-center gap-2 bg-(--darker-bg) px-2 rounded-xl">{(data.data.webhost[id].webhost_db.domain_registrar).length > 1 ? data.data.webhost[id].webhost_db.domain_registrar : "-"}<button class="flex items-center gap-2 w-fit" onClick={() => refreshWhoIS(data.data.webhost[id].webhost_db.uuid, data.data.webhost[id].webhost_db.domain_name)}><RefreshCcw class="w-4.5"/></button></span>
+                                                <span class="flex items-center gap-2 bg-(--darker-bg) px-2 rounded-xl">{(data.data.webhost[id].webhost_db.domain_registrar).length > 1 ? data.data.webhost[id].webhost_db.domain_registrar : "-"}<button class="flex items-center gap-2 w-fit" onClick={() => refreshWhoIS(data.data.webhost[id].webhost_db.uuid, data.data.webhost[id].webhost_db.domain_name)}><RefreshCcw class="w-4.5" /></button></span>
                                             </div>
 
                                             <div class="flex items-center justify-between max-sm:flex-col">
@@ -1553,7 +1585,7 @@ function Modal({ modal_type, data, id, onClose }) {
                     <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
                         <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
                             <div class="flex justify-start">
-                                <h2>Reply to ticket</h2>
+                                <h2>Reply to ticket #{ticket_id}</h2>
                             </div>
                             <button class="circle" onClick={onClose}><X width="18" /></button>
                         </div>
@@ -1562,11 +1594,11 @@ function Modal({ modal_type, data, id, onClose }) {
                             <div class="flex flex-col gap-2 max-sm:gap-3">
                                 <div class="flex flex-col gap-2.5">
                                     <p>Message:</p>
-                                    <textarea type="text" placeholder="Hello, ..." />
+                                    <textarea type="text" placeholder="Hello, ..." value={ticket_message} onChange={(e) => setTicketMessage(e.target.value)} />
                                 </div>
 
                                 <div class="flex flex-col gap-2 my-5">
-                                    <button>Reply to ticket</button>
+                                    <button onClick={replyToTicket}>Reply to ticket</button>
                                 </div>
                             </div>
                         </div>
