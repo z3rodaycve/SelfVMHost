@@ -41,7 +41,6 @@ function Modal({ modal_type, data, id, onClose }) {
     // Resizing options for virtual machines / web hosting
     const [edit_mode, setEditMode] = useState(false);
 
-
     // Proxmox Configuration
     const [proxmoxnode_info, setProxmoxNodeInfo] = useState(null);
     const [proxmoxnetwork_stats, setProxmoxNetworkStats] = useState([]);
@@ -71,11 +70,10 @@ function Modal({ modal_type, data, id, onClose }) {
     const [ticket_id, setTicketID] = useState('');
 
     // Uptime
-    const [show_cpu, setShowCPU] = useState('yes');
-    const [show_ram, setShowRAM] = useState('yes');
-    const [show_storage, setShowStorage] = useState('yes');
-    const [show_iodelay, setShowIODelay] = useState('yes');
-    const [show_network, setShowNetwork] = useState('yes');
+    const [show_cpu, setShowCPU] = useState(true);
+    const [show_ram, setShowRAM] = useState(true);
+    const [show_iodelay, setShowIODelay] = useState(true);
+    const [show_network, setShowNetwork] = useState(true);
 
     let vm_index = 0;
 
@@ -190,7 +188,7 @@ function Modal({ modal_type, data, id, onClose }) {
         setStatus(edit_response.message);
     }
 
-    //                    Proxmox Configuration Functions
+    //                  Proxmox Configuration Functions
     async function getServiceStatistics(network = '') {
         const stats_response = await fetch("http://localhost/selfvmhost/backend/services/service_statistics.php", { method: "POST", body: new URLSearchParams({ network_interface: network }), credentials: "include" });
         const stats_result = await stats_response.json();
@@ -220,7 +218,7 @@ function Modal({ modal_type, data, id, onClose }) {
         }
     }
 
-    // Branding options
+    //                  Branding options
     async function getBrand() {
         const brand_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { credentials: "include" });
         const brand_result = await brand_response.json();
@@ -247,7 +245,7 @@ function Modal({ modal_type, data, id, onClose }) {
         setStatus(setbrand_result.message);
     }
 
-    // Email configuration
+    //                  Email configuration
     async function setEmailConfig() {
         let setemailcfg_response;
         if (mailtrap_api != '') {
@@ -268,7 +266,7 @@ function Modal({ modal_type, data, id, onClose }) {
         setStatus(sendtest_result.message);
     }
 
-    // Port forwarding
+    //                  Port forwarding
     async function setPortForwarding(action, uuid) {
         const portforward_response = await fetch("http://localhost/selfvmhost/backend/services/enable_service.php", { method: "POST", body: new URLSearchParams({ action: action, uuid: uuid, port: port_to_forward, hostname: url_to_forward }), credentials: "include" });
         const portforward_result = await portforward_response.json();
@@ -300,6 +298,7 @@ function Modal({ modal_type, data, id, onClose }) {
         setStatus(resetuserpass_response.message);
     }
 
+    //                  Tickets
     async function replyToTicket() {
         const reply_request = await fetch("http://localhost/selfvmhost/backend/tickets/ticket_reply.php", { method: "POST", body: new URLSearchParams({ message: ticket_message, id: id }), credentials: "include" });
         const reply_response = await reply_request.json();
@@ -322,6 +321,24 @@ function Modal({ modal_type, data, id, onClose }) {
         const ticketconfig_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ enable_tickets: enable_tickets, tickets_limit: max_tickets }), credentials: "include" });
         const ticketconfig_result = await ticketconfig_response.json();
         setStatus(ticketconfig_result.message);
+    }
+
+    //                  Uptime
+    async function getUptimeConfig() {
+        const config_request = await fetch("http://localhost/selfvmhost/backend/uptime.php", { method: "POST", body: new URLSearchParams({ check_config: true }), credentials: "include" });
+        const config_response = await config_request.json();
+        const uptime_config = JSON.parse(config_response.uptime_config);
+
+        setShowCPU(uptime_config.enable_cpu);
+        setShowRAM(uptime_config.enable_ram);
+        setShowIODelay(uptime_config.enable_iodelay);
+        setShowNetwork(uptime_config.enable_network);
+    }
+
+    async function changeUptimeConfig() {
+        const config_request = await fetch("http://localhost/selfvmhost/backend/uptime.php", { method: "POST", body: new URLSearchParams({ enable_cpu: show_cpu, enable_ram: show_ram, enable_iodelay: show_iodelay, enable_network: show_network }), credentials: "include" });
+        const config_response = await config_request.json();
+        setStatus(config_response.message);
     }
 
     useEffect(() => {
@@ -357,7 +374,7 @@ function Modal({ modal_type, data, id, onClose }) {
             case "email_config":
                 getBrand();
                 break;
-            
+
             case "support_tickets":
                 getTicketConfiguration();
                 break;
@@ -365,6 +382,11 @@ function Modal({ modal_type, data, id, onClose }) {
             // Tickets
             case "reply_ticket":
                 setTicketID(id);
+                break;
+
+            // Uptime
+            case "uptime_config":
+                getUptimeConfig();
                 break;
 
             default:
@@ -1629,12 +1651,12 @@ function Modal({ modal_type, data, id, onClose }) {
                     </div>
                 </div>
             </>) : ''}
-
+            
             {/* Uptime configuration*/}
             {modal == "uptime_config" ? (<>
                 <div class="modal z-10 flex flex-col">
                     {/* Status Message */}
-                    <div class={`${show_status ? "block" : "hidden"} my-5`}>
+                    <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw] max-w-400`}>
                         <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
                             <p>{status_message}</p>
                         </div>
@@ -1656,10 +1678,10 @@ function Modal({ modal_type, data, id, onClose }) {
                                     <p>Show CPU usage:</p>
                                     <div class="flex items-center gap-2 ">
                                         <div class="flex items-center gap-3">
-                                            <input type="radio" id="cpu_usage" name="cpu_usage" value="yes" checked={show_cpu === "yes"} onChange={(e) => setShowCPU(e.target.value)} />
+                                            <input type="radio" id="cpu_usage" name="cpu_usage" value="yes" checked={show_cpu} onChange={(e) => setShowCPU(true)} />
                                             <label htmlFor="cpu_usage">Yes</label>
 
-                                            <input type="radio" id="cpu_usage" name="cpu_usage" value="no" checked={show_cpu === "no"} onChange={(e) => setShowCPU(e.target.value)} />
+                                            <input type="radio" id="cpu_usage" name="cpu_usage" value="no" checked={!show_cpu} onChange={(e) => setShowCPU(false)} />
                                             <label htmlFor="cpu_usage">No</label>
                                         </div>
                                     </div>
@@ -1669,24 +1691,11 @@ function Modal({ modal_type, data, id, onClose }) {
                                     <p>Show Memory (RAM) usage:</p>
                                     <div class="flex items-center gap-2 ">
                                         <div class="flex items-center gap-3">
-                                            <input type="radio" id="ram_usage" name="ram_usage" value="yes" checked={show_ram === "yes"} onChange={(e) => setShowRAM(e.target.value)} />
+                                            <input type="radio" id="ram_usage" name="ram_usage" value="yes" checked={show_ram} onChange={(e) => setShowRAM(true)} />
                                             <label htmlFor="ram_usage">Yes</label>
 
-                                            <input type="radio" id="ram_usage" name="ram_usage" value="no" checked={show_ram === "no"} onChange={(e) => setShowRAM(e.target.value)} />
+                                            <input type="radio" id="ram_usage" name="ram_usage" value="no" checked={!show_ram} onChange={(e) => setShowRAM(false)} />
                                             <label htmlFor="ram_usage">No</label>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="flex items-center mb-2 justify-between max-sm:flex-col">
-                                    <p>Show Storage/Disk usage:</p>
-                                    <div class="flex items-center gap-2 ">
-                                        <div class="flex items-center gap-3">
-                                            <input type="radio" id="storage_usage" name="storage_usage" value="yes" checked={show_storage === "yes"} onChange={(e) => setShowStorage(e.target.value)} />
-                                            <label htmlFor="storage_usage">Yes</label>
-
-                                            <input type="radio" id="storage_usage" name="storage_usage" value="no" checked={show_storage === "no"} onChange={(e) => setShowStorage(e.target.value)} />
-                                            <label htmlFor="storage_usage">No</label>
                                         </div>
                                     </div>
                                 </div>
@@ -1695,23 +1704,23 @@ function Modal({ modal_type, data, id, onClose }) {
                                     <p>Show IO delay:</p>
                                     <div class="flex items-center gap-2 ">
                                         <div class="flex items-center gap-3">
-                                            <input type="radio" id="io_delay" name="io_delay" value="yes" checked={show_iodelay === "yes"} onChange={(e) => setShowIODelay(e.target.value)} />
+                                            <input type="radio" id="io_delay" name="io_delay" value="yes" checked={show_iodelay} onChange={(e) => setShowIODelay(true)} />
                                             <label htmlFor="io_delay">Yes</label>
 
-                                            <input type="radio" id="io_delay" name="io_delay" value="no" checked={show_iodelay === "no"} onChange={(e) => setShowIODelay(e.target.value)} />
+                                            <input type="radio" id="io_delay" name="io_delay" value="no" checked={!show_iodelay} onChange={(e) => setShowIODelay(false)} />
                                             <label htmlFor="io_delay">No</label>
                                         </div>
                                     </div>
                                 </div>
 
                                 <div class="flex items-center mb-2 justify-between max-sm:flex-col">
-                                    <p>Show network usage:</p>
+                                    <p>Show live network traffic:</p>
                                     <div class="flex items-center gap-2 ">
                                         <div class="flex items-center gap-3">
-                                            <input type="radio" id="show_network" name="show_network" value="yes" checked={show_network === "yes"} onChange={(e) => setShowNetwork(e.target.value)} />
+                                            <input type="radio" id="show_network" name="show_network" value="yes" checked={show_network} onChange={(e) => setShowNetwork(true)} />
                                             <label htmlFor="show_network">Yes</label>
 
-                                            <input type="radio" id="show_network" name="show_network" value="no" checked={show_network === "no"} onChange={(e) => setShowNetwork(e.target.value)} />
+                                            <input type="radio" id="show_network" name="show_network" value="no" checked={!show_network} onChange={(e) => setShowNetwork(false)} />
                                             <label htmlFor="show_network">No</label>
                                         </div>
                                     </div>
@@ -1719,7 +1728,7 @@ function Modal({ modal_type, data, id, onClose }) {
                             </div>
 
                             <div class="flex flex-col gap-2 my-5">
-                                <button>Save changes</button>
+                                <button onClick={changeUptimeConfig}>Save changes</button>
                             </div>
                         </div>
                     </div>

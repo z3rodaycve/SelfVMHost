@@ -55,7 +55,6 @@ function parseVMDetails($vmid, $node, $token_id, $token_value, $username, $is_ad
     return json_encode($vm_details);
 }
 
-
 function parseStorageOptions($node)
 {
     Request::Login(privilegeLogin());
@@ -194,7 +193,10 @@ function parseVMStatus($vmid, $node, $token_id, $token_value, $username, $is_adm
     return json_encode($status_data);
 }
 
-// parseNodeInfo('main-hpe');
-// parseNetworkOptions('main-hpe');
-// parseStorageOptions('main-hpe');
-// parseVMStatus(400, "main-hpe", "", "", "");
+function parseUptimeStatistics($node, $timeframe) {
+    Request::Login(privilegeLogin());
+    $nodes = new Nodes();
+
+    $rdd_data = $nodes->Rrddata($node, $timeframe);
+    return $rdd_data;
+}
