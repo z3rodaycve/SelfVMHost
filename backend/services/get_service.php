@@ -10,6 +10,7 @@ header('Access-Control-Allow-Credentials: true');
 require_once '../misc/database.php';
 require_once '../misc/misc.php';
 require '../proxmox/fetch_details.php';
+require '../proxmox/config.php';
 
 $username = '';
 $api_token_id = '';
@@ -80,7 +81,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 ];
             }
         }
-
+        
+        $db_config = getDBConfig();
         $vm_rowdata = [
             "service_type" => $table,
             "uuid" => $uuid,
@@ -95,7 +97,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             "domain_registrar" => isset($row["domain_registrar"]) ? $row["domain_registrar"] : null,
             "ftp_user" => isset($row["ftp_user"]) ? $row["ftp_user"] : null,
             "local_hostname" => isset($row["local_hostname"]) ? $row["local_hostname"] : null,
-            "forwarding" => $portforward_data, 
+            "forwarding" => $portforward_data,
+            "webftp_endpoint" => $table == "web_hosting" ? $db_config["webftp_endpoint"] : "",
+            "phpmyadmin_endpoint" => $table == "web_hosting" ? $db_config["phpmyadmin_endpoint"] : "" 
         ];
         array_push($service_data, $vm_rowdata);
     }

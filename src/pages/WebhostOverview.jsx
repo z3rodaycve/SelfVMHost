@@ -8,8 +8,6 @@ import ServiceStatus from '../components/ServiceStatus.jsx';
 import { ChevronLeft } from 'lucide-react';
 import { Cog } from 'lucide-react';
 import { ChevronDown } from "lucide-react";
-import { Plus } from "lucide-react";
-import { Minus } from "lucide-react";
 
 function WebhostOverview() {
     const navigate = useNavigate();
@@ -130,6 +128,7 @@ function WebhostOverview() {
                                             </div>
                                             <div class="flex flex-col mt-4">
                                                 <div class="bg-(--darker-bg) p-3 rounded-lg mb-5">
+                                                    {console.log(webhost_data)}
                                                     <span class="flex items-center gap-2 opacity-80">Your domain is not pointed at your website hosting. See <a class="link -ml-1" href="">guide.</a></span>
                                                 </div>
 
@@ -168,7 +167,7 @@ function WebhostOverview() {
                                         {/* MySQL Databases */}
                                         <div class={`container ${tab == "mysql" ? "" : "hidden"}`}>
                                             <p class="font-bold mb-2">MySQL databases</p>
-                                            <button>Launch PHPMyAdmin</button>
+                                            <button onClick={() => window.open(webhost_data.phpmyadmin_endpoint)}>Launch PHPMyAdmin</button>
 
                                             <div class={`${(webhost_data.local_hostname).length < 1 ? "hidden" : "console"}`}>
                                                 <p class="rows">Username: <i>root</i></p>
@@ -184,7 +183,7 @@ function WebhostOverview() {
                                         {/* FTP */}
                                         <div class={`container ${tab == "webftp" ? "" : "hidden"}`}>
                                             <p class="font-bold mb-2">Web FTP</p>
-                                            <button>Launch Web FTP</button>
+                                            <button onClick={() => window.open(webhost_data.webftp_endpoint)}>Launch Web FTP</button>
 
                                             <div class={`${(webhost_data.local_hostname).length < 1 ? "hidden" : "console"}`}>
                                                 <p class="rows">Username: <i>{webhost_data.ftp_user}</i></p>
@@ -207,12 +206,6 @@ function WebhostOverview() {
                     </div>
                 </>)}
             </div>
-
-
-            {/* <div>
-                    <p>You have no assigned machines to you at the moment.</p>
-                    <p class="text-center">Try again later.</p>
-                </div> */}
         </div>
     </>)
 }
