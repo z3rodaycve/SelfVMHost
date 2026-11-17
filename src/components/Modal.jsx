@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import Loading from './Loading';
 
@@ -11,6 +12,8 @@ import { Copy } from 'lucide-react';
 import { RefreshCcw } from 'lucide-react';
 
 function Modal({ modal_type, data, id, onClose }) {
+    const navigate = useNavigate();
+
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     const [show_status, showStatus] = useState(false);
     const [status_message, setStatusMessage] = useState("");
@@ -46,9 +49,10 @@ function Modal({ modal_type, data, id, onClose }) {
     const [proxmoxnetwork_stats, setProxmoxNetworkStats] = useState([]);
     const [proxmoxtemplate_stats, setProxmoxTemplateStats] = useState([]);
 
-    // Brand Customization
+    // Brand/API Customization
     const [brand_name, setBrandName] = useState('');
     const [brand_logo, setBrandLogo] = useState('');
+    const [whois_api, setWhoisAPI] = useState('');
 
     // Email Configuration
     const [opened_tab, setOpenedTab] = useState("mailtrap");
@@ -238,6 +242,9 @@ function Modal({ modal_type, data, id, onClose }) {
             setBrandName(data.brand_name);
             setBrandLogo(data.brand_logo);
 
+            // WhoIS API
+            setWhoisAPI(data.whois_api);
+
             // Email Configuration
             setMailtrapAPI(data.mailtrap_api);
             setMailtrapSender(data.mailtrap_sender);
@@ -248,7 +255,7 @@ function Modal({ modal_type, data, id, onClose }) {
     }
 
     async function setBrand() {
-        const setbrand_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ brand_name: brand_name, brand_logo: brand_logo }), credentials: "include" });
+        const setbrand_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ brand_name: brand_name, brand_logo: brand_logo, whois_api: whois_api }), credentials: "include" });
         const setbrand_result = await setbrand_response.json();
         setStatus(setbrand_result.message);
     }
@@ -1229,55 +1236,35 @@ function Modal({ modal_type, data, id, onClose }) {
 
             {/* Web Hosting Setup */}
             {modal == "setup_webhost" ? (<>
-                {!data?.dns_target?.dns_target ? (<Loading text="Loading data about web-hosting." />) : (<>
-                    <div class="modal z-10 flex flex-col">
-                        {/* Status Message */}
-                        <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw]`}>
-                            <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
-                                <p>{status_message}</p>
-                            </div>
+                <div class="modal z-10 flex flex-col">
+                    {/* Status Message */}
+                    <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw]`}>
+                        <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                            <p>{status_message}</p>
                         </div>
-                        <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
-                            <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
-                                <div class="flex justify-start">
-                                    <h2>Setup Web-Hosting (<b class="underline">{data.data.uuid}</b>)</h2>
-                                </div>
-                                <button class="circle" onClick={onClose}><X width="18" /></button>
+                    </div>
+                    <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
+                        <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
+                            <div class="flex justify-start">
+                                <h2>How to setup web-hosting?</h2>
                             </div>
-                            <div class="h-2"></div>
-                            <div class="overflow-y-auto max-h-125">
-                                <div class="bg-(--main-bg) rounded-xl p-4">
-                                    <div class="flex flex-col gap-1 max-sm:gap-2">
-                                        <div class="mb-2">
-                                            <p>To connect your domain to your web-hosting, you need to add a custom DNS record in your domain management settings.</p>
-                                            <div class="my-5">
-                                                <p>1. Login in to your domain administration centre.</p>
-                                                <p>2. Add the DNS record below to your DNS settings</p>
-                                                <div class="flex flex-col gap-3.5 my-4 border-2 bg-black/10 border-(--main-border) rounded-xl p-4">
-                                                    <p>Record Type: <span class="bg-(--darker-bg) p-2 rounded-xl">CNAME</span></p>
-                                                    <div class="flex gap-2 flex-col items-start">
-                                                        <p>Record Name:</p><input class="bg-(--darker-bg) w-full" type="text" value={`*.${data.dns_name.dns_name}`} disabled />
-                                                    </div>
-                                                    <div class="flex gap-2 flex-col items-start">
-                                                        <p>Record Target:</p><input class="bg-(--darker-bg) w-full" type="text" value={data.dns_target.dns_target} disabled />
-                                                    </div>
-                                                </div>
-                                                <p>3. Wait up to 24 hours for the DNS record to propagate to our servers.</p>
-                                                <p>4. Once your domain is accessible and points to your web-hosting, click the "Mark as completed" button.</p>
-                                            </div>
-                                        </div>
-
-                                        <div class="flex flex-col gap-2 mb-5">
-                                            <button onClick={() => completeWebHostingSetup(data.data.uuid)}>Mark as completed</button>
-                                            <small>Only click this button once your domain is successfully pointed to this web-hosting.</small>
+                            <button class="circle" onClick={onClose}><X width="18" /></button>
+                        </div>
+                        <div class="h-2"></div>
+                        <div class="overflow-y-auto max-h-125">
+                            <div class="bg-(--main-bg) rounded-xl p-4">
+                                <div class="flex flex-col gap-1 max-sm:gap-2">
+                                    <div class="mb-2">
+                                        <p>To connect your domain to your web-hosting, we need to connect your domain with Cloudflare nameservers.</p>
+                                        <div class="my-5">
+                                            <p>Open a <a class="link cursor-pointer" onClick={() => navigate('/tickets')}>support ticket</a> to connect your domain.</p>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </>)}
-            </>) : ''}
+                </div></>) : ''}
 
             {/*                        Proxmox Configuration                      */}
 
@@ -1520,7 +1507,7 @@ function Modal({ modal_type, data, id, onClose }) {
                     <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
                         <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
                             <div class="flex justify-start">
-                                <h2>Branding</h2>
+                                <h2>Branding/API</h2>
                             </div>
                             <button class="circle" onClick={onClose}><X width="18" /></button>
                         </div>
@@ -1537,6 +1524,11 @@ function Modal({ modal_type, data, id, onClose }) {
                                     <input type="text" name="logo" value={brand_logo} onChange={(e) => setBrandLogo(e.target.value)} />
                                 </div>
                                 <small class="self-end">(leave empty for text-only logo)</small>
+
+                                <div class="flex items-center justify-between">
+                                    <p>WHOIS API (who.is):</p>
+                                    <input type="text" name="whois_api" value={whois_api} onChange={(e) => setWhoisAPI(e.target.value)} />
+                                </div>
 
                                 <div class="flex flex-col gap-2 my-5">
                                     <button onClick={setBrand}>Save changes</button>

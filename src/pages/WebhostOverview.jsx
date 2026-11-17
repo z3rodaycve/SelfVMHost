@@ -27,12 +27,7 @@ function WebhostOverview() {
     const username = UseCheckSession(); // check for session
     const [webhost_data, setWebhostData] = useState([]);
     const [service_status, setServiceStatus] = useState([]);
-
-    const [dns_target, setDnsTargetValue] = useState({ dns_target: null });
-    const [dns_name, setDnsName] = useState({ dns_name: null })
-
     const [port_forward, setPortForward] = useState(null);
-    const [show_setup, setShowSetup] = useState(true);
 
     //                  Helper Functions
     async function setStatus(message) {
@@ -81,24 +76,9 @@ function WebhostOverview() {
         }
     }
 
-    async function checkSetup(uuid) {
-        const action_request = await fetch("http://localhost/selfvmhost/backend/services/setup_webhosting.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, type: "check" }), credentials: "include" });
-        const action_response = await action_request.json();
-
-        if (action_response.status == "ok") {
-            if (action_response.state != "notfinished") {
-                setShowSetup(false);
-            } else {
-                setDnsTargetValue({ dns_target: action_response.dns_target ?? null });
-                setDnsName({ dns_name: action_response.dns_name ?? null });
-            }
-        }
-    }
-
     useEffect(() => {
         if (uuid.length === 36) {
             getWebhostOverview(uuid);
-            checkSetup(uuid);
         }
     }, [uuid]);
 
@@ -113,7 +93,7 @@ function WebhostOverview() {
                 </div>
 
                 {/* Modal */}
-                {modal_type ? (<><Modal modal_type={modal_type} data={{ data: webhost_data, dns_target: dns_target, dns_name: dns_name }} id={modal_id} onClose={() => { setModalType(null); setModalId(null); }} /></>) : ''}
+                {modal_type ? (<><Modal modal_type={modal_type} id={modal_id} onClose={() => { setModalType(null); setModalId(null); }} /></>) : ''}
 
                 {uuid.length === 36 ? (<>
                     {service_status.length == 0 ?
@@ -159,7 +139,7 @@ function WebhostOverview() {
                                                 <span class="tag">{Math.floor(webhost_data.installed_memory / 1000)} GB RAM</span>
                                             </div>
                                             <div class="flex flex-col mt-4">
-                                                <div class={`${show_setup ? "block" : "hidden"} ${!webhost_data.local_hostname ? "hidden" : "block"} bg-(--darker-bg) p-3 rounded-lg mb-5`}>
+                                                <div class={`${!webhost_data.local_hostname ? "hidden" : "block"} bg-(--darker-bg) p-3 rounded-lg mb-5`}>
                                                     <span class="flex items-center gap-2 opacity-80">Your domain may not be pointed at your website hosting. See <a class="link -ml-1 cursor-pointer" onClick={() => openModal("setup_webhost")}>guide.</a></span>
                                                 </div>
 
