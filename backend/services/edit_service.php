@@ -25,6 +25,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $network_face = empty($_POST["network_face"]) ? null : $_POST["network_face"];
     $system_disk = empty($_POST["system_disk"]) ? 0 : $_POST["system_disk"];
     $domain = empty($_POST["domain"]) ? null : $_POST["domain"];
+    $owner = empty($_POST["owner"] ? null : $_POST["owner"]);
+
     $prefered_node = getDBConfig()["nodes"];
 
     $update_response = updateVirtualMachine($prefered_node, $vmid, $vcpu, $ram_memory, $network_face, $system_disk);
@@ -38,7 +40,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         outputMessage("error", [["message", "Unknown service type. Please try again later."]], true);
     }
 
-
     // change domain name (for web-hosting)
     if ($service_type == "web_hosting") {
         if ($domain != null) {
@@ -49,6 +50,26 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 outputMessage("error", [["message", "Error while trying to update domain name for web-hosting - VMID {$vmid}"]], true);
             }
         }
+    }
+
+    // change owner
+    $check_owner = "SELECT `owner` FROM `$table` WHERE `uuid` = ?";
+    $check_owner_stmt = $conn->prepare($check_owner);
+    $check_owner_stmt->bind_param("s", $uuid);
+    $check_owner_stmt->execute();
+    $check_owner_result = $check_owner_stmt->get_result();
+    $original_owner = $check_owner_result->fetch_assoc()["owner"];
+
+    if ($owner != $original_owner) {
+        // get new owner ssh keys
+        $ssh_key_sql = "SELECT `ssh_keys` FROM `accounts` WHERE `username` = ?";
+        $ssh_key_stmt = $conn->prepare($ssh_key_sql);
+        $ssh_key_stmt->bind_param("s", $owner);
+        $ssh_key_stmt->execute();
+        $ssh_key_result = $ssh_key_stmt->get_result();
+        $ssh_keys = $ssh_key_result->fetch_assoc()["ssh_keys"];
+
+        updateSSHKeys($prefered_node, "", "", "", $vmid, $ssh_keys, true);
     }
 
     // change friendly name

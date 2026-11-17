@@ -34,6 +34,7 @@ function Modal({ modal_type, data, id, onClose }) {
     const [vm_friendlyname, setVmFriendlyName] = useState('');
     const [is_loading, setLoading] = useState(false);
     const [web_domain, setWebDomain] = useState();
+    const [machine_owner, setMachineOwner] = useState('');
 
     // Port Forwarding
     const [port_forward, setPortForward] = useState([]);
@@ -187,17 +188,9 @@ function Modal({ modal_type, data, id, onClose }) {
             domain = web_domain;
         }
 
-        const edit_request = await fetch("http://localhost/selfvmhost/backend/services/edit_service.php", { method: "POST", body: new URLSearchParams({ service_type: service_type, uuid: uuid, vmid: vmid, friendly_name: friendly_name, vcpu: vm_vcpu, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, domain: domain }), credentials: "include" });
+        const edit_request = await fetch("http://localhost/selfvmhost/backend/services/edit_service.php", { method: "POST", body: new URLSearchParams({ service_type: service_type, uuid: uuid, vmid: vmid, friendly_name: friendly_name, vcpu: vm_vcpu, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, domain: domain, owner: machine_owner }), credentials: "include" });
         const edit_response = await edit_request.json();
         setStatus(edit_response.message);
-    }
-
-    async function completeWebHostingSetup(uuid) {
-        const status_request = await fetch("http://localhost/selfvmhost/backend/services/setup_webhosting.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, type: "update" }), credentials: "include" });
-        const status_response = await status_request.json();
-        if (status_response.status == "ok" && status_response.state == "finished") {
-            setStatus(status_response.message);
-        }
     }
 
     //                  Proxmox Configuration Functions
@@ -422,7 +415,13 @@ function Modal({ modal_type, data, id, onClose }) {
         <>
             {/* User Modal */}
             {modal == "user_info" ? (<>
-                <div class={`modal z-10 flex`}>
+                <div class={`modal z-10 flex flex-col`}>
+                    {/* Status Message */}
+                    <div class={`${show_status ? "block" : "hidden"} px-10 my-5 w-[80vw] 2xl:w-[30vw] max-w-400`}>
+                        <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                            <p>{status_message}</p>
+                        </div>
+                    </div>
                     <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
                         <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
                             <div class="flex justify-start">
@@ -433,13 +432,6 @@ function Modal({ modal_type, data, id, onClose }) {
                         <div class="h-2"></div>
                         <div class="bg-(--main-bg) rounded-xl p-4">
                             <div class="flex flex-col gap-1">
-                                {/* Status Message */}
-                                <div class={`${show_status ? "block" : "hidden"} px-10 my-5`}>
-                                    <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
-                                        <p>{status_message}</p>
-                                    </div>
-                                </div>
-
                                 {/* Banned Message */}
                                 <div class={`${data.data.users[id].role == "banned" ? "block" : "hidden"} pb-5`}>
                                     <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
@@ -706,7 +698,11 @@ function Modal({ modal_type, data, id, onClose }) {
                                                 <div class="my-2 w-full h-0.5 bg-white/10"></div>
                                                 <div class="flex items-center justify-between max-sm:flex-col">
                                                     <p>Machine Owner:</p>
-                                                    <span class="bg-(--darker-bg) px-2 rounded-xl">@{data.data.vms[id].vm_db.owner}</span>
+                                                    {!edit_mode ? (<>
+                                                        <span class="bg-(--darker-bg) px-2 rounded-xl">@{data.data.vms[id].vm_db.owner}</span>
+                                                    </>) : (
+                                                        <><input type="text" class="w-25 text-center" placeholder={data.data.vms[id].vm_db.owner} onChange={(e) => setMachineOwner(e.target.value)} /></>
+                                                    )}
                                                 </div>
                                                 <div class="flex items-center justify-between max-sm:flex-col">
                                                     <p>Date of registration:</p>
@@ -837,7 +833,11 @@ function Modal({ modal_type, data, id, onClose }) {
                                             <div class="my-2 w-full h-0.5 bg-white/10"></div>
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>Web-hosting Owner:</p>
-                                                <span class="bg-(--darker-bg) px-2 rounded-xl">@{data.data.webhost[id].webhost_db.owner}</span>
+                                                {!edit_mode ? (<>
+                                                    <span class="bg-(--darker-bg) px-2 rounded-xl">@{data.data.webhost[id].webhost_db.owner}</span>
+                                                </>) : (
+                                                    <><input type="text" class="w-25 text-center" placeholder={data.data.webhost[id].webhost_db.owner} onChange={(e) => setMachineOwner(e.target.value)} /></>
+                                                )}
                                             </div>
                                             <div class="flex items-center justify-between max-sm:flex-col">
                                                 <p>Date of registration:</p>

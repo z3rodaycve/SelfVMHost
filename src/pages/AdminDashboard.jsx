@@ -96,7 +96,7 @@ function AdminDashboard() {
                                         <a class="flex items-center gap-2 underline underline-offset-2 cursor-pointer" onClick={() => option_opened == "personalization" ? setOptionOpen("") : setOptionOpen("personalization")}><Cog width="16" />Personalization<ChevronDown width="16" /></a>
                                         <div class={`${option_opened == "personalization" ? 'flex' : 'hidden'} justify-center`}>
                                             <div class="flex justify-around w-full rounded-2xl bg-[#432818] border border-[#BB9457] mt-5 p-1.5 max-sm:flex-col max-sm:rounded-4xl">
-                                                <a class="nav_btn" onClick={() => setModalType("branding")}>Branding</a>
+                                                <a class="nav_btn" onClick={() => setModalType("branding")}>Branding/API</a>
                                                 <a class="nav_btn" onClick={() => setModalType("email_config")}>Email Configuration</a>
                                                 <a class="nav_btn" onClick={() => setModalType("support_tickets")}>Support Tickets</a>
                                                 <a class="nav_btn" onClick={() => setModalType("uptime_config")}>Statistics/Uptime</a>
