@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 
 import TopBar from "../components/TopBar.jsx";
+import Modal from "../components/Modal.jsx";
 import UseCheckSession from '../components/CheckSession.jsx';
 import ServiceStatus from '../components/ServiceStatus.jsx';
 
@@ -15,6 +16,8 @@ function WebhostOverview() {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     const [show_status, showStatus] = useState(false);
     const [status_message, setStatusMessage] = useState("");
+    const [modal_type, setModalType] = useState(null);
+    const [modal_id, setModalId] = useState(null);
 
     // webhost options tabs
     const [tab_opened, setTabOpen] = useState();
@@ -25,7 +28,11 @@ function WebhostOverview() {
     const [webhost_data, setWebhostData] = useState([]);
     const [service_status, setServiceStatus] = useState([]);
 
+    const [dns_target, setDnsTargetValue] = useState({ dns_target: null });
+    const [dns_name, setDnsName] = useState({ dns_name: null })
+
     const [port_forward, setPortForward] = useState(null);
+    const [show_setup, setShowSetup] = useState(true);
 
     //                  Helper Functions
     async function setStatus(message) {
@@ -35,6 +42,12 @@ function WebhostOverview() {
         showStatus(false);
     }
 
+    function openModal(modal_type, id) {
+        setModalType(modal_type);
+        setModalId(id);
+    }
+
+    //                  Web-hosting Functions
     async function getWebhostOverview(uuid) {
         const services_response = await fetch("http://localhost/selfvmhost/backend/services/get_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: 'web_hosting' }), credentials: "include" });
         const services_result = await services_response.json();
@@ -48,7 +61,7 @@ function WebhostOverview() {
     }
 
     async function enableService(uuid) {
-        const service_response = await fetch("http://localhost/selfvmhost/backend/services/enable_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, action: "web_forward" }), credentials: "include" })
+        const service_response = await fetch("http://localhost/selfvmhost/backend/services/enable_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, action: "add", service_type: "web_hosting" }), credentials: "include" })
         const service_result = await service_response.json();
         if (service_result.status == "ok") {
             const ftp_url = service_result.access;
@@ -68,9 +81,24 @@ function WebhostOverview() {
         }
     }
 
+    async function checkSetup(uuid) {
+        const action_request = await fetch("http://localhost/selfvmhost/backend/services/setup_webhosting.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, type: "check" }), credentials: "include" });
+        const action_response = await action_request.json();
+
+        if (action_response.status == "ok") {
+            if (action_response.state != "notfinished") {
+                setShowSetup(false);
+            } else {
+                setDnsTargetValue({ dns_target: action_response.dns_target ?? null });
+                setDnsName({ dns_name: action_response.dns_name ?? null });
+            }
+        }
+    }
+
     useEffect(() => {
         if (uuid.length === 36) {
             getWebhostOverview(uuid);
+            checkSetup(uuid);
         }
     }, [uuid]);
 
@@ -83,6 +111,10 @@ function WebhostOverview() {
                     <button><ChevronLeft width="32" /></button>
                     <span class="opacity-50">Go back</span>
                 </div>
+
+                {/* Modal */}
+                {modal_type ? (<><Modal modal_type={modal_type} data={{ data: webhost_data, dns_target: dns_target, dns_name: dns_name }} id={modal_id} onClose={() => { setModalType(null); setModalId(null); }} /></>) : ''}
+
                 {uuid.length === 36 ? (<>
                     {service_status.length == 0 ?
                         (<>
@@ -127,9 +159,8 @@ function WebhostOverview() {
                                                 <span class="tag">{Math.floor(webhost_data.installed_memory / 1000)} GB RAM</span>
                                             </div>
                                             <div class="flex flex-col mt-4">
-                                                <div class="bg-(--darker-bg) p-3 rounded-lg mb-5">
-                                                    {console.log(webhost_data)}
-                                                    <span class="flex items-center gap-2 opacity-80">Your domain is not pointed at your website hosting. See <a class="link -ml-1" href="">guide.</a></span>
+                                                <div class={`${show_setup ? "block" : "hidden"} ${!webhost_data.local_hostname ? "hidden" : "block"} bg-(--darker-bg) p-3 rounded-lg mb-5`}>
+                                                    <span class="flex items-center gap-2 opacity-80">Your domain may not be pointed at your website hosting. See <a class="link -ml-1 cursor-pointer" onClick={() => openModal("setup_webhost")}>guide.</a></span>
                                                 </div>
 
                                                 <div class="flex justify-between items-center">

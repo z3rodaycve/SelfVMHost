@@ -1,7 +1,4 @@
 <?php
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
-
 session_start();
 define('is_backend', true);
 
@@ -15,6 +12,13 @@ require_once __DIR__ . '/../misc/database.php';
 require_once __DIR__ . '/../misc/misc.php';
 require_once __DIR__ . '/../proxmox/actions.php';
 
+$username = "";
+if ($_SESSION["username"]) {
+    $username = $_SESSION["username"];
+} else {
+    outputMessage("error", [["message", "In order to see your services you must be logged in."]], true);
+}
+
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     if (!isset($_SESSION["username"])) {
         outputMessage("error", [["message", "You must be logged in order to continue."]], true);
@@ -24,7 +28,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         outputMessage("error", [["message", "UUID/service/action type parameters were not set"]], true);
     }
 
-    $username = $_SESSION["username"];
     $uuid = $_POST["uuid"];
     $service_type = $_POST["service_type"];
     $action_type = $_POST["action_type"];

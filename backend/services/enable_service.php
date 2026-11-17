@@ -34,13 +34,13 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
     $db_config = getDBConfig();
     $preferred_node = $db_config["nodes"];
     $forward_hostname = null;
-    $action = $_POST["action"];
+    $action = isset($_POST["action"]) ? $_POST["action"] : 'add';
+    $service_type = isset($_POST["service_type"]) ? $_POST["service_type"] : 'virtual_machines';
     $is_admin = checkIfAdmin($username);
 
     if ($is_admin) {
         $port = isset($_POST["port"]) ? $_POST["port"] : 22;
         $forward_hostname = isset($_POST["hostname"]) ? $_POST["hostname"] : null;
-        $action = isset($_POST["action"]) ? $_POST["action"] : 'add';
     }
 
     if ($port == 22 && $forward_hostname == null) {
@@ -68,18 +68,36 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
 
         // get service VMID
         if ($is_admin) {
-            $service_sql = "SELECT `proxmox_vmid` FROM {$check_row['service_type']} WHERE `uuid` = ?";
-            $service_stmt = $conn->prepare($service_sql);
-            $service_stmt->bind_param("s", $uuid);
+            if ($check_row["service_type"] == "web_hosting") {
+                $service_sql = "SELECT `proxmox_vmid`, `domain_name` FROM `web_hosting` WHERE `uuid` = ?";
+                $service_stmt = $conn->prepare($service_sql);
+                $service_stmt->bind_param("s", $uuid);
+            } else {
+                $service_sql = "SELECT `proxmox_vmid` FROM {$check_row['service_type']} WHERE `uuid` = ?";
+                $service_stmt = $conn->prepare($service_sql);
+                $service_stmt->bind_param("s", $uuid);
+            }
         } else {
-            $service_sql = "SELECT `proxmox_vmid` FROM {$check_row['service_type']} WHERE `uuid` = ? AND `owner` = ?";
-            $service_stmt = $conn->prepare($service_sql);
-            $service_stmt->bind_param("ss", $uuid, $username);
+            if ($check_row["service_type"] == "web_hosting") {
+                $service_sql = "SELECT `proxmox_vmid`, `domain_name` FROM `web_hosting` WHERE `uuid` = ? AND `owner` = ?";
+                $service_stmt = $conn->prepare($service_sql);
+                $service_stmt->bind_param("ss", $uuid, $username);
+            } else {
+                $service_sql = "SELECT `proxmox_vmid` FROM {$check_row['service_type']} WHERE `uuid` = ? AND `owner` = ?";
+                $service_stmt = $conn->prepare($service_sql);
+                $service_stmt->bind_param("ss", $uuid, $username);
+            }
         }
         $service_stmt->execute();
-        $service_result = $service_stmt->get_result()->fetch_assoc();
+        $service_result = $service_stmt->get_result();
 
-        $vmid = $service_result["proxmox_vmid"];
+        if ($service_result->num_rows != 1) {
+            outputMessage("error", [["message", "You do not have the permission to perform actions on service #{$uuid}"]], true);
+        }
+
+        $service_row = $service_result->fetch_assoc();
+        $vmid = $service_row["proxmox_vmid"];
+        $domain_name = $check_row["service_type"] == "web_hosting" ? $service_row["domain_name"] : null;
 
         // get service IP address
         $ip = getIPVirtualMachine($preferred_node, $api_token_value, $username, $vmid, true);
@@ -91,28 +109,38 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         $ingress = $tunnel_config["config"]["ingress"] ?? [];
 
         // create new port forwarding
-        if ($action == "web_forward"){
-            // save virtual machine IP
-            $save_service_sql = "UPDATE `web_hosting` SET `local_hostname` = ? WHERE `uuid` = ? AND `owner` = ?";
-            $save_service_stmt = $conn->prepare($save_service_sql);
-            $save_service_stmt->bind_param("sss", $ip, $uuid, $username);
-            if ($save_service_stmt->execute()) {
-                outputMessage("ok", [["message", "Successfully enabled service."], ["local_hostname", $ip]], true);
+        if ($action == "add") {
+            if ($service_type == "web_hosting") {
+                // check if the service was not enabled back in time
+                $check_sql = "SELECT `forward_dnsrecord` FROM `forwarding` WHERE `uuid` = ? AND `port` = 80";
+                $check_stmt = $conn->prepare($check_sql);
+                $check_stmt->bind_param("s", $uuid);
+                $check_stmt->execute();
+                $check_result = $check_stmt->get_result();
+                if ($check_result->num_rows == 1) {
+                    outputMessage("error", [["message", "You cannot enable service multiple times."]], true);
+                }
+
+                // save virtual machine IP (hostname)
+                $save_service_sql = "UPDATE `web_hosting` SET `local_hostname` = ? WHERE `uuid` = ?";
+                $save_service_stmt = $conn->prepare($save_service_sql);
+                $save_service_stmt->bind_param("ss", $ip, $uuid);
+                if (!$save_service_stmt->execute()) {
+                    outputMessage("error", [["message", "Failed to save service forwarding to database. Contact administrator to retry."]], true);
+                }
             } else {
-                outputMessage("error", [["message", "Failed to save service forwarding to database. Contact administrator to retry."]], true);
+                // Check if port was not forwarded back in time
+                $check_sql = "SELECT `forward_url` FROM `forwarding` WHERE `uuid` = ? AND `port` = ?";
+                $check_stmt = $conn->prepare($check_sql);
+                $check_stmt->bind_param("si", $uuid, $port);
+                $check_stmt->execute();
+                $check_result = $check_stmt->get_result();
+                if ($check_result->num_rows != 0) {
+                    $check_row = $check_result->fetch_assoc();
+                    outputMessage("error", [["message", "You cannot enable service multiple times. Below is your access URL for port :{$port}"], ["access_url", $check_row["forward_url"]]], true);
+                }
             }
-        } else if ($action == "add") {
-            // Check if port was not forwarded back in time
-            $check_sql = "SELECT `forward_url` FROM `forwarding` WHERE `uuid` = ? AND `port` = ?";
-            $check_stmt = $conn->prepare($check_sql);
-            $check_stmt->bind_param("ss", $uuid, $port);
-            $check_stmt->execute();
-            $check_result = $check_stmt->get_result();
-            if ($check_result->num_rows != 0){
-                $check_row = $check_result->fetch_assoc();
-                outputMessage("error", [["message", "You cannot enable service multiple times. Below is your access URL for port :{$port}"], ["access_url", $check_row["forward_url"]]], true);
-            }
-        
+
             // Add a new port forwarding to cloudflare tunnel configuration
 
             // remove existing http catch all error
@@ -120,8 +148,8 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
 
             // add VM IP and redirect it to domain
             $ingress[] = [
-                "hostname" => $forward_hostname,
-                "service" => "ssh://{$ip}:{$port}",
+                "hostname" => $service_type == "web_hosting" ? $domain_name : $forward_hostname,
+                "service" => $service_type == "web_hosting" ? "http://{$ip}:80" : "ssh://{$ip}:{$port}",
             ];
 
             $ingress[] = [ // add back catch all rule at the end
@@ -141,20 +169,36 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
                 "proxied" => true,
                 "ttl" => 1
             ];
-            $dns_record = cloudflare_request("POST", "zones/{$creds['cloudflare_zone_id']}/dns_records", $dns_data);
 
-            // save to database
-            $enable_servicesql = "INSERT INTO `forwarding` (`uuid`, `forward_url`, `forward_dnsrecord`, `port`, `owner`, `cloudflare_owner`) VALUES (?,?,?,?,?,'SYSTEM')";
-            $enable_service_stmt = $conn->prepare($enable_servicesql);
-            $enable_service_stmt->bind_param("sssis", $uuid, $forward_hostname, $dns_record["id"], $port, $username);
-            if ($enable_service_stmt->execute()) {
-                outputMessage("ok", [["message", "Successfully enabled service."], ["access", $forward_hostname]], true);
+            if ($service_type == "web_hosting") {
+                // update forwarding rule with dns record target
+                $dns_record_target = "{$creds['cloudflare_tunnel_id']}.cfargotunnel.com";
+
+                // create new forwarding entry
+                $create_sql = "INSERT INTO `forwarding` (`uuid`, `forward_url`, `forward_dnsrecord`, `port`, `owner`, `cloudflare_owner`) VALUES (?,?,?,80,?,'SYSTEM');";
+                $create_stmt = $conn->prepare($create_sql);
+                $create_stmt->bind_param("ssss", $uuid, $domain_name, $dns_record_target, $username);
+                if (!$create_stmt->execute()) {
+                    outputMessage("error", [["message", "Could not insert forwarding entry to database. Please try again later."]], true);
+                }
+
+                outputMessage("ok", [["message", "Successfully enabled service."], ["local_hostname", $ip]], true);
             } else {
-                outputMessage("error", [["message", "Failed to save service forwarding to database. Contact administrator and save your URL."], ["access", $forward_hostname]], true);
+                // put DNS record on selfvmhost cloudflare account
+                $dns_record = cloudflare_request("POST", "zones/{$creds['cloudflare_zone_id']}/dns_records", $dns_data);
+
+                // save to database
+                $enable_servicesql = "INSERT INTO `forwarding` (`uuid`, `forward_url`, `forward_dnsrecord`, `port`, `owner`, `cloudflare_owner`) VALUES (?,?,?,?,?,'SYSTEM')";
+                $enable_service_stmt = $conn->prepare($enable_servicesql);
+                $enable_service_stmt->bind_param("sssis", $uuid, $forward_hostname, $dns_record["id"], $port, $username);
+                if ($enable_service_stmt->execute()) {
+                    outputMessage("ok", [["message", "Successfully enabled service."], ["access", $forward_hostname]], true);
+                } else {
+                    outputMessage("error", [["message", "Failed to save service forwarding to database. Contact administrator and save your URL."], ["access", $forward_hostname]], true);
+                }
             }
         } else if ($action == "remove") {
             // Remove specific port forwarding from cloudflare tunnel configuration
-
             $rule_sql = "SELECT `forward_url`, `forward_dnsrecord` FROM `forwarding` WHERE `port` = ? AND `uuid` = ?";
             $rule_stmt = $conn->prepare($rule_sql);
             $rule_stmt->bind_param("is", $port, $uuid);

@@ -103,7 +103,7 @@ function SettingsPage() {
         setNewPassword("");
         setCloudflareAPI("");
     }
-
+    
     useEffect(() => {
         saveSettings("check");
     }, [username]);

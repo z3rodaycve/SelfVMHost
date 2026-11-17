@@ -188,6 +188,14 @@ function Modal({ modal_type, data, id, onClose }) {
         setStatus(edit_response.message);
     }
 
+    async function completeWebHostingSetup(uuid) {
+        const status_request = await fetch("http://localhost/selfvmhost/backend/services/setup_webhosting.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, type: "update" }), credentials: "include" });
+        const status_response = await status_request.json();
+        if (status_response.status == "ok" && status_response.state == "finished") {
+            setStatus(status_response.message);
+        }
+    }
+
     //                  Proxmox Configuration Functions
     async function getServiceStatistics(network = '') {
         const stats_response = await fetch("http://localhost/selfvmhost/backend/services/service_statistics.php", { method: "POST", body: new URLSearchParams({ network_interface: network }), credentials: "include" });
@@ -1219,6 +1227,58 @@ function Modal({ modal_type, data, id, onClose }) {
                 </>)}
             </>) : ''}
 
+            {/* Web Hosting Setup */}
+            {modal == "setup_webhost" ? (<>
+                {!data?.dns_target?.dns_target ? (<Loading text="Loading data about web-hosting." />) : (<>
+                    <div class="modal z-10 flex flex-col">
+                        {/* Status Message */}
+                        <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw]`}>
+                            <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                                <p>{status_message}</p>
+                            </div>
+                        </div>
+                        <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
+                            <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
+                                <div class="flex justify-start">
+                                    <h2>Setup Web-Hosting (<b class="underline">{data.data.uuid}</b>)</h2>
+                                </div>
+                                <button class="circle" onClick={onClose}><X width="18" /></button>
+                            </div>
+                            <div class="h-2"></div>
+                            <div class="overflow-y-auto max-h-125">
+                                <div class="bg-(--main-bg) rounded-xl p-4">
+                                    <div class="flex flex-col gap-1 max-sm:gap-2">
+                                        <div class="mb-2">
+                                            <p>To connect your domain to your web-hosting, you need to add a custom DNS record in your domain management settings.</p>
+                                            <div class="my-5">
+                                                <p>1. Login in to your domain administration centre.</p>
+                                                <p>2. Add the DNS record below to your DNS settings</p>
+                                                <div class="flex flex-col gap-3.5 my-4 border-2 bg-black/10 border-(--main-border) rounded-xl p-4">
+                                                    <p>Record Type: <span class="bg-(--darker-bg) p-2 rounded-xl">CNAME</span></p>
+                                                    <div class="flex gap-2 flex-col items-start">
+                                                        <p>Record Name:</p><input class="bg-(--darker-bg) w-full" type="text" value={`*.${data.dns_name.dns_name}`} disabled />
+                                                    </div>
+                                                    <div class="flex gap-2 flex-col items-start">
+                                                        <p>Record Target:</p><input class="bg-(--darker-bg) w-full" type="text" value={data.dns_target.dns_target} disabled />
+                                                    </div>
+                                                </div>
+                                                <p>3. Wait up to 24 hours for the DNS record to propagate to our servers.</p>
+                                                <p>4. Once your domain is accessible and points to your web-hosting, click the "Mark as completed" button.</p>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex flex-col gap-2 mb-5">
+                                            <button onClick={() => completeWebHostingSetup(data.data.uuid)}>Mark as completed</button>
+                                            <small>Only click this button once your domain is successfully pointed to this web-hosting.</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </>)}
+            </>) : ''}
+
             {/*                        Proxmox Configuration                      */}
 
             {/* Storage */}
@@ -1651,7 +1711,7 @@ function Modal({ modal_type, data, id, onClose }) {
                     </div>
                 </div>
             </>) : ''}
-            
+
             {/* Uptime configuration*/}
             {modal == "uptime_config" ? (<>
                 <div class="modal z-10 flex flex-col">

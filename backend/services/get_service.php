@@ -68,7 +68,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         // get port forwarding
         $portforward_data = [];
 
-        $portforward_sql = "SELECT `forward_url`, `port`  FROM `forwarding` WHERE `uuid` = ? AND `owner` = ?";
+        $portforward_sql = "SELECT `forward_url`, `port`, `cloudflare_owner`  FROM `forwarding` WHERE `uuid` = ? AND `owner` = ?";
         $portforward_stmt = $conn->prepare($portforward_sql);
         $portforward_stmt->bind_param("ss", $uuid, $username);
         $portforward_stmt->execute();
@@ -77,7 +77,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             while ($portforward_row = $portforward_result->fetch_assoc()){
                 $portforward_data[] = [
                     "port" => $portforward_row["port"],
-                    "url" => $portforward_row["forward_url"]
+                    "url" => $portforward_row["forward_url"],
+                    "owner" => $portforward_row["cloudflare_owner"]
                 ];
             }
         }
