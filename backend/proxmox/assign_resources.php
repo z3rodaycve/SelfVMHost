@@ -220,6 +220,10 @@ function updateSSHKeys($node, $token_id, $token_value, $username, $vmid, $ssh_ke
     ];
 
     $update_result = $nodes->setQemuConfig($node, $vmid, $vm_data);
+    if (isset($update_result->errors)){
+        outputMessage("error", [["message", "Failed to update SSH keys: " . json_encode(($update_result->errors))]], true);
+    }
+
     $update_cloudinit = $nodes->setQemuCloudinit($node, $vmid);
 
     if (!isset($update_cloudinit->errors)) {
@@ -351,4 +355,34 @@ function createWebHosting($node, $username, $uuid, $user_password, $vmid, $vcpu,
     $access->updateAcl($permissions);
 
     return true;
+}
+
+function editOwner($vmid, $old_owner, $new_owner){
+    Request::Login(privilegeLogin());
+    $access = new Access();
+
+    // remove old user permission
+    $remove_permissions = [
+        "path" => "/vms/{$vmid}",
+        "roles" => "PVEVMUser",
+        "users" => "{$old_owner}@pve",
+        "delete" => 1
+    ];
+
+    $remove_result = $access->updateAcl($remove_permissions);
+    if (isset($remove_result->errors)){
+        outputMessage("error", [["message", "Error while removing Proxmox permissions"], ["error", $remove_result->errors]], true);
+    }
+
+    // add permission to the new user (owner)
+    $add_permissions = [
+        "path" => "/vms/{$vmid}",
+        "roles" => "PVEVMUser",
+        "users" => "{$new_owner}@pve"
+    ];
+
+    $add_result = $access->updateAcl($add_permissions);
+    if (isset($add_result->errors)){
+        outputMessage("error", [["message", "Error while granting Proxmox permissions"], ["error", $remove_result->errors]], true);
+    }
 }

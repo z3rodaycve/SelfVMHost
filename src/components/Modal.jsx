@@ -33,7 +33,7 @@ function Modal({ modal_type, data, id, onClose }) {
     const [vm_assign, setVmAssign] = useState('');
     const [vm_friendlyname, setVmFriendlyName] = useState('');
     const [is_loading, setLoading] = useState(false);
-    const [web_domain, setWebDomain] = useState();
+    const [web_domain, setWebDomain] = useState('');
     const [machine_owner, setMachineOwner] = useState('');
 
     // Port Forwarding
@@ -616,9 +616,6 @@ function Modal({ modal_type, data, id, onClose }) {
                                                     <p>Installed OS:</p>
                                                     <span class="bg-(--darker-bg) px-2 rounded-xl">{data.data.vms[id].vm_db.os_name}</span>
                                                 </div>
-                                                {edit_mode ? (<>
-                                                    <button class="mt-2" onClick={() => editService("virtual_machines", data.data.vms[id].vm_db.uuid, data.data.vms[id].vm_db.proxmox_vmid)}>Save changes</button>
-                                                </>) : ''}
                                                 <div class="mt-2 w-full h-0.5 bg-white/10"></div>
                                             </div>
 
@@ -708,6 +705,9 @@ function Modal({ modal_type, data, id, onClose }) {
                                                     <p>Date of registration:</p>
                                                     <span class="bg-(--darker-bg) px-2 rounded-xl">{convert_time(data.data.users[data.data.vms[id].vm_db.owner].registry_date)}</span>
                                                 </div>
+                                                {edit_mode ? (<>
+                                                    <button class="mt-2" onClick={() => editService("virtual_machines", data.data.vms[id].vm_db.uuid, data.data.vms[id].vm_db.proxmox_vmid)}>Save changes</button>
+                                                </>) : ''}
                                                 <div class="mt-2 w-full h-0.5 bg-white/10"></div>
                                             </div>
 
@@ -822,9 +822,6 @@ function Modal({ modal_type, data, id, onClose }) {
                                                     </>
                                                 )}
                                             </div>
-                                            {edit_mode ? (<>
-                                                <button class="mt-2" onClick={() => editService("web_hosting", data.data.webhost[id].webhost_db.uuid, id)}>Save changes</button>
-                                            </>) : ''}
                                             <div class="mt-2 w-full h-0.5 bg-white/10"></div>
                                         </div>
 
@@ -843,6 +840,9 @@ function Modal({ modal_type, data, id, onClose }) {
                                                 <p>Date of registration:</p>
                                                 <span class="bg-(--darker-bg) px-2 rounded-xl">{convert_time(data.data.users[data.data.webhost[id].webhost_db.owner].registry_date)}</span>
                                             </div>
+                                            {edit_mode ? (<>
+                                                <button class="mt-2" onClick={() => editService("web_hosting", data.data.webhost[id].webhost_db.uuid, id)}>Save changes</button>
+                                            </>) : ''}
                                             <div class="mt-2 w-full h-0.5 bg-white/10"></div>
                                         </div>
 

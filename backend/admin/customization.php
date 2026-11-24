@@ -28,13 +28,14 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
     $db_config = json_encode(getDBConfig());
     outputMessage("ok", [["message", "Successfully fetched database config."], ["data", $db_config]], true);
 } else if ($_SERVER['REQUEST_METHOD'] == "POST") {
-    if (isset($_POST["brand_name"]) || isset($_POST["brand_logo"])) {
+    if (isset($_POST["brand_name"]) || isset($_POST["brand_logo"]) || isset($_POST["whois_api"])) {
         $brand_name = $_POST["brand_name"];
         $brand_logo = $_POST["brand_logo"];
+        $whois_api = hash_contents($_POST["whois_api"]);
 
-        $change_sql = "UPDATE `config` SET `brand_name` = ?, `brand_logo` = ?";
+        $change_sql = "UPDATE `config` SET `brand_name` = ?, `brand_logo` = ?, `whois_api` = ?";
         $change_stmt = $conn->prepare($change_sql);
-        $change_stmt->bind_param("ss", $brand_name, $brand_logo);
+        $change_stmt->bind_param("ss", $brand_name, $brand_logo, $whois_api);
         if ($change_stmt->execute()) {
             outputMessage("ok", [["message", "Successfully updated brand personalization."]], true);
         } else {
