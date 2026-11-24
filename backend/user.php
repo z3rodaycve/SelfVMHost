@@ -206,7 +206,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
                 outputMessage("ok", [["admin", true], ["brand_name", $db_brand_name], ["brand_logo", $db_brand_logo]], true);
             }
         } else {
-            outputMessage("error", [["message", "You do not have the permission to view this page."], ["brand_logo", $db_brand_logo]], true);
+            outputMessage("error", [["message", "You do not have the permission to view this page."], ["brand_logo", $db_brand_logo], ["brand_name", $db_brand_name]], true);
         }
     } else if (isset($_POST["ssh_pubkey"])) {
         $ssh_pubkey = $_POST["ssh_pubkey"];
@@ -221,8 +221,11 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
                 $row = $fetch_result->fetch_assoc();
 
                 $ssh_keys = json_decode($row["ssh_keys"], true);
-                $all_sshkeys = implode("\n", $ssh_keys);
-
+                if (is_array($ssh_keys)) {
+                    $all_sshkeys = implode("\n", $ssh_keys);
+                } else {
+                    $all_sshkeys = $ssh_keys;
+                }
                 outputMessage("ok", [["message", "Successfully fetched all user SSH public keys."], ["ssh_pubkeys", $all_sshkeys]], true);
             }
         } else {

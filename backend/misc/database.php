@@ -3,7 +3,7 @@ $server = "localhost";
 $username = "root";
 $password = "";
 $db_name = "selfvmhost";
-$hash_secret_key = "92c439e60e4ae82e6c839782eda1080ab8b34900b5c1f94d71770eb5484a3c9f";
+$hash_secret_key = "";
 
 $conn = new mysqli($server, $username, $password, $db_name);
 
@@ -22,8 +22,8 @@ function hash_contents($content)
     $hashed_result = sodium_bin2base64($nonce . $hashed_contents, SODIUM_BASE64_VARIANT_ORIGINAL);
 
     // overwrite memory to prevent leakeage of keys/message
-    sodium_memzero($content);
-    sodium_memzero($nonce);
+    // sodium_memzero($content);
+    // sodium_memzero($nonce);
     sodium_memzero($bin_secretkey);
 
     return $hashed_result;

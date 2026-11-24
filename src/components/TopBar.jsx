@@ -21,6 +21,9 @@ function TopBar({ selected, username }) {
             setBrandLogo(check_result.brand_logo);
 
             setShowAdmin(true);
+        } else {
+            setBrandName(check_result.brand_name);
+            setBrandLogo(check_result.brand_logo);
         }
     }
 
