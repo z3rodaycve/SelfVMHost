@@ -9,6 +9,7 @@ header('Access-Control-Allow-Credentials: true');
 
 require_once '../misc/database.php';
 require_once '../misc/misc.php';
+require_once 'logs.php';
 require '../proxmox/config.php';
 
 // Check for session
@@ -37,8 +38,11 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
         $change_stmt = $conn->prepare($change_sql);
         $change_stmt->bind_param("ss", $brand_name, $brand_logo, $whois_api);
         if ($change_stmt->execute()) {
+            $trimmed_logo = trim($brand_logo, 10);
+            createLog("Successfully updated brand personalization | Brand Name: {$brand_name}, Brand Logo: {$trimmed_logo}...");
             outputMessage("ok", [["message", "Successfully updated brand personalization."]], true);
         } else {
+            createLog("Failed to update brand personalization | Error: {$change_stmt->error}");
             outputMessage("error", [["message", "Failed to update brand personalization. Please try again later."]], true);
         }
     } else if (isset($_POST["smtp_host"]) || isset($_POST["smtp_port"]) || isset($_POST["smtp_username"]) || isset($_POST["smtp_password"])) {
@@ -51,8 +55,10 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
         $change_stmt = $conn->prepare($change_sql);
         $change_stmt->bind_param("ssss", $smtp_host, $smtp_port, $smtp_username, $smtp_password);
         if ($change_stmt->execute()) {
+            createLog("Successfully updated email configuration | SMTP Host: {$smtp_host}, SMTP Port: {$smtp_port}, SMTP Username: {$smtp_username}");
             outputMessage("ok", [["message", "Successfully updated email configuration."]], true);
         } else {
+            createLog("Failed to update email configuration | Error: {$change_stmt->error}");
             outputMessage("error", [["message", "Failed to update email configuration. Please try again later."]], true);
         }
     } else if (isset($_POST["mailtrap_api"]) || isset($_POST["mailtrap_sender"])) {
@@ -63,8 +69,10 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
         $change_stmt = $conn->prepare($change_sql);
         $change_stmt->bind_param("ss", $mailtrap_api, $mailtrap_sender);
         if ($change_stmt->execute()) {
+            createLog("Successfully updated email configuration | Mailtrap Sender: {$mailtrap_sender}");
             outputMessage("ok", [["message", "Successfully updated email configuration."]], true);
         } else {
+            createLog("Failed to update email configuration | Error: {$change_stmt->error}");
             outputMessage("error", [["message", "Failed to update email configuration. Please try again later."]], true);
         }
     } else if (isset($_POST["enable_tickets"]) || isset($_POST["tickets_limit"])) {
@@ -76,8 +84,10 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
         $tickets_stmt = $conn->prepare($tickets_sql);
         $tickets_stmt->bind_param("si", $tickets_limit, $enable_tickets);
         if ($tickets_stmt->execute()) {
+            createLog("Successfully updated ticket configuration | Enable Tickets: {$enable_tickets}, Tickets Limit: {$tickets_limit}");
             outputMessage("ok", [["message", "Successfully updated ticket configuration."]], true);
         } else {
+            createLog("Could not update ticket configuration | Error: {$tickets_stmt->error}");
             outputMessage("error", [["message", "Could not update ticket configuration. Please try again later."]], true);
         }
     } else {

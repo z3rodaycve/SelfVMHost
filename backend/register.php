@@ -12,6 +12,7 @@ require_once 'misc/misc.php';
 require_once 'misc/emailer.php';
 require_once 'proxmox/users.php';
 require_once 'proxmox/config.php';
+require_once 'admin/logs.php';
 
 $db_config = getDBConfig();
 $domain =  boolval($db_config["panel_https"]) == true ? "https://{$db_config['panel_url']}/" : "http://{$db_config['panel_url']}/";
@@ -78,6 +79,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         "domain" => $domain
                     ];
                     send_email("confirm_email", $email, $data);
+                    createLog("Account registered - {$username} ($email)");
                     outputMessage("ok", [["message", "Successfully registered a new account."]], true);
                 }
             } else {
@@ -103,7 +105,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $verify_emailhash = $_GET["verify_email"];
 
     // check for user with supplied email
-    $usercheck_sql = "SELECT `email_verified` FROM `accounts` WHERE `email_hash` = ?";
+    $usercheck_sql = "SELECT `email_verified`, `username`, `email` FROM `accounts` WHERE `email_hash` = ?";
     $check_stmt = $conn->prepare($usercheck_sql);
     $check_stmt->bind_param("s", $verify_emailhash);
     $check_stmt->execute();
@@ -120,6 +122,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 outputMessage("error", [["message", "Could not confirm your email. Please try again."]], true);
             }
         } else {
+            createLog("Email verified {$row['username']} ({$row['email']})");
             header('Location: /');
         }
     } else {

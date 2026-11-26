@@ -109,14 +109,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         // save service to user
         $friendly_name = $friendly_name != null || $friendly_name != '' ? $friendly_name : randomFriendlyName();
         $current_date = date("Y-m-d H:i:s");
-        $expiry_date = date("Y-m-d H:i:s", strtotime($current_date) + (int)$service_length);
 
         $domain =  boolval($db_config["panel_https"]) == true ? "https://{$db_config['panel_url']}/" : "http://{$db_config['panel_url']}/";
         $overview_url = $domain;
 
-        $service_sql = "INSERT INTO `services` (`service_type`, `uuid`, `owner`, `created_date`, `expiry_date`) VALUES (?, ?, ?, ?, ?)";
+        $service_sql = "INSERT INTO `services` (`service_type`, `uuid`, `owner`, `created_date`) VALUES (?, ?, ?, ?)";
         $service_stmt = $conn->prepare($service_sql);
-        $service_stmt->bind_param("sssss", $service_type, $uuid, $service_owner, $current_date, $expiry_date);
+        $service_stmt->bind_param("sssss", $service_type, $uuid, $service_owner, $current_date);
         if (!$service_stmt->execute()) {
             outputMessage("error", [["message", "Failed to save service to the service owner. Please try again."]], true);
         }

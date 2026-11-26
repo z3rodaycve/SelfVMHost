@@ -6,8 +6,9 @@
 require __DIR__ . '/../vendor/autoload.php';
 
 define('is_backend', true);
-require 'config.php';
+require_once 'config.php';
 require_once __DIR__ . '/../misc/misc.php';
+require_once __DIR__ . '/../admin/logs.php';
 
 use Proxmox\Request;
 use Proxmox\Nodes;
@@ -163,6 +164,7 @@ function createVirtualMachine($node, $username, $uuid, $vmid, $vcpu, $sockets, $
     ];
     $access->updateAcl($permissions);
 
+    createLog("Virtual Machine created - (VMID: {$vmid}, UUID: {$uuid}) | vCPU: {$vcpu} - ({$sockets} sockets), RAM: {$ram}MB, Network Interface: {$network}, Template: {$template}, System Disk: {$system_disk}");
     return true;
 }
 
@@ -194,6 +196,7 @@ function updateVirtualMachine($node, $vmid, $vcpu, $ram, $network, $disk_extensi
         $update_disk = $nodes->qemuResize($node, $vmid, $disk_data);
     }
 
+    createLog("Updated configuration for virtual machine - {VMID: $vmid} | vCPU: {$vcpu}, RAM: {$ram}MB, Network Interface: {$network}, Disk extension {$disk_extension}");
     return $update_config;
 }
 
@@ -227,8 +230,10 @@ function updateSSHKeys($node, $token_id, $token_value, $username, $vmid, $ssh_ke
     $update_cloudinit = $nodes->setQemuCloudinit($node, $vmid);
 
     if (!isset($update_cloudinit->errors)) {
+        createLog("Successfully updated SSH keys for VMID $vmid | Owner: {$username}");
         return true;
     } else {
+        createLog("Could not update SSH keys for VMID $vmid | Owner: {$username} | Error: {$update_cloudinit->errors}");
         return outputMessage("error", [["message", "Failed to regenerate cloudinit - ({$vmid}). Try again later"]], true);
     }
 }
@@ -354,6 +359,7 @@ function createWebHosting($node, $username, $uuid, $user_password, $vmid, $vcpu,
     ];
     $access->updateAcl($permissions);
 
+    createLog("New Web Hosting created - (VMID: {$vmid}, UUID: {$uuid}) | vCPU: {$vcpu} - ({$sockets} sockets), RAM: {$ram}MB, Network Interface: {$network}, Template: {$template}, System Disk: {$system_disk}");
     return true;
 }
 
@@ -371,6 +377,7 @@ function editOwner($vmid, $old_owner, $new_owner){
 
     $remove_result = $access->updateAcl($remove_permissions);
     if (isset($remove_result->errors)){
+        createLog("Could not edit owner for the VMID {$vmid} | Error: Error while removing Proxmox permissions ({$remove_result->errors}) | Old owner: {$old_owner}, New owner: {$new_owner}");
         outputMessage("error", [["message", "Error while removing Proxmox permissions"], ["error", $remove_result->errors]], true);
     }
 
@@ -383,6 +390,9 @@ function editOwner($vmid, $old_owner, $new_owner){
 
     $add_result = $access->updateAcl($add_permissions);
     if (isset($add_result->errors)){
+        createLog("Could not edit owner for the VMID {$vmid} | Error: Error while granting Proxmox permissions ({$remove_result->errors}) | Old owner: {$old_owner}, New owner: {$new_owner}");
         outputMessage("error", [["message", "Error while granting Proxmox permissions"], ["error", $remove_result->errors]], true);
+    } else {
+        createLog("Successfully edited owner for the VMID {$vmid} | Old owner: {$old_owner}, New owner: {$new_owner}");
     }
 }

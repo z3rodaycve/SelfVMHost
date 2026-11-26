@@ -10,6 +10,7 @@ header('Access-Control-Allow-Credentials: true');
 require 'misc/database.php';
 require 'misc/misc.php';
 require 'twofactor.php';
+require_once 'admin/logs.php';
 
 if (!isset($_SESSION["username"]) and !isset($_SESSION["2fa_user"])) {
     if (!isset($_POST["username"]) or !isset($_POST["password"])) {
@@ -70,6 +71,9 @@ if (!isset($_SESSION["username"]) and !isset($_SESSION["2fa_user"])) {
             $lastlogin_stmt = $conn->prepare($lastlogin_sql);
             $lastlogin_stmt->bind_param("sss", $current_date, $logindata_json, $username);
             $lastlogin_stmt->execute();
+
+            // Write system log
+            createLog("Account login - {$username} ({$_SERVER['REMOTE_ADDR']})");
         } else {
             outputMessage("error", [["message", "Username or password does not match. Please try again."]], true);
         }

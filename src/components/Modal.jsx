@@ -80,7 +80,11 @@ function Modal({ modal_type, data, id, onClose }) {
     const [show_iodelay, setShowIODelay] = useState(true);
     const [show_network, setShowNetwork] = useState(true);
 
+    // Logs
+    const [logs, setLogs] = useState([]);
+
     let vm_index = 0;
+    
 
     //                  Helper Functions
     async function setStatus(message) {
@@ -349,6 +353,15 @@ function Modal({ modal_type, data, id, onClose }) {
         setStatus(config_response.message);
     }
 
+    //                  Logs
+    async function getLogs() {
+        const logs_request = await fetch("http://localhost/selfvmhost/backend/admin/logs.php", { method: "GET", credentials: "include" });
+        const logs_response = await logs_request.json();
+        if (logs_response.status == "ok"){
+            setLogs(Array.isArray(logs_response.logs) ? logs_response.logs : logs_response.logs ? [logs_response.logs] : []);
+        }
+    }
+
     useEffect(() => {
         switch (modal) {
             // Virtual machines
@@ -397,6 +410,11 @@ function Modal({ modal_type, data, id, onClose }) {
                 getUptimeConfig();
                 break;
 
+            // Logs
+            case "logs":
+                getLogs();
+                break;
+
             default:
                 break;
         }
@@ -417,7 +435,7 @@ function Modal({ modal_type, data, id, onClose }) {
             {modal == "user_info" ? (<>
                 <div class={`modal z-10 flex flex-col`}>
                     {/* Status Message */}
-                    <div class={`${show_status ? "block" : "hidden"} px-10 my-5 w-[80vw] 2xl:w-[30vw] max-w-400`}>
+                    <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw] max-w-400`}>
                         <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
                             <p>{status_message}</p>
                         </div>
@@ -1785,6 +1803,75 @@ function Modal({ modal_type, data, id, onClose }) {
                         </div>
                     </div>
                 </div>
+            </>) : ''}
+
+            {/*                         Misc                      */}
+            {/* Logs */}
+            {modal == "logs" ? (<>
+                {!logs ? (<Loading text="Loading your logs." />) : (
+                    <>
+                        <div class="modal z-10 flex flex-col">
+                            {/* Status Message */}
+                            <div class={`${show_status ? "block" : "hidden"} my-5 w-[80vw] 2xl:w-[30vw]`}>
+                                <div class="bg-(--darker-bg) rounded-lg border border-(--main-border) p-4">
+                                    <p>{status_message}</p>
+                                </div>
+                            </div>
+                            <div class="p-2 w-[80vw] 2xl:w-[30vw] max-w-400 bg-(--darker-bg) border border-(--main-border) rounded-xl">
+                                <div class="flex justify-between px-2 p-2 items-center bg-(--main-bg) rounded-xl">
+                                    <div class="flex justify-start">
+                                        <h2>Logs</h2>
+                                    </div>
+                                    <button class="circle" onClick={onClose}><X width="18" /></button>
+                                </div>
+                                <div class="h-2"></div>
+                                <div class="bg-(--main-bg) rounded-xl p-4">
+                                    <div class="flex flex-col gap-1">
+                                        <div class="flex items-center justify-between max-sm:flex-col max-sm:gap-2">
+                                            <p>Total logs from the previous day:</p>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{Object.entries(logs).length}</span>
+                                        </div>
+
+                                        <div class="flex flex-col mt-2 items-start">
+                                            <p>Logs:</p>
+                                            <div className="flex self-center w-full overflow-x-auto rounded-lg mt-2 border border-(--main-border)">
+                                                <table>
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Log Date</th>
+                                                            <th>Description</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {(() => {
+                                                            if (logs.length > 0) {
+                                                                let logs_rows = [];
+
+                                                                Object.entries(logs).forEach(([key, log]) => {
+                                                                    logs_rows.push(
+                                                                        <tr key={key} className="max-sm:text-sm">
+                                                                            <td>{log.log_date}</td>
+                                                                            <td>{log.log_data}</td>
+                                                                        </tr>
+                                                                    );
+                                                                });
+
+                                                                return logs_rows;
+                                                            } else {
+                                                                return (<><p class="text-current/80 p-2.5">No logs last 24 hours.</p></>);
+                                                            }
+                                                        })()}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </>
+                )}
+
             </>) : ''}
         </>
     );

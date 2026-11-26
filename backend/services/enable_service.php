@@ -11,6 +11,7 @@ require_once '../cloudflare/config.php';
 require_once '../misc/database.php';
 require_once '../misc/misc.php';
 require_once '../proxmox/actions.php';
+require_once '/../admin/logs.php';
 
 $username = '';
 $api_token_id = '';
@@ -106,6 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
                 if (!$save_service_stmt->execute()) {
                     outputMessage("error", [["message", "Failed to save service forwarding to database. Contact administrator to retry."]], true);
                 }
+                createLog("Successfully enabled web hosting (UUID: {$uuid}) | Local Hostname: {$ip}");
                 outputMessage("ok", [["message", "Successfully enabled service."], ["local_hostname", $ip]], true);
             }
 
@@ -158,6 +160,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
             $enable_service_stmt = $conn->prepare($enable_servicesql);
             $enable_service_stmt->bind_param("sssis", $uuid, $forward_hostname, $dns_record["id"], $port, $username);
             if ($enable_service_stmt->execute()) {
+                createLog("Successfully enabled virtual machine (UUID: {$uuid}) | Access: {$forward_hostname}");
                 outputMessage("ok", [["message", "Successfully enabled service."], ["access", $forward_hostname]], true);
             } else {
                 outputMessage("error", [["message", "Failed to save service forwarding to database. Contact administrator and save your URL."], ["access", $forward_hostname]], true);
@@ -191,8 +194,10 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
             $delete_service_stmt = $conn->prepare($delete_servicesql);
             $delete_service_stmt->bind_param("s", $rule_result["forward_url"]);
             if ($delete_service_stmt->execute()) {
+                createLog("Successfully removed port :{$port} (UUID: {$uuid})");
                 outputMessage("ok", [["message", "Successfully removed port (:{$port}) forwarding."]], true);
             } else {
+                createLog("Could not remove port :{$port} from database. (UUID: {$uuid})");
                 outputMessage("error", [["message", "Could not remove port (:{$port}) forwarding from database."]], true);
             }
         }

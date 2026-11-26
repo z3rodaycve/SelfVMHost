@@ -87,6 +87,7 @@ function AdminDashboard() {
                                                 <a class="nav_btn" onClick={() => setModalType("storage")}>Storage</a>
                                                 <a class="nav_btn" onClick={() => setModalType("networking")}>Networking</a>
                                                 <a class="nav_btn" onClick={() => setModalType("service_templates")}>Service Templates</a>
+                                                <a class="nav_btn" onClick={() => setModalType("logs")}>Logs</a>
                                             </div>
                                         </div>
                                     </div>
