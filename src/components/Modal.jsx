@@ -82,9 +82,10 @@ function Modal({ modal_type, data, id, onClose }) {
 
     // Logs
     const [logs, setLogs] = useState([]);
+    const [log_retention, setLogRetention] = useState(0);
 
     let vm_index = 0;
-    
+
 
     //                  Helper Functions
     async function setStatus(message) {
@@ -357,8 +358,28 @@ function Modal({ modal_type, data, id, onClose }) {
     async function getLogs() {
         const logs_request = await fetch("http://localhost/selfvmhost/backend/admin/logs.php", { method: "GET", credentials: "include" });
         const logs_response = await logs_request.json();
-        if (logs_response.status == "ok"){
+        if (logs_response.status == "ok") {
+            setLogRetention(logs_response.log_retention);
             setLogs(Array.isArray(logs_response.logs) ? logs_response.logs : logs_response.logs ? [logs_response.logs] : []);
+        }
+    }
+
+    async function exportLogs() {
+        const export_request = await fetch("http://localhost/selfvmhost/backend/admin/logs.php", { method: "POST", body: new URLSearchParams({ export_logs: true }), credentials: "include" });
+        if (!export_request.ok) {
+            setStatus("Failed to export logs.");
+        }
+        const blob = await export_request.blob();
+        const url = window.URL.createObjectURL(blob);
+        window.open(url, "_blank").focus();
+    }
+
+    async function saveLogsConfiguration() {
+        const logconfig_request = await fetch("http://localhost/selfvmhost/backend/admin/logs.php", { method: "POST", body: new URLSearchParams({ log_retention: log_retention }), credentials: "include" });
+        const logconfig_result = await logconfig_request.json();
+
+        if (logconfig_result.status){
+            setStatus(logconfig_result.message);
         }
     }
 
@@ -1828,8 +1849,15 @@ function Modal({ modal_type, data, id, onClose }) {
                                 <div class="bg-(--main-bg) rounded-xl p-4">
                                     <div class="flex flex-col gap-1">
                                         <div class="flex items-center justify-between max-sm:flex-col max-sm:gap-2">
-                                            <p>Total logs from the previous day:</p>
+                                            <p>Total logs since last 24 hours:</p>
                                             <span class="bg-(--darker-bg) px-2 rounded-xl">{Object.entries(logs).length}</span>
+                                        </div>
+                                        <div class="flex items-center justify-between max-sm:flex-col max-sm:gap-2">
+                                            <p>Log Retention Period:</p>
+                                            <div class="flex items-center gap-2">
+                                                <input class="text-center w-16" type="number" placeholder="24" value={log_retention} onChange={(e) => setLogRetention(e.target.value)} />
+                                                <small>hour/s</small>
+                                            </div>
                                         </div>
 
                                         <div class="flex flex-col mt-2 items-start">
@@ -1851,7 +1879,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                                                     logs_rows.push(
                                                                         <tr key={key} className="max-sm:text-sm">
                                                                             <td>{log.log_date}</td>
-                                                                            <td>{log.log_data}</td>
+                                                                            <td>{(log.log_data).slice(0, 25)}...</td>
                                                                         </tr>
                                                                     );
                                                                 });
@@ -1865,6 +1893,8 @@ function Modal({ modal_type, data, id, onClose }) {
                                                 </table>
                                             </div>
                                         </div>
+                                        <button class="my-2" onClick={exportLogs}>Export logs</button>
+                                        <button onClick={saveLogsConfiguration}>Save changes</button>
                                     </div>
                                 </div>
                             </div>
