@@ -1,0 +1,75 @@
+#cloud-config
+
+package_update: true
+package_upgrade: true
+
+packages:
+  - apache2
+  - default-mysql-server
+  - vsftpd
+  - qemu-guest-agent
+
+write_files:
+  - path: /etc/vsftpd.conf
+    owner: root:root
+    permissions: "0644"
+    content: |
+      listen=YES
+      listen_ipv6=NO
+
+      anonymous_enable=NO
+      local_enable=YES
+      write_enable=YES
+
+      local_root=/var/www/html
+      chroot_local_user=YES
+      allow_writeable_chroot=YES
+
+      local_umask=002
+      file_open_mode=0664
+
+      xferlog_enable=YES
+      secure_chroot_dir=/var/run/vsftpd/empty
+      pam_service_name=vsftpd
+
+      ssl_enable=YES
+      force_local_logins_ssl=YES
+      force_local_data_ssl=YES
+
+      ssl_tlsv1=YES
+      ssl_sslv2=NO
+      ssl_sslv3=NO
+
+      rsa_cert_file=/etc/ssl/private/vsftpd.pem
+      rsa_private_key_file=/etc/ssl/private/vsftpd.pem
+
+      pasv_enable=YES
+      pasv_min_port=40000
+      pasv_max_port=40100
+  - path: /etc/mysql/mariadb.conf.d/99-remote.cnf
+    owner: root:root
+    permissions: "0644"
+    content: |
+      [mariadb]
+      bind-address = 0.0.0.0
+
+runcmd:
+  - |
+    openssl req -x509 -nodes -days 3650 \
+      -newkey rsa:2048 \
+      -keyout /etc/ssl/private/vsftpd.pem \
+      -out /etc/ssl/private/vsftpd.pem \
+      -subj "/CN=$(hostname)"
+
+  - chmod 600 /etc/ssl/private/vsftpd.pem
+
+  - mkdir -p /var/www/html
+  - chown debian:www-data /var/www/html
+  - chmod 2775 /var/www/html
+
+  - systemctl enable --now apache2
+  - systemctl enable --now mariadb
+  - systemctl restart mariadb
+  - systemctl enable --now ssh
+  - systemctl enable --now qemu-guest-agent
+  - systemctl enable --now vsftpd
