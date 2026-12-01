@@ -25,7 +25,7 @@ function createLog($log_data)
     }
 }
 
-if ($_SERVER['REQUEST_METHOD'] === "GET" || ($_SERVER['REQUEST_METHOD'] === "POST" && (isset($_POST["export_logs"]) || isset($_POST["log_retention"])))) {
+if ($_SERVER['REQUEST_METHOD'] === "GET" && basename($_SERVER['SCRIPT_FILENAME']) == "logs.php" || ($_SERVER['REQUEST_METHOD'] === "POST" && (isset($_POST["export_logs"]) || isset($_POST["log_retention"])))) {
     // Check for session
     $username = "";
     if (!isset($_SESSION["username"])) {
