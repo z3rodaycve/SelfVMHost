@@ -1,0 +1,151 @@
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SelfVMHost - Installation (3)</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles/install.css">
+</head>
+
+<body>
+    <div class="window">
+        <div style="display: flex; flex-direction: column; margin-inline: 50px; margin-top: 20px;">
+            <h3>(3/5)</h3>
+            <h1 style="margin: 0 0 10px 0;">SelfVMHost - Proxmox</h1>
+            <small style="background: var(--main-bg); width: fit-content; padding: 10px; border: 1px solid var(--main-border); border-radius: 10px;">Proxmox Configuration</small>
+
+            <small style="margin-top: 25px;"><a href="./knowledge_base/proxmox.html" target="_blank" style="margin-left: 2.5px; color: var(--main-text) !important;">Not sure what each of the settings mean?</a></small>
+
+        </div>
+        <div>
+            <input type="hidden" id="stage" name="stage" value="proxmox_configuration">
+            <div style="display: flex; flex-direction: column; justify-self: center; margin: 50px;">
+
+                <!-- Authentication -->
+                <div style="opacity: 70%;">
+                    <h5 style="margin-bottom: 10px;">Authentication</h5>
+                    <div style="width: 100%; background: var(--main-border); height: 2px;"></div>
+                </div>
+
+                <div class="input_boxes">
+                    <h3>Proxmox Node</h3>
+                    <input type="text" placeholder="main_node" id="proxmox_node" name="proxmox_node">
+                </div>
+                <div class="input_boxes">
+                    <h3>Proxmox Hostname</h3>
+                    <input type="text" placeholder="192.168.10.1" id="proxmox_hostname" name="proxmox_hostname">
+                </div>
+                <div class="input_boxes">
+                    <h3>Proxmox Username</h3>
+                    <input type="text" placeholder="selfvmhost_backend" id="proxmox_username" name="proxmox_username">
+                </div>
+                <div class="input_boxes">
+                    <h3>Proxmox Token Name</h3>
+                    <input type="text" placeholder="backend" id="proxmox_token" name="proxmox_token">
+                </div>
+                <div class="input_boxes">
+                    <h3>Proxmox Token Value</h3>
+                    <input type="text" placeholder="be-712355515d1..." id="proxmox_token_value"
+                        name="proxmox_token_value">
+                </div>
+
+                <!-- Services customization -->
+                <div style="opacity: 70%;">
+                    <h5 style="margin-bottom: 10px; margin-top: 45px;">Services customization</h5>
+                    <div style="width: 100%; background: var(--main-border); height: 2px;"></div>
+                </div>
+                <div class="input_boxes">
+                    <h3>Proxmox Token Prefix</h3>
+                    <input type="text" placeholder="customer" id="proxmox_prefix" name="proxmox_prefix">
+                </div>
+                <div class="input_boxes">
+                    <h3>Proxmox VMID Range</h3>
+                    <input type="text" placeholder="400-500" id="proxmox_vmidrange" name="proxmox_vmidrange">
+                </div>
+
+                <div class="input_boxes" style="margin-top: 25px;">
+                    <h3>Proxmox OS Storage</h3>
+
+                    <input type="text" id="template_name" placeholder="Display name for the template e.g. Debian 13">
+                    <input type="text" id="template_codename" placeholder="Codename for the template e.g. debian13">
+                    <input type="number" id="template_vmid" placeholder="VMID of the template e.g. 1000">
+
+                    <button style="width: fit-content; font-size: 1rem;" onclick="addTemplate()">Add template</button>
+
+                    <div id="template_list" class="template_list">
+                        <h3>Templates</h3>
+                        <p id="empty_message">No templates added yet.</p>
+                    </div>
+                </div>
+
+                <button style="padding: 10px; margin-top: 35px; align-self: flex-end; width: fit-content; font-size: 1.35rem;" onClick="sendStage()">></button>
+            </div>
+        </div>
+    </div>
+</body>
+<script>
+    window.templates = [];
+
+    function addTemplate() {
+        const template_name = document.getElementById("template_name");
+        const template_codename = document.getElementById("template_codename");
+        const template_vmid = document.getElementById("template_vmid");
+
+        window.templates.push({
+            display_name: template_name.value.trim(),
+            codename: template_codename.value.trim(),
+            vmid: template_vmid.value.trim()
+        });
+
+        template_name.value = "";
+        template_codename.value = "";
+        template_vmid.value = "";
+
+        renderTemplates();
+    }
+
+    function deleteTemplate(vmid) {
+        window.templates = window.templates.filter(template => template.vmid !== vmid);
+        renderTemplates();
+    }
+
+    function renderTemplates() {
+        const list = document.getElementById("template_list");
+        list.innerHTML = "<h3>Templates</h3>";
+
+        if (window.templates.length == 0) {
+            list.innerHTML += "<p>No templates added yet.</p>";
+        }
+
+        window.templates.forEach(template => {
+            const item = document.createElement("div");
+            item.className = "template_item";
+
+            const info = document.createElement("div");
+            info.className = "template_info";
+
+            const name = document.createElement("strong");
+            name.textContent = template.codename;
+
+            const id = document.createElement("small");
+            id.textContent = `VMID: ${template.vmid}`;
+
+            info.append(name, id);
+
+            // remove button
+            const remove = document.createElement("button");
+            remove.className = "delete_template";
+            remove.textContent = "Remove";
+            remove.onclick = () => deleteTemplate(template.vmid);
+            item.append(info, remove);
+            list.appendChild(item);
+        });
+    }
+</script>
+<script src="install.js"></script>
+</html>

@@ -1,0 +1,61 @@
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SelfVMHost - Installation (4)</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles/install.css">
+</head>
+
+<body>
+    <div class="window">
+        <div style="display: flex; flex-direction: column; margin-inline: 50px; margin-top: 20px;">
+            <h3>(4/5)</h3>
+            <h1 style="margin: 0 0 10px 0;">SelfVMHost - Cloudflare Setup</h1>
+            <small style="background: var(--main-bg); width: fit-content; padding: 10px; border: 1px solid var(--main-border); border-radius: 10px;">Cloudflare Tunnel Configuration</small>
+
+            <h4 style="margin-top: 25px;"><a href="./knowledge_base/cloudflare.html" target="_blank" style="margin-left: 2.5px; color: var(--main-text) !important;">Read this step-by-step guide before proceeding</a></h4>
+        </div>
+        <div>
+            <input type="hidden" id="stage" name="stage" value="cloudflare_setup">
+            <div style="display: flex; flex-direction: column; justify-self: center; margin: 50px;">
+
+                <!-- Authentication -->
+                <div style="opacity: 70%;">
+                    <h5 style="margin-bottom: 10px;">Authentication</h5>
+                    <div style="width: 100%; background: var(--main-border); height: 2px;"></div>
+                </div>
+
+                <div class="input_boxes">
+                    <h3>Cloudflare API Key</h3>
+                    <input type="text" placeholder="8f3a2c9d7e1b4a6f9c0d2e5b7a8f1c3d" id="cloudflare_api" name="cloudflare_api">
+                </div>
+                <div class="input_boxes">
+                    <h3>Cloudflare Account ID</h3>
+                    <input type="text" placeholder="4b7e9a2c6d1f8e3b5a0c9d2f7e6b1a45" id="cloudflare_accountid" name="cloudflare_accountid">
+                </div>
+                <div class="input_boxes">
+                    <h3>Cloudflare Zone ID</h3>
+                    <input type="text" placeholder="9c2f5a8b1d6e4f0a7b3c9d2e5f8a1b64" id="cloudflare_zoneid" name="cloudflare_zoneid">
+                </div>
+                <div class="input_boxes">
+                    <h3>Cloudflare Tunnel ID</h3>
+                    <input type="text" placeholder="7d3e9f21-8a4c-4b6d-9e2f-1c5a7b8d3f60" id="cloudflare_tunnelid" name="cloudflare_tunnelid">
+                </div>
+                <div class="input_boxes">
+                    <h3>Cloudflare Domain</h3>
+                    <input type="text" placeholder="mydomain.com" id="cloudflare_domain" name="cloudflare_domain">
+                </div>
+
+                <button style="padding: 10px; margin-top: 35px; align-self: flex-end; width: fit-content; font-size: 1.35rem;" onClick="sendStage()">></button>
+            </div>
+        </div>
+    </div>
+<script src="install.js"></script>
+</body>
+</html>

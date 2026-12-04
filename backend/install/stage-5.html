@@ -1,0 +1,77 @@
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SelfVMHost - Installation (5)</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles/install.css">
+</head>
+
+<body>
+    <div class="window">
+        <div style="display: flex; flex-direction: column; margin-inline: 50px; margin-top: 20px;">
+            <h3>(5/5)</h3>
+            <h1 style="margin: 0 0 10px 0;">SelfVMHost - Mailing Setup</h1>
+            <small style="background: var(--main-bg); width: fit-content; padding: 10px; border: 1px solid var(--main-border); border-radius: 10px;">Mail configuration</small>        
+            
+            <h2 style="margin-top: 50px; margin-bottom: 0px;">Choose one from the options below:</h2>
+        </div>
+
+        <input type="hidden" id="stage" name="stage" value="mailing_setup">
+        <!-- 3rd party emailing provider - mailtrap.io -->
+        <div>
+            <div style="display: flex; flex-direction: column; justify-self: center; margin: 50px;">
+                <div style="opacity: 70%;">
+                    <h5 style="margin-bottom: 10px;">Mailtrap.io</h5>
+                    <small>If you want to use Mailtrap.io as your SMTP provider, select this option.</small>
+                    <div style="width: 100%; background: var(--main-border); height: 2px; margin-top: 5px;"></div>
+                </div>
+
+                <div class="input_boxes">
+                    <h3>Mailtrap.io API Token</h3>
+                    <input type="text" placeholder="8f3a2c9d7e1b4a6f9c0d2e5b7a8f1c3d" id="mailtrap_api" name="mailtrap_api">
+                </div>
+                <div class="input_boxes">
+                    <h3>Mailtrap.io Email Sender</h3>
+                    <input type="text" placeholder="info@your-domain.com" id="mailtrap_sender" name="mailtrap_sender">
+                </div>
+            </div>
+        </div>
+
+        <!-- SMTP -->
+        <div>
+            <div style="display: flex; flex-direction: column; justify-self: center; margin: 50px;">
+                <div style="opacity: 70%;">
+                    <h5 style="margin-bottom: 10px;">SMTP</h5>
+                    <small>If you prefer to use your own SMTP server/another unlisted email provider, select this option.</small>
+                    <div style="width: 100%; background: var(--main-border); height: 2px; margin-top: 5px;"></div>
+                </div>
+
+                <div class="input_boxes">
+                    <h3>SMTP Host</h3>
+                    <input type="text" placeholder="smtp.google.com" id="smtp_host" name="smtp_host">
+                </div>
+                <div class="input_boxes">
+                    <h3>SMTP Port</h3>
+                    <input type="number" placeholder="465" id="smtp_port" name="smtp_port">
+                </div>
+                <div class="input_boxes">
+                    <h3>SMTP Username</h3>
+                    <input type="text" placeholder="info@your-domain.com" id="smtp_username" name="smtp_username">
+                </div>
+                <div class="input_boxes">
+                    <h3>SMTP Password</h3>
+                    <input type="password" placeholder="**********" id="smtp_password" name="smtp_password">
+                </div>
+                <button style="padding: 10px; margin-top: 35px; align-self: flex-end; width: fit-content; font-size: 1.35rem;" onClick="sendStage()">></button>
+            </div>
+        </div>
+    </div>
+<script src="install.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SelfVMHost - Installation (1)</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles/install.css">
+</head>
+
+<body>
+    <div class="window">
+        <div style="display: flex; flex-direction: column; margin-inline: 50px; margin-top: 20px;">
+            <h3>(1/5)</h3>
+            <h1 style="margin: 0 0 10px 0;">SelfVMHost - Installation</h1>
+            <small
+                style="background: var(--main-bg); width: fit-content; padding: 10px; border: 1px solid var(--main-border); border-radius: 10px;">Database
+                configuration</small>
+        </div>
+
+        <input type="hidden" id="stage" name="stage" value="database_config">
+        <div style="display: flex; flex-direction: column; justify-self: center; margin: 50px;">
+            
+            <div class="error_message" style="display: none;">
+                <p id="error_text"></p>
+            </div>
+
+            <div class="input_boxes">
+                <h3>Database host</h3>
+                <input type="text" placeholder="localhost" id="db_host" name="db_host">
+            </div>
+            <div class="input_boxes">
+                <h3>Database username</h3>
+                <input type="text" placeholder="root" id="db_user" name="db_user">
+            </div>
+            <div class="input_boxes">
+                <h3>Database password</h3>
+                <input type="password" placeholder="***********" id="db_pass" name="db_pass">
+            </div>
+            <div class="input_boxes">
+                <h3>Database name</h3>
+                <input type="text" placeholder="db_selfvmhost" id="db_name" name="db_name">
+                <small>This database has to exist in order to continue</small>
+            </div>
+            <button style="padding: 10px; margin-top: 35px; align-self: flex-end; width: fit-content; font-size: 1.35rem;" onClick="sendStage()">></button>
+        </div>
+    </div>
+
+<script src="install.js"></script>
+</body>
+
+</html>

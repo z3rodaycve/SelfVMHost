@@ -1,0 +1,59 @@
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SelfVMHost - Installation (2)</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles/install.css">
+</head>
+
+<body>
+    <div class="window">
+        <div style="display: flex; flex-direction: column; margin-inline: 50px; margin-top: 20px;">
+            <h3>(2/5)</h3>
+            <h1 style="margin: 0 0 10px 0;">SelfVMHost - Customization</h1>
+            <small
+                style="background: var(--main-bg); width: fit-content; padding: 10px; border: 1px solid var(--main-border); border-radius: 10px;">Brand
+                customization</small>
+        </div>
+
+        <form action="http://localhost/selfvmhost/backend/install/install.php" method="POST">
+            <input type="hidden" id="stage" name="stage" value="brand_customization">
+            <div style="display: flex; flex-direction: column; justify-self: center; margin: 50px;">
+                <div class="input_boxes">
+                    <h3>Brand Name</h3>
+                    <input type="text" placeholder="SelfVMHost" id="brand_name" name="brand_name" value="SelfVMHost">
+                </div>
+                <div class="input_boxes">
+                    <h3>Brand Logo</h3>
+                    <input type="text" placeholder="https://i.imgur.com/image.png" id="brand_logo" name="brand_logo">
+                </div>
+                <div class="input_boxes">
+                    <h3>Panel Domain</h3>
+                    <input type="text" placeholder="mydashboard.selfvmhost.dev" id="panel_domain" name="panel_domain">
+                    <small>Running locally? Use localhost</small>
+                </div>
+                <div class="input_boxes">
+                    <h3>Use HTTPS</h3>
+                    <div style="display: flex; align-content: center; gap: 10px;">
+                        <input type="radio" id="usessl" value="true" name="usessl">
+                        <label for="usessl">Yes</label>
+
+                        <input type="radio" id="usessl" value="false" name="usessl">
+                        <label for="usessl">No</label>
+                    </div>
+                </div>
+                <button
+                    style="padding: 10px; margin-top: 35px; align-self: flex-end; width: fit-content; font-size: 1.35rem;" onClick="sendStage()">></button>
+            </div>
+        </form>
+    </div>
+<script src="install.js"></script>
+</body>
+
+</html>
