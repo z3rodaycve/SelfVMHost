@@ -79,16 +79,31 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
         // tickets limit
         $enable_tickets = filter_var($_POST["enable_tickets"], FILTER_VALIDATE_BOOLEAN);
         $tickets_limit = $_POST["tickets_limit"];
-        
+
         $tickets_sql = "UPDATE `config` SET `ticket_limit` = ?, `enable_tickets` = ?";
         $tickets_stmt = $conn->prepare($tickets_sql);
         $tickets_stmt->bind_param("si", $tickets_limit, $enable_tickets);
-        if ($tickets_stmt->execute()) {
-            createLog("Successfully updated ticket configuration | Enable Tickets: {$enable_tickets}, Tickets Limit: {$tickets_limit}");
-            outputMessage("ok", [["message", "Successfully updated ticket configuration."]], true);
-        } else {
+        if (!$tickets_stmt->execute()) {
             createLog("Could not update ticket configuration | Error: {$tickets_stmt->error}");
             outputMessage("error", [["message", "Could not update ticket configuration. Please try again later."]], true);
+        } else {
+            createLog("Successfully updated ticket configuration | Enable Tickets: {$enable_tickets}, Tickets Limit: {$tickets_limit}");
+            outputMessage("ok", [["message", "Successfully updated ticket configuration."]], true);
+        }
+    } else if (isset($_POST["webftp_endpoint"]) || isset($_POST["phpmyadmin_endpoint"])) {
+        // update webftp/phpmyadmin endpoints
+        $webftp_endpoint = trim($_POST["webftp_endpoint"]);
+        $phpmyadmin_endpoint = trim($_POST["phpmyadmin_endpoint"]);
+
+        $update_sql = "UPDATE `config` SET `webftp_endpoint` = ?, `phpmyadmin_endpoint` = ?";
+        $update_stmt = $conn->prepare($update_sql);
+        $update_stmt->bind_param("ss", $webftp_endpoint, $phpmyadmin_endpoint);
+        if (!$update_stmt->execute()) {
+            createLog("Could not update service endpoints configuration | Requested WebFTP Endpoint: {$webftp_endpoint}, Requested PHPMyAdmin Endpoint: {$phpmyadmin_endpoint}");
+            outputMessage("error", [["message", "Could not update service endpoints configuration."]], true);
+        } else {
+            createLog("Successfully updated service endpoints configuration | WebFTP Endpoint: {$webftp_endpoint}, PHPMyAdmin Endpoint: {$phpmyadmin_endpoint}");
+            outputMessage("ok", [["message", "Successfully updated service endpoints configuration."]], true);
         }
     } else {
         outputMessage("error", [["message", "Request is missing required parameters. Please try again later."]], true);

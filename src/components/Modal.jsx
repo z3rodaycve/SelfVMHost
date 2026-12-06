@@ -49,6 +49,8 @@ function Modal({ modal_type, data, id, onClose }) {
     const [proxmoxnode_info, setProxmoxNodeInfo] = useState(null);
     const [proxmoxnetwork_stats, setProxmoxNetworkStats] = useState([]);
     const [proxmoxtemplate_stats, setProxmoxTemplateStats] = useState([]);
+    const [webftp_endpoint, setWebFTPEndpoint] = useState('');
+    const [phpmyadmin_endpoint, setPHPMyAdminEndpoint] = useState('');
 
     // Brand/API Customization
     const [brand_name, setBrandName] = useState('');
@@ -207,6 +209,12 @@ function Modal({ modal_type, data, id, onClose }) {
         }
     }
 
+    async function setServiceEndpoints() {
+        const endpoints_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ webftp_endpoint: webftp_endpoint, phpmyadmin_endpoint: phpmyadmin_endpoint }), credentials: "include" });
+        const endpoints_result = await endpoints_response.json();
+        setStatus(endpoints_result.message);
+    }
+
     async function getNodeInfo() {
         const node_response = await fetch("http://localhost/selfvmhost/backend/services/get_nodeinfo.php", { credentials: "include" });
         const node_result = await node_response.json();
@@ -222,7 +230,10 @@ function Modal({ modal_type, data, id, onClose }) {
                 const template_response = await fetch("http://localhost/selfvmhost/backend/services/service_statistics.php", { method: "POST", body: new URLSearchParams({ service_templates: 1 }), credentials: "include" });
                 const template_result = await template_response.json();
                 if (template_result.status === "ok") {
-                    setProxmoxTemplateStats(JSON.parse(template_result.data));
+                    const template_data = JSON.parse(template_result.data);
+                    setProxmoxTemplateStats(template_data);
+                    setPHPMyAdminEndpoint(template_data.phpmyadmin_endpoint);
+                    setWebFTPEndpoint(template_data.webftp_endpoint);
                 }
             }
         }
@@ -1481,6 +1492,26 @@ function Modal({ modal_type, data, id, onClose }) {
                                     <button class="circle" onClick={onClose}><X width="18" /></button>
                                 </div>
                                 <div class="h-2"></div>
+                                
+                                {/* Endpoints (WebFTP, PHPMyAdmin) */}
+                                <div class="bg-(--main-bg) rounded-xl p-4">
+                                    <div class="flex flex-col gap-2">
+                                        <div class="flex items-start justify-between flex-col">
+                                            <p>WebFTP endpoint:</p>
+                                            <input type="text" className="w-full" placeholder="https://webftp.domain.com" value={webftp_endpoint} onChange={(e) => setWebFTPEndpoint(e.target.value)}/>
+                                        </div>
+
+                                        <div class="flex items-start justify-between flex-col">
+                                            <p>PHPMyAdmin endpoint:</p>
+                                            <input type="text" className="w-full" placeholder="https://phpmyadmin.domain.com" value={phpmyadmin_endpoint} onChange={(e) => setPHPMyAdminEndpoint(e.target.value)}/>
+                                        </div>
+
+                                        <button onClick={setServiceEndpoints}>Save changes</button>
+                                    </div>
+                                </div>
+                                <div class="h-2"></div>
+                                
+                                {/* Templates */}
                                 <div class="bg-(--main-bg) rounded-xl p-4">
                                     <div class="flex flex-col gap-1">
                                         <div class="flex items-center justify-between max-sm:flex-col max-sm:gap-2">

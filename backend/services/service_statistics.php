@@ -61,6 +61,8 @@ if (isset($_POST["network_interface"])) {
     
     $data = [
         "templates" => $db_config["template_storage"],
+        "webftp_endpoint" => $db_config["webftp_endpoint"],
+        "phpmyadmin_endpoint" => $db_config["phpmyadmin_endpoint"],
         "most_used" => $row["os_name"],
         "most_used_count" => $row["count"]
     ];
