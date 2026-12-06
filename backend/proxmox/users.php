@@ -11,7 +11,8 @@ require 'config.php';
 use Proxmox\Request;
 use Proxmox\Access;
 
-function create_user($username, $email){
+function create_user($username, $email)
+{
     $pve_username = "{$username}@pve";
     $current_date = date("Y-m-d H:i:s");
     $password = bin2hex(openssl_random_pseudo_bytes(16)); // random password for the proxmox user
@@ -19,22 +20,23 @@ function create_user($username, $email){
     Request::Login(privilegeLogin());
     $access = new Access();
 
+    $db_config = getDBConfig();
+    $proxmox_token_prefix = $db_config['proxmox_token_prefix'];
+    $brand_name = $db_config['brand_name'];
+
     // create a read-only proxmox user
     $user_data = [
         "userid" => $pve_username,
-        "comment" => "[SelfVMHost] Registered on {$current_date}, email: {$email}",
+        "comment" => "[{$brand_name}] Registered on {$current_date}, email: {$email}",
         "password" => $password,
     ];
     $access->createUser($user_data);
 
     // then create API key for this user
     $api_data = [
-        "comment" => "[SelfVMHost] API registered on {$current_date}",
+        "comment" => "[{$brand_name}] API registered on {$current_date}",
         "privsep" => 0,
     ];
-
-    $db_config = getDBConfig();
-    $proxmox_token_prefix = $db_config['proxmox_token_prefix'];
 
     $api_token = $access->createUserToken($pve_username, "{$proxmox_token_prefix}_{$username}", $api_data);
     $api_token_id = explode('!', $api_token->data->{'full-tokenid'})[1];
@@ -43,7 +45,8 @@ function create_user($username, $email){
     return [$api_token_id, $api_token_value];
 }
 
-function delete_user($username){
+function delete_user($username)
+{
     $pve_username = "{$username}@pve";
     $current_date = date("Y-m-d H:i:s");
     $password = bin2hex(openssl_random_pseudo_bytes(16)); // random password for the proxmox user
@@ -54,4 +57,3 @@ function delete_user($username){
     $delete_status = $access->deleteUser($pve_username);
     return $delete_status;
 }
-?>
