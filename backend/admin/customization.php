@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
     $db_config = json_encode(getDBConfig());
     outputMessage("ok", [["message", "Successfully fetched database config."], ["data", $db_config]], true);
 } else if ($_SERVER['REQUEST_METHOD'] == "POST") {
-    if (isset($_POST["brand_name"]) || isset($_POST["brand_logo"]) || isset($_POST["whois_api"])) {
+    if (isset($_POST["brand_name"]) && isset($_POST["brand_logo"]) && isset($_POST["whois_api"])) {
         $brand_name = $_POST["brand_name"];
         $brand_logo = $_POST["brand_logo"];
         $whois_api = hash_contents($_POST["whois_api"]);
@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
             createLog("Failed to update brand personalization | Error: {$change_stmt->error}");
             outputMessage("error", [["message", "Failed to update brand personalization. Please try again later."]], true);
         }
-    } else if (isset($_POST["smtp_host"]) || isset($_POST["smtp_port"]) || isset($_POST["smtp_username"]) || isset($_POST["smtp_password"])) {
+    } else if (isset($_POST["smtp_host"]) && isset($_POST["smtp_port"]) && isset($_POST["smtp_username"]) && isset($_POST["smtp_password"])) {
         $smtp_host = $_POST["smtp_host"];
         $smtp_port = (int)$_POST["smtp_port"];
         $smtp_username = $_POST["smtp_username"];
@@ -61,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
             createLog("Failed to update email configuration | Error: {$change_stmt->error}");
             outputMessage("error", [["message", "Failed to update email configuration. Please try again later."]], true);
         }
-    } else if (isset($_POST["mailtrap_api"]) || isset($_POST["mailtrap_sender"])) {
+    } else if (isset($_POST["mailtrap_api"]) && isset($_POST["mailtrap_sender"])) {
         $mailtrap_api = hash_contents($_POST["mailtrap_api"]);
         $mailtrap_sender = $_POST["mailtrap_sender"];
 
@@ -75,7 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
             createLog("Failed to update email configuration | Error: {$change_stmt->error}");
             outputMessage("error", [["message", "Failed to update email configuration. Please try again later."]], true);
         }
-    } else if (isset($_POST["enable_tickets"]) || isset($_POST["tickets_limit"])) {
+    } else if (isset($_POST["enable_tickets"]) && isset($_POST["tickets_limit"])) {
         // tickets limit
         $enable_tickets = filter_var($_POST["enable_tickets"], FILTER_VALIDATE_BOOLEAN);
         $tickets_limit = $_POST["tickets_limit"];
@@ -90,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
             createLog("Successfully updated ticket configuration | Enable Tickets: {$enable_tickets}, Tickets Limit: {$tickets_limit}");
             outputMessage("ok", [["message", "Successfully updated ticket configuration."]], true);
         }
-    } else if (isset($_POST["webftp_endpoint"]) || isset($_POST["phpmyadmin_endpoint"])) {
+    } else if (isset($_POST["webftp_endpoint"]) && isset($_POST["phpmyadmin_endpoint"])) {
         // update webftp/phpmyadmin endpoints
         $webftp_endpoint = trim($_POST["webftp_endpoint"]);
         $phpmyadmin_endpoint = trim($_POST["phpmyadmin_endpoint"]);
@@ -104,6 +104,57 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
         } else {
             createLog("Successfully updated service endpoints configuration | WebFTP Endpoint: {$webftp_endpoint}, PHPMyAdmin Endpoint: {$phpmyadmin_endpoint}");
             outputMessage("ok", [["message", "Successfully updated service endpoints configuration."]], true);
+        }
+    } else if (isset($_POST["template_name"]) && isset($_POST["template_codename"]) && isset($_POST["template_vmid"])) {
+        // create a new template
+        $db_config = getDBConfig();
+        $template_storage = $db_config["template_storage"];
+        $templates = json_decode($template_storage, true);
+
+        // if templates is not array (no records), initialise a new array
+        if (!is_array($templates)) {
+            $templates = [];
+        }
+
+        // add a new template
+        $templates[] = [
+            "display_name" => $_POST["template_name"],
+            "codename" => $_POST["template_codename"],
+            "vmid" => $_POST["template_vmid"]
+        ];
+
+        $template_storage = json_encode($templates);
+        
+        // save it back to database
+        $save_sql = "UPDATE `config` SET `template_storage` = ?";
+        $save_stmt = $conn->prepare($save_sql);
+        $save_stmt->bind_param("s", $template_storage);
+        if (!$save_stmt->execute()) {
+            outputMessage("error", [["message", "Could not update template storage. Please try again later."]], true);
+        } else {
+            outputMessage("ok", [["message", "Successfully created template."]], true);
+        }
+    } else if (isset($_POST["template_delete"]) && isset($_POST["template_codename"])) {
+        $db_config = getDBConfig();
+        $template_storage = $db_config["template_storage"];
+        $templates = json_decode($template_storage, true);
+
+        $template_codename = $_POST["template_codename"];
+
+        // find and remove the template
+        $templates = array_values(array_filter($templates, function ($template) use ($template_codename) {
+            return $template["codename"] !== $template_codename;
+        }));
+
+        $template_storage = json_encode($templates);
+        // save back to database
+        $save_sql = "UPDATE `config` SET `template_storage` = ?";
+        $save_stmt = $conn->prepare($save_sql);
+        $save_stmt->bind_param("s", $template_storage);
+        if (!$save_stmt->execute()) {
+            outputMessage("error", [["message", "Could not update template storage. Please try again later."]], true);
+        } else {
+            outputMessage("ok", [["message", "Successfully deleted template #{$template_codename}"]], true);
         }
     } else {
         outputMessage("error", [["message", "Request is missing required parameters. Please try again later."]], true);

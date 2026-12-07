@@ -51,6 +51,11 @@ function Modal({ modal_type, data, id, onClose }) {
     const [proxmoxtemplate_stats, setProxmoxTemplateStats] = useState([]);
     const [webftp_endpoint, setWebFTPEndpoint] = useState('');
     const [phpmyadmin_endpoint, setPHPMyAdminEndpoint] = useState('');
+    
+    // Proxmox Service Templates
+    const [template_name, setTemplateName] = useState('');
+    const [template_codename, setTemplateCodeName] = useState('');
+    const [template_vmid, setTemplateVMID] = useState('');
 
     // Brand/API Customization
     const [brand_name, setBrandName] = useState('');
@@ -215,6 +220,18 @@ function Modal({ modal_type, data, id, onClose }) {
         setStatus(endpoints_result.message);
     }
 
+    async function createTemplate() {
+        const template_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ template_name: template_name, template_codename: template_codename, template_vmid: template_vmid }), credentials: "include"});
+        const template_result = await template_response.json();
+        setStatus(template_result.message);
+    }
+
+    async function deleteTemplate(codename) {
+        const template_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ template_delete: true, template_codename: codename }), credentials: "include"});
+        const template_result = await template_response.json();
+        setStatus(template_result.message);
+    }
+
     async function getNodeInfo() {
         const node_response = await fetch("http://localhost/selfvmhost/backend/services/get_nodeinfo.php", { credentials: "include" });
         const node_result = await node_response.json();
@@ -226,12 +243,13 @@ function Modal({ modal_type, data, id, onClose }) {
                     proxmoxnetwork_stats[interface_obj] = await getServiceStatistics(network.interface);
                     setProxmoxNetworkStats({ ...proxmoxnetwork_stats });
                 });
-            } else if (modal == "service_templates") {
+            } else if (modal == "service_templates" || modal == "create_vm" || modal == "create_webhost") {
                 const template_response = await fetch("http://localhost/selfvmhost/backend/services/service_statistics.php", { method: "POST", body: new URLSearchParams({ service_templates: 1 }), credentials: "include" });
                 const template_result = await template_response.json();
                 if (template_result.status === "ok") {
                     const template_data = JSON.parse(template_result.data);
                     setProxmoxTemplateStats(template_data);
+                    setVmOS(template_data.most_used);
                     setPHPMyAdminEndpoint(template_data.phpmyadmin_endpoint);
                     setWebFTPEndpoint(template_data.webftp_endpoint);
                 }
@@ -389,7 +407,7 @@ function Modal({ modal_type, data, id, onClose }) {
         const logconfig_request = await fetch("http://localhost/selfvmhost/backend/admin/logs.php", { method: "POST", body: new URLSearchParams({ log_retention: log_retention }), credentials: "include" });
         const logconfig_result = await logconfig_request.json();
 
-        if (logconfig_result.status){
+        if (logconfig_result.status) {
             setStatus(logconfig_result.message);
         }
     }
@@ -403,6 +421,7 @@ function Modal({ modal_type, data, id, onClose }) {
                 break;
 
             case "create_vm":
+                getNodeInfo();
                 changeNodeInfo("create_vm");
                 break;
 
@@ -413,6 +432,7 @@ function Modal({ modal_type, data, id, onClose }) {
                 break;
 
             case "create_webhost":
+                getNodeInfo();
                 changeNodeInfo("create_webhost");
                 break;
 
@@ -1118,11 +1138,16 @@ function Modal({ modal_type, data, id, onClose }) {
                                                 <div class="flex items-center justify-between max-sm:flex-col">
                                                     <p>OS:</p>
                                                     <div class="flex items-center gap-3">
-                                                        <input type="radio" id="ostype" name="vm_os" value="debian13" checked={vm_os === "debian13"} onChange={(e) => setVmOS(e.target.value)} />
-                                                        <label htmlFor="debian13">Debian 13</label>
+                                                        {proxmoxtemplate_stats.templates && Object.entries(JSON.parse(proxmoxtemplate_stats.templates)).reduce((os, [key, template]) => {
+                                                            os.push(
+                                                                <div key={template.vmid} className="flex items-center gap-3">
+                                                                    <input type="radio" id={template.codename} name="vm_os" value={template.codename} checked={vm_os == template.codename} onChange={(e) => setVmOS(e.target.value)}/>
+                                                                    <label htmlFor={template.codename}>{template.display_name}</label>
+                                                                </div>
+                                                            );
 
-                                                        <input type="radio" id="ostype" name="vm_os" value="fedora44" checked={vm_os === "fedora44"} onChange={(e) => setVmOS(e.target.value)} />
-                                                        <label htmlFor="debian13">Fedora Workstation 44</label>
+                                                            return os;
+                                                        }, [])}
                                                     </div>
                                                 </div>
                                             </div>
@@ -1492,25 +1517,25 @@ function Modal({ modal_type, data, id, onClose }) {
                                     <button class="circle" onClick={onClose}><X width="18" /></button>
                                 </div>
                                 <div class="h-2"></div>
-                                
+
                                 {/* Endpoints (WebFTP, PHPMyAdmin) */}
                                 <div class="bg-(--main-bg) rounded-xl p-4">
                                     <div class="flex flex-col gap-2">
                                         <div class="flex items-start justify-between flex-col">
                                             <p>WebFTP endpoint:</p>
-                                            <input type="text" className="w-full" placeholder="https://webftp.domain.com" value={webftp_endpoint} onChange={(e) => setWebFTPEndpoint(e.target.value)}/>
+                                            <input type="text" className="w-full" placeholder="https://webftp.domain.com" value={webftp_endpoint} onChange={(e) => setWebFTPEndpoint(e.target.value)} />
                                         </div>
 
                                         <div class="flex items-start justify-between flex-col">
                                             <p>PHPMyAdmin endpoint:</p>
-                                            <input type="text" className="w-full" placeholder="https://phpmyadmin.domain.com" value={phpmyadmin_endpoint} onChange={(e) => setPHPMyAdminEndpoint(e.target.value)}/>
+                                            <input type="text" className="w-full" placeholder="https://phpmyadmin.domain.com" value={phpmyadmin_endpoint} onChange={(e) => setPHPMyAdminEndpoint(e.target.value)} />
                                         </div>
 
                                         <button onClick={setServiceEndpoints}>Save changes</button>
                                     </div>
                                 </div>
                                 <div class="h-2"></div>
-                                
+
                                 {/* Templates */}
                                 <div class="bg-(--main-bg) rounded-xl p-4">
                                     <div class="flex flex-col gap-1">
@@ -1536,23 +1561,41 @@ function Modal({ modal_type, data, id, onClose }) {
                                                             if (proxmoxtemplate_stats) {
                                                                 let template_rows = [];
 
-                                                                Object.entries(JSON.parse(proxmoxtemplate_stats.templates)).forEach(([template, id]) => {
+                                                                Object.entries(JSON.parse(proxmoxtemplate_stats.templates)).forEach(([id, template]) => {
                                                                     template_rows.push(
-                                                                        <tr key={template} className="max-sm:text-sm">
-                                                                            <td>{template}</td>
-                                                                            <td>{id}</td>
-                                                                            <td><a class="link cursor-pointer">{proxmoxtemplate_stats.most_used_count}x</a></td>
-                                                                            <td><button>Edit</button></td>
+                                                                        <tr key={template.codename} className="max-sm:text-sm">
+                                                                            <td>{template.display_name}</td>
+                                                                            <td>{template.vmid}</td>
+                                                                            <td><a class="link cursor-pointer">{proxmoxtemplate_stats.most_used == template.codename ? `${proxmoxtemplate_stats.most_used_count}x` : "0x"}</a></td>
+                                                                            <td className="flex gap-2"><button onClick={() => deleteTemplate(template.codename)}>Remove</button></td>
                                                                         </tr>
                                                                     );
                                                                 });
-
                                                                 return template_rows;
                                                             }
                                                         })()}
                                                     </tbody>
                                                 </table>
                                             </div>
+                                        </div>
+                                        <div className="h-0.5 bg-current/10 mt-5 mb-10">
+                                            <small className="text-current/20">Create a new template</small>
+                                        </div>
+                                        <div className="flex flex-col gap-2.5">
+                                            <div>
+                                                <p>Template Name</p>
+                                                <input className="w-full" type="text" placeholder="Debian 13" value={template_name} onChange={(e) => setTemplateName(e.target.value)}/>
+                                            </div>
+                                            <div>
+                                                <p>Template Codename</p>
+                                                <input className="w-full" type="text" placeholder="debian13" value={template_codename} onChange={(e) => setTemplateCodeName(e.target.value)}/>
+                                                <small className="text-current/40">Internal name for the template</small>
+                                            </div>
+                                            <div>
+                                                <p>Template VMID</p>
+                                                <input className="w-full" type="number" placeholder="1000" value={template_vmid} onChange={(e) => setTemplateVMID(e.target.value)}/>
+                                            </div>
+                                            <button onClick={createTemplate}>Create a new template</button>
                                         </div>
                                     </div>
                                 </div>
