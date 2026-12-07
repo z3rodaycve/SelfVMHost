@@ -159,9 +159,8 @@ function Modal({ modal_type, data, id, onClose }) {
 
         let service_response;
         if (service_type == "web_hosting") {
-            const os = "debian13";
             const friendly_name = web_domain.length > 1 ? web_domain : vm_friendlyname;
-            service_response = await fetch("http://localhost/selfvmhost/backend/create_service.php", { method: "POST", body: new URLSearchParams({ service_owner: service_owner, service_type: service_type, vcpu: vm_vcpu, cpu_sockets: vm_cpusocket, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, iso: os, vm_friendlyname: friendly_name, domain_name: web_domain }), credentials: "include" });
+            service_response = await fetch("http://localhost/selfvmhost/backend/create_service.php", { method: "POST", body: new URLSearchParams({ service_owner: service_owner, service_type: service_type, vcpu: vm_vcpu, cpu_sockets: vm_cpusocket, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, iso: vm_os, vm_friendlyname: friendly_name, domain_name: web_domain }), credentials: "include" });
         } else {
             service_response = await fetch("http://localhost/selfvmhost/backend/create_service.php", { method: "POST", body: new URLSearchParams({ service_owner: service_owner, service_type: service_type, vcpu: vm_vcpu, cpu_sockets: vm_cpusocket, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, iso: vm_os, vm_friendlyname: vm_friendlyname }), credentials: "include" });
         }
@@ -1286,6 +1285,25 @@ function Modal({ modal_type, data, id, onClose }) {
                                                     </div>
                                                 </div>
                                             </div>
+
+                                            <div class="my-4">
+                                                <div class="flex items-center justify-between max-sm:flex-col">
+                                                    <p>OS:</p>
+                                                    <div class="flex items-center gap-3">
+                                                        {proxmoxtemplate_stats.templates && Object.entries(JSON.parse(proxmoxtemplate_stats.templates)).reduce((os, [key, template]) => {
+                                                            os.push(
+                                                                <div key={template.vmid} className="flex items-center gap-3">
+                                                                    <input type="radio" id={template.codename} name="vm_os" value={template.codename} checked={vm_os == template.codename} onChange={(e) => setVmOS(e.target.value)}/>
+                                                                    <label htmlFor={template.codename}>{template.display_name}</label>
+                                                                </div>
+                                                            );
+
+                                                            return os;
+                                                        }, [])}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
                                             <div class="mt-2 w-full h-0.5 bg-white/10"></div>
                                         </div>
 
