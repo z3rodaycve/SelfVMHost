@@ -1,0 +1,80 @@
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SelfVMHost - Cloudflare Knowledgebase</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="../styles/install.css">
+</head>
+<style>
+    img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        object-fit: contain;
+    }
+</style>
+<body>
+    <div class="window">
+        <div style="display: flex; flex-direction: column; margin-inline: 50px; margin-top: 30px;">
+            <h1 style="margin: 0 0 10px 0;">SelfVMHost - Cloudflare Knowledgebase</h1>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; width: 50vw; margin-inline: 100px;"
+            id="cloudflare_apikey">
+            <h3>I. What is a Cloudflare API Token and how do I get one?</h3>
+
+            <div>
+                <p>Since SelfVMHost uses Cloudflare Tunnels for port forwarding (so you don't have to open ports
+                    on your router), SelfVMHost has to perform a few actions in your Cloudflare dashboard.</p>
+                <p>Cloudflare API Keys allow SelfVMHost to send requests and execute actions automatically - this allows us to automatically create/edit forwarding rules within your Cloudflare Tunnel.</p>
+                <p>Creating your own Cloudflare API key is pretty straightforward, just follow this <a
+                        href="https://developers.cloudflare.com/fundamentals/api/get-started/create-token/">official
+                        guide</a> from Cloudflare.</p>
+            </div>
+
+            <div class="window" style="padding: 20px;">
+                <p><b>Important:</b> Do not forget to set <code>Zone.DNS, Account.Cloudflare Tunnel</code> permissions for the API key.</p>
+                <p>Otherwise SelfVMHost won't be able to add/edit forwarding rules in your Cloudflare Tunnel.</p>
+            </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; width: 50vw; margin-inline: 100px; margin-top: 50px;"
+            id="cloudflare_acc_zone_id">
+            <div style="width: 100%; background: var(--main-border); height: 2px;"></div>
+            <h3>II. How do I get my Cloudflare Account ID / Cloudflare Zone ID?</h3>
+            <div>
+                <p>You can follow this <a
+                        href="https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/">official
+                        guide</a> from Cloudflare to find both your Account ID and Zone ID.</p>
+                <p>Don't forget to select the domain you want to use for port forwarding in your Cloudflare Dashboard (e.g. your_domain.com => example service with port forwarding service-2330.your_domain.com)</p>
+            </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; width: 50vw; margin-inline: 100px; margin-top: 50px; margin-bottom: 50px;"
+            id="cloudflare_tunnel">
+            <div style="width: 100%; background: var(--main-border); height: 2px;"></div>
+            <h3>III. What is Cloudflare Tunnel and how do I get Cloudflare Tunnel ID?</h3>
+
+            <p>Cloudflare Tunnel is a service provided by Cloudflare that allows you to run a "tunnel" client service on your host. This way we can securely forward local network traffic to the outside world using your domain.</p>
+            <p>You can follow <a href="https://developers.cloudflare.com/tunnel/get-started/">this guide</a> to create your
+                own Cloudflare Tunnel.</p>
+
+            <img src="./img/cloudflare_tunnel.webp" alt="" style="width: 50rem;">
+            <small>Do NOT FORGET to copy your Cloudflare Tunnel ID</small>
+
+            <p>To make our Cloudflare Tunnel "alive", we have to host the tunnel client somewhere.</p>
+            <div>
+                <p>The simplest solution is to create a container/VM inside of your Proxmox node that will run 24/7 handling Cloudflare Tunnel connections (1vCPU, 2GB RAM is plenty of resources).</p>
+                <p>If you don't know how to create virtual machine/container in Proxmox <a href="https://www.starwindsoftware.com/blog/first-virtual-machine-in-proxmox/">click here</a>.</p>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

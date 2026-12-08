@@ -1,0 +1,46 @@
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SelfVMHost - Installation Completed</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles/install.css">
+</head>
+
+<body>
+    <div class="window">
+        <div style="display: flex; flex-direction: column; margin-inline: 50px; margin-top: 20px;">
+            <h1 style="margin: 20px 0 10px 0;">SelfVMHost - Administrator account</h1>
+            <small>In order to have access to the sweet-administrator panel, you need to have an account.</small>
+        </div>
+
+        <input type="hidden" id="stage" name="stage" value="admin_account">
+        <div>
+            <div style="display: flex; flex-direction: column; justify-self: center; margin: 50px;">
+                <div class="error_message" style="display: none;">
+                    <p id="error_text"></p>
+                </div>
+                <div class="input_boxes">
+                    <h3>Username</h3>
+                    <input type="text" placeholder="Administrator" id="account_username" name="account_username">
+                </div>
+                <div class="input_boxes">
+                    <h3>E-mail</h3>
+                    <input type="text" placeholder="admin@your-domain.com" id="account_email" name="account_email">
+                </div>
+                <div class="input_boxes">
+                    <h3>Password</h3>
+                    <input type="password" placeholder="************" id="account_password" name="account_password">
+                </div>
+                <button style="padding: 10px; margin-top: 35px; align-self: flex-end; width: fit-content; font-size: 1.35rem;" onClick="sendStage()">></button>
+            </div>
+        </div>
+    </div>
+<script src="install.js"></script>
+</body>
+</html>

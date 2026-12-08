@@ -1,0 +1,139 @@
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SelfVMHost - Proxmox Knowledgebase</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="../styles/install.css">
+</head>
+<style>
+    img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        object-fit: contain;
+    }
+</style>
+<body>
+    <div class="window">
+        <div style="display: flex; flex-direction: column; margin-inline: 50px; margin-top: 30px;">
+            <h1 style="margin: 0 0 10px 0;">SelfVMHost - Proxmox Knowledgebase</h1>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; width: 50vw; margin-inline: 100px;"
+            id="proxmox_node">
+            <h3>I. What is Proxmox Node & what should I enter?</h3>
+
+            <img src="img/proxmox_node.webp" style="width: 50rem;">
+            <small>In our example, we have 3 Proxmox Nodes (hpe-loc, hpe-redundant-2, hpe-redundant-3)</small>
+            <p>A Proxmox Node is a single physical server/computing unit running Proxmox PVE. To ensure that services are hosted on the correct Proxmox Node specify which node to use.</p>
+            <p>Unfortunately as of v1.0.0, it is not possible to use multiple Proxmox Nodes and choose between them.</p>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; width: 50vw; margin-inline: 100px;"
+            id="proxmox_node">
+            <div style="width: 100%; background: var(--main-border); height: 2px;"></div>
+            <h3>II. What is Proxmox Hostname?</h3>
+
+            <p>Proxmox hostname is the IP address/domain name of your Promox PVE instance (running on port :8006).</p>
+            <small>For example: 192.168.10.1</small>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; width: 50vw; margin-inline: 100px;"
+            id="proxmox_node">
+            <div style="width: 100%; background: var(--main-border); height: 2px; margin-top: 25px;"></div>
+            <h3>III. What is Proxmox Username / Proxmox Token Name / Token Value?</h3>
+
+            <p>In order for SelfVMHost to access your Proxmox instance, we need API access to your Proxmox PVE.</p>
+            <p>We will need to create a new Proxmox user, create a new API token for that user, and then assign required permissions.</p>
+
+            <div style="margin-left: 20px;">
+                <h4>I. Creating a new user</h4>
+                <small>To create a new user, navigate to Datacenter > Perrmissions > Users, and then click on <b>Add</b> button</small>
+                <p>To make sure your user works with SelfVMHost, select the following realm option below before creating the user:</p>
+                <code>Realm: Proxmox VE authentication server (REQUIRED)</code>
+                
+                <img src="img/proxmox_newuser.webp" alt="" style="width: 50rem; margin-top: 20px;">
+            </div>
+            <div style="margin-left: 20px;">
+                <div style="width: 100%; background: var(--main-border); height: 1px;"></div>
+                <h4>II. Creating a new user API token</h4>
+                <small>To create a new API token go to Datacenter > Permissions > API Tokens, and then click on <b>Add</b> button</small>
+                <p>Select your newly created user, enter a TOKEN ID (to identify your API token), and make sure to <b>TURN OFF</b> Privilege Separation.</p>
+
+                <img src="img/proxmox_newtoken.webp" alt="" style="width: 50rem; margin-block: 20px;">
+                <small>After creating your API Token, save its value somewhere safe.</small>
+            </div>
+            <div style="margin-left: 20px;">
+                <div style="width: 100%; background: var(--main-border); height: 1px;"></div>
+                <h4>III. Assigning required permissions to the user</h4>
+                <p>In order for your API token to work correctly, we need to assign a few required permissions.</p>
+                <p>Assign this following permission:</p>
+                <code>/ [Administrator]</code>
+
+                <img src="img/proxmox_permissions.webp" alt="" style="width: 50rem; margin-block: 20px;">
+                <small>Once everything is configured, enter the required values into the setup process and continue.</small>
+            </div>
+        </div>
+
+        <div style="height: 2px; margin-block: 20px; background-color: var(--main-border);"></div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; width: 50vw; margin-inline: 100px;"
+            id="proxmox_token_prefix">
+            <h3>II. What is the Proxmox Token Prefix?</h3>
+
+            <p>When you create a service for a customer, their account is automatically registered on your Proxmox
+                instance (with username being their on-site username - this allows us to keep track of permissions).</p>
+            <img src="img/proxmox_user.webp" style="width: 50rem;">
+            <small>Example of a newly account registered</small>
+
+            <p>An API token is then generated under the customer's account, using the prefix you specified during the
+                setup process. (e.g. here being "hostcustomer")</p>
+            <img src="img/proxmox_token.webp" style="width: 50rem;">
+        </div>
+
+        <div style="height: 2px; margin-block: 20px; background-color: var(--main-border);"></div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; width: 50vw; margin-inline: 100px; margin-top: 50px;"
+            id="proxmox_vmid_range">
+            <h3>III. What is the Proxmox Service VMID range?</h3>
+
+            <div>
+                <p>The Proxmox Service VMID range defines the range of VMIDs numbers that SelfVMHost can use when
+                    creating services.</p>
+                <p>For example, with a VMID range of 400-500, you can create up to 100 services.</p>
+            </div>
+        </div>
+
+
+        <div style="display: flex; flex-direction: column; gap: 10px; width: 50vw; margin-inline: 100px; margin-top: 50px; margin-bottom: 50px;"
+            id="proxmox_os_storage">
+            <div style="width: 100%; background: var(--main-border); height: 2px;"></div>
+            <h3>IV. What is Proxmox OS Storage?</h3>
+
+            <div>
+                <p>Proxmox OS Storage is basically a collection of operating systems that you can use for your services
+                    (virtual machines / web-hosting)</p>
+                <p>For example, you can offer multiple Linux distros - Debian, Linux MInt, Ubuntu...</p>
+            </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; width: 50vw; margin-inline: 100px; margin-top: 50px; margin-bottom: 50px;"
+            id="proxmox_os_storage">
+            <div style="width: 100%; background: var(--main-border); height: 2px;"></div>
+            <h3>V. How to create a new service template?</h3>
+
+            <div>
+                <p>Service template is a pre-built virtual machine with your selected operating system already installed.</p>
+                <p>This way, customers won't have to wait for the operating system, packages, and other required software to be installed every time they create a new service.</p>
+                <p>Great guide on how to create a Proxmox VM template <a href="https://tcude.net/creating-a-vm-template-in-proxmox/">can be found here</a></p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

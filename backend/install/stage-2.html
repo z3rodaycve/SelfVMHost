@@ -17,14 +17,17 @@
         <div style="display: flex; flex-direction: column; margin-inline: 50px; margin-top: 20px;">
             <h3>(2/5)</h3>
             <h1 style="margin: 0 0 10px 0;">SelfVMHost - Customization</h1>
-            <small
-                style="background: var(--main-bg); width: fit-content; padding: 10px; border: 1px solid var(--main-border); border-radius: 10px;">Brand
-                customization</small>
+            <small style="background: var(--main-bg); width: fit-content; padding: 10px; border: 1px solid var(--main-border); border-radius: 10px;">Brand customization</small>
         </div>
 
-        <form action="http://localhost/selfvmhost/backend/install/install.php" method="POST">
+        <div>
             <input type="hidden" id="stage" name="stage" value="brand_customization">
             <div style="display: flex; flex-direction: column; justify-self: center; margin: 50px;">
+
+                <div class="error_message" style="display: none;">
+                    <p id="error_text"></p>
+                </div>
+
                 <div class="input_boxes">
                     <h3>Brand Name</h3>
                     <input type="text" placeholder="SelfVMHost" id="brand_name" name="brand_name" value="SelfVMHost">
@@ -48,10 +51,9 @@
                         <label for="usessl">No</label>
                     </div>
                 </div>
-                <button
-                    style="padding: 10px; margin-top: 35px; align-self: flex-end; width: fit-content; font-size: 1.35rem;" onClick="sendStage()">></button>
+                <button style="padding: 10px; margin-top: 35px; align-self: flex-end; width: fit-content; font-size: 1.35rem;" onClick="sendStage()">></button>
             </div>
-        </form>
+        </div>
     </div>
 <script src="install.js"></script>
 </body>
