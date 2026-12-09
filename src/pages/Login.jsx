@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import UseCheckSession from '../components/CheckSession.jsx';
@@ -14,6 +14,7 @@ function LoginPage() {
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [brand_name, setBrandName] = useState("");
 
   async function Login() {
     const login_response = await fetch("http://localhost/selfvmhost/backend/login.php", { method: "POST", body: new URLSearchParams({ username: username, password: password }), credentials: "include" });
@@ -28,14 +29,24 @@ function LoginPage() {
       showStatus(false);
     }
   };
-  UseCheckSession();
+
+  useEffect(() => {
+    const checkSession = async () => {
+      UseCheckSession();
+
+      const brand_result = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ get_brand: true }) });
+      const brand_response = await brand_result.json();
+      setBrandName(brand_response.brand_name || "");
+    };
+    checkSession();
+  }, []);
 
   return (
     <>
       <div class="flex justify-center p-4">
         <div class="flex flex-col justify-center window w-[90vw] max-w-150 py-5">
           <div class="flex flex-col items-center">
-            <h1 class="font-bold">SelfVMHost</h1>
+            <h1 class="font-bold">{brand_name}</h1>
             <p>Login to your personal account</p>
           </div>
           {/* Status Message */}

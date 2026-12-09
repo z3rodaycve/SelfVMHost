@@ -143,7 +143,7 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
 
         // find and remove the template
         $templates = array_values(array_filter($templates, function ($template) use ($template_codename) {
-            return $template["codename"] !== $template_codename;
+            return ($template["codename"] ?? null) !== $template_codename;
         }));
 
         $template_storage = json_encode($templates);

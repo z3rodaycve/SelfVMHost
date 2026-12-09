@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import UseCheckSession from '../components/CheckSession.jsx';
@@ -11,6 +11,7 @@ function TwoFactorPage() {
     const [status_message, setStatusMessage] = useState("");
 
     const [otp_code, setOtpCode] = useState("");
+    const [brand_name, setBrandName] = useState("");
 
     async function Login2FA() {
         const login2fa_response = await fetch("http://localhost/selfvmhost/backend/login.php", { method: "POST", body: new URLSearchParams({ twofactor: otp_code.replace(/\s+/g, '') }), credentials: "include" });
@@ -25,13 +26,22 @@ function TwoFactorPage() {
         }
     };
 
-    UseCheckSession();
+    useEffect(() => {
+        const checkSession = async () => {
+            UseCheckSession();
+
+            const brand_result = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ get_brand: true }) });
+            const brand_response = await brand_result.json();
+            setBrandName(brand_response.brand_name || "");
+        };
+        checkSession();
+    }, []);
     return (
         <>
             <div class="flex justify-center p-4">
                 <div class="flex flex-col justify-center window w-[90vw] max-w-150 py-5">
                     <div class="flex flex-col items-center">
-                        <h1 class="font-bold">SelfVMHost</h1>
+                        <h1 class="font-bold">{brand_name}</h1>
                         <p>Two-Factor Verification</p>
                         <small>Check your authenticator app for a OTP and enter it below.</small>
                     </div>

@@ -1,0 +1,2 @@
+RewriteEngine on
+RewriteRule ^\.hidden_creds$ - [R=404,L]

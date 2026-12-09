@@ -19,6 +19,7 @@ function SettingsPage() {
     const [twofactor_secret, setTwoFactorSecret] = useState("");
     const [qr_code, setQRCodeValue] = useState("");
     const [has_twofactor, setHasTwoFactor] = useState(false);
+    const [brand_name, setBrandName] = useState("");
 
     // Login history
     const [login_history, setLoginHistory] = useState('');
@@ -60,7 +61,7 @@ function SettingsPage() {
                 const enable_req = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ twofactor: "enable" }), credentials: "include" });
                 const enable_res = await enable_req.json();
                 if (enable_res.secret) {
-                    setQRCodeValue(`otpauth://totp/admin?secret=${enable_res.secret}&issuer=SelfVMHost`);
+                    setQRCodeValue(`otpauth://totp/${encodeURIComponent(username || "account")}?secret=${enable_res.secret}&issuer=${encodeURIComponent(brand_name)}`);
                     setTwoFactorSecret(enable_res.secret);
                 }
                 status_msg = enable_res.message;
@@ -96,9 +97,16 @@ function SettingsPage() {
         setCurrentPassword("");
         setNewPassword("");
     }
-    
+
     useEffect(() => {
-        saveSettings("check");
+        const fetchSettings = async () => {
+            saveSettings("check");
+
+            const brand_result = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ get_brand: true }) });
+            const brand_response = await brand_result.json();
+            setBrandName(brand_response.brand_name || "");
+        };
+        fetchSettings();
     }, [username]);
     return (
         <>

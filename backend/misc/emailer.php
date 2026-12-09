@@ -56,6 +56,7 @@ function send_email($email_type, $recipient, $data)
 
     // Email Templates
     switch ($email_type) {
+        // Temporary password
         case "temp_password":
             $temp_password = $data["temp_password"];
 
@@ -92,9 +93,11 @@ function send_email($email_type, $recipient, $data)
                 smtp($recipient, $mail_template, "{$db_config['brand_name']}: Temporary password for your account", "Your account is ready!\nHere is your new temporary password: {$temp_password}");
             }
             break;
-
+        
+        // Email confirmation
         case "confirm_email":
             $email_hash = $data["email_hash"];
+            $domain = $data['domain'];
 
             // html template
             $mail_template = file_get_contents(__DIR__ . "/../email_templates/confirm_email.html");
@@ -121,17 +124,19 @@ function send_email($email_type, $recipient, $data)
                     ],
                     'subject'  => "{$db_config['brand_name']}: Confirm your email",
                     'html' => $mail_template,
-                    'text'     => "Hello!\nTo make your account active confirm your email.\nOpen this link in your browser: http://localhost/selfvmhost/backend/register.php?verify_email={$email_hash}"
+                    'text'     => "Hello!\nTo make your account active confirm your email.\nOpen this link in your browser: {$domain}backend/register.php?verify_email={$email_hash}"
                 ];
             } else {
                 // SMTP
-                smtp($recipient, $mail_template, "{$db_config['brand_name']}: Confirm your email", "Hello!\nTo make your account active confirm your email.\nOpen this link in your browser: http://localhost/selfvmhost/backend/register.php?verify_email={$email_hash}");
+                smtp($recipient, $mail_template, "{$db_config['brand_name']}: Confirm your email", "Hello!\nTo make your account active confirm your email.\nOpen this link in your browser: {$domain}backend/register.php?verify_email={$email_hash}");
             }
             break;
-
+        
+        // New service email
         case "new_service":
             $service_type = $data["service_type"];
             $service_uuid = $data["service_uuid"];
+            $url = $data["url"];
 
             $custom_start_msg = '';
             if ($service_type == "Virtual Machine") {
@@ -175,7 +180,8 @@ function send_email($email_type, $recipient, $data)
                 smtp($recipient, $mail_template, "{$db_config["brand_name"]}: New Service #{$service_uuid}", "Good news!\nYou've got assigned a new {{$service_type}} - {{$data['specs']}}.\nOpen this link in your browser: {$url}");
             }
             break;
-
+        
+        // Test email to test out SMTP
         case "test_email":
             // html template
             $mail_template = file_get_contents(__DIR__ . "/../email_templates/test_email.html");
@@ -212,7 +218,7 @@ function send_email($email_type, $recipient, $data)
             break;
 
 
-
+        // Email with service FTP credentials
         case "ftp_password":
             $service_uuid = $data["service_uuid"];
 
@@ -249,7 +255,8 @@ function send_email($email_type, $recipient, $data)
                 smtp($recipient, $mail_template, "{$db_config["brand_name"]}: FTP Access for #{$service_uuid}", "Greetings!\nBelow are your FTP credentials for your new web-hosting service ({$service_uuid}).\nNever share this password.");
             }
             break;
-
+        
+        // Ticket transcript
         case "ticket_transcript":
             $ticket_id = $data["id"];
             $owner = $data["owner"];

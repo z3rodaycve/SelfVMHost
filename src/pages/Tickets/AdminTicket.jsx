@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 
 import TopBar from "../../components/TopBar.jsx";
 import UseCheckSession from '../../components/CheckSession.jsx';
 
 function AdminTicketPage() {
+    const navigate = useNavigate();
     const username = UseCheckSession(); // check for session
     const [allow_page, setAllowPage] = useState(false);
 
