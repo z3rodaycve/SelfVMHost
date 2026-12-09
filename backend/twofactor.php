@@ -10,15 +10,16 @@ $clock = new PSRClock();
 function totp_new_secret($username)
 {
     global $clock;
+
+    require_once __DIR__ . '/proxmox/config.php';
+    $db_config = getDBConfig();
+
     $otp = TOTP::generate($clock);
     $otp->setLabel("{$username}");
-    $otp->setIssuer("SelfVMHost");
+    $otp->setIssuer($db_config['brand_name']);
     $otp->setPeriod(30);
     $otp->setDigits(6);
     return $otp->getSecret();
-
-    // $grCodeUri = $otp->getQrCodeUri("https://api.qrserver.com/v1/create-qr-code/?data=[DATA]&size=300x300&ecc=M", "[DATA]");
-    // echo "<img src='{$grCodeUri}'>";
 }
 
 function totp_verify($secret, $code)
@@ -33,6 +34,3 @@ function totp_verify($secret, $code)
         return false;
     }
 }
-
-// totp_new_secret('admin');
-// totp_verify();

@@ -1,7 +1,7 @@
 <?php
-// if (!defined('is_backend')){
-//     die('Direct access is not permitted.');
-// }
+if (!defined('is_backend')){
+    die('Direct access is not permitted.');
+}
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -45,6 +45,7 @@ function waitForProxmox($nodes, $node, $upid, $timeout = 600)
 
 function createVirtualMachine($node, $username, $uuid, $vmid, $vcpu, $sockets, $ram, $network, $template, $ssh_keys, $system_disk, $scsi_disk = null, $virtio_disk = null, $ide_disk = null, $sata_disk = null)
 {
+    $db_config = getDBConfig();
     $current_date = date("Y-m-d H:i:s");
 
     Request::Login(privilegeLogin());
@@ -62,9 +63,9 @@ function createVirtualMachine($node, $username, $uuid, $vmid, $vcpu, $sockets, $
 
     $clone_vm_data = [
         'newid' => (int)$vmid,
-        'name' => "SelfVMHost-{$vmid}",
+        'name' => "{$db_config['brand_name']}-{$vmid}",
         'full' => 1,
-        'description' => "[SelfVMHost] Virtual Machine created on {$current_date} - UUID: {$uuid}",
+        'description' => "[{$db_config['brand_name']}] Virtual Machine created on {$current_date} - UUID: {$uuid}",
     ];
 
     $clone_vm = $nodes->qemuClone($node, $template, $clone_vm_data);
@@ -240,6 +241,7 @@ function updateSSHKeys($node, $token_id, $token_value, $username, $vmid, $ssh_ke
 
 function createWebHosting($node, $username, $uuid, $user_password, $vmid, $vcpu, $sockets, $ram, $network, $template, $system_disk, $scsi_disk = null, $virtio_disk = null, $ide_disk = null, $sata_disk = null)
 {
+    $db_config = getDBConfig();
     $current_date = date("Y-m-d H:i:s");
 
     Request::Login(privilegeLogin());
@@ -258,9 +260,9 @@ function createWebHosting($node, $username, $uuid, $user_password, $vmid, $vcpu,
     // clone virtual machine for web-hosting
     $clone_vm_data = [
         'newid' => (int)$vmid,
-        'name' => "SelfVMHost-W{$vmid}",
+        'name' => "{$db_config['brand_name']}-W{$vmid}",
         'full' => 1,
-        'description' => "[SelfVMHost] Web-hosting created on {$current_date} - UUID: {$uuid}",
+        'description' => "[{$db_config['brand_name']}] Web-hosting created on {$current_date} - UUID: {$uuid}",
     ];
 
     $clone_vm = $nodes->qemuClone($node, $template, $clone_vm_data);

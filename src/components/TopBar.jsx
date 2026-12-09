@@ -12,24 +12,28 @@ function TopBar({ selected, username }) {
     const [brand_name, setBrandName] = useState();
     const [brand_logo, setBrandLogo] = useState();
 
+    const tabs = [
+        {"tab": "admin_overview", "tab_header": "Admin Overview"},
+        {"tab": "services", "tab_header": "My Services"},
+        {"tab": "settings", "tab_header": "Settings"},
+        {"tab": "help", "tab_header": "Help"}
+    ];
+
     async function checkAdmin() {
         const check_request = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: true }), credentials: 'include' })
         const check_result = await check_request.json();
 
-        if (check_result.status == "ok") {
-            setBrandName(check_result.brand_name);
-            setBrandLogo(check_result.brand_logo);
-
-            setShowAdmin(true);
-        } else {
-            setBrandName(check_result.brand_name);
-            setBrandLogo(check_result.brand_logo);
-        }
+        setBrandName(check_result.brand_name || "");
+        setBrandLogo(check_result.brand_logo || "");
+        setShowAdmin(check_result.status === "ok" && check_result.admin === true);
+        
+        const current_tab = tabs.find(tab => tab.tab == selected);
+        document.title = `${check_result.brand_name} - ${current_tab.tab_header}`;
     }
 
     useEffect(() => {
         checkAdmin();
-    }, [showAdmin]);
+    }, []);
     return (
         <>
             <div className="flex justify-center">
@@ -42,10 +46,10 @@ function TopBar({ selected, username }) {
                         </div>
                         
                         <div class={`max-md:flex-col items-center max-md:items-start gap-2 ${menu_show ? 'flex' : 'max-md:hidden md:flex'}`}>
-                            {showAdmin ? (<a className={`nav_btn ${selected === "admin_overview" ? "selected" : ""}`} href="/admin">Admin Overview</a>) : ''}
-                            <a className={`nav_btn ${selected === "services" ? "selected" : ""}`} href="/dashboard">My Services</a>
-                            <a className={`nav_btn ${selected === "settings" ? "selected" : ""}`} href="/settings">Settings</a>
-                            <a className={`nav_btn ${selected === "help" ? "selected" : ""}`} onClick={() => setShowTicketNav(!show_ticketnav)}>Help</a>
+                            {showAdmin ? (<a className={`nav_btn ${selected === "admin_overview" ? "selected" : ""}`} href="/admin">{tabs[0].tab_header}</a>) : ''}
+                            <a className={`nav_btn ${selected === "services" ? "selected" : ""}`} href="/dashboard">{tabs[1].tab_header}</a>
+                            <a className={`nav_btn ${selected === "settings" ? "selected" : ""}`} href="/settings">{tabs[2].tab_header}</a>
+                            <a className={`nav_btn ${selected === "help" ? "selected" : ""}`} onClick={() => setShowTicketNav(!show_ticketnav)}>{tabs[3].tab_header}</a>
                             <div class={`${show_ticketnav ? "max-md:hidden md:flex" : "flex"} items-center ml-2.5 gap-2 max-sm:self-center`}>
                                 <a className="flex font-black max-sm:mb-2 max-sm:ml-4 max-sm:mt-2">{username}</a>
                                 <a className="nav_btn flex items-center gap-2" onClick={() => document.location = '/user.php?logout'}><LogOut width="18" />Log out</a>
