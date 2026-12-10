@@ -1,9 +1,9 @@
 <?php
-$server = "localhost";
-$username = "root";
-$password = "";
-$db_name = "selfvmhost";
-$hash_secret_key = "";
+$server = DB_SERVER;
+$username = DB_USERNAME;
+$password = DB_PASSWORD;
+$db_name = DB_NAME;
+$GLOBALS["hash_secret_key"] = HASH_SECRET_KEY;
 
 $conn = new mysqli($server, $username, $password, $db_name);
 
