@@ -37,8 +37,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $table = "virtual_machines";
     } else if ($service_type == "web_hosting") {
         $table = "web_hosting";
+    } else {
+        outputMessage("error", [["message", "Invalid service type"]], true);
     }
 
+    if (!in_array($action_type, ["start", "shutdown", "force_stop", "reboot", "delete"], true)) {
+        outputMessage("error", [["message", "Invalid service type"]], true);
+    }
     $proxmox_node = '';
     $proxmox_vmid = '';
 
@@ -47,9 +52,23 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $api_token_value = $api[1];
 
     // check for UUID in table
-    $check_sql = "SELECT `proxmox_vmid`, `proxmox_node` FROM `$table` WHERE `uuid` = ?";
+    $is_admin = checkIfAdmin($username);
+    if ($action_type === "delete" && !$is_admin) {
+        outputMessage("error", [["message", "Only administrators can delete services."]], true);
+    }
+    
+    $check_sql = "";
+    if ($is_admin) {
+        $check_sql = "SELECT `proxmox_vmid`, `proxmox_node` FROM `$table` WHERE `uuid` = ?";
+    } else {
+        $check_sql = "SELECT `proxmox_vmid`, `proxmox_node` FROM `$table` WHERE `uuid` = ? AND `owner` = ?";
+    }
     $check_stmt = $conn->prepare($check_sql);
-    $check_stmt->bind_param("s", $uuid);
+    if ($is_admin) {
+        $check_stmt->bind_param("s", $uuid);
+    } else {
+        $check_stmt->bind_param("ss", $uuid, $username);
+    }
     $check_stmt->execute();
     $check_result = $check_stmt->get_result();
 

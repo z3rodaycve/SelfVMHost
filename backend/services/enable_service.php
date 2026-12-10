@@ -39,8 +39,15 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
     $service_type = isset($_POST["service_type"]) ? $_POST["service_type"] : 'virtual_machines';
     $is_admin = checkIfAdmin($username);
 
+    if (!in_array($action, ["add", "remove"], true)) {
+        outputMessage("error", [["message", "Invalid forwarding action."]], true);
+    }
+
     if ($is_admin) {
-        $port = isset($_POST["port"]) ? $_POST["port"] : 22;
+        $port = isset($_POST["port"]) ? filter_var($_POST["port"], FILTER_VALIDATE_INT) : 22;
+        if (!$port) {
+            outputMessage("error", [["message", "Please provide forwarding port."]], true);
+        }
         $forward_hostname = isset($_POST["hostname"]) ? $_POST["hostname"] : null;
     }
 
@@ -68,6 +75,18 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         $check_row = $check_result->fetch_assoc();
         $service_type = $check_row["service_type"];
 
+        if (!in_array($service_type, ["virtual_machines", "web_hosting"], true)) {
+            outputMessage("error", [["message", "Invalid service type."]], true);
+        }
+
+        if ($service_type === "web_hosting" && !$is_admin) {
+            outputMessage("error", [["message", "You do not have permission to manage this service type. Please try again later."]], true);
+        }
+
+        if (!$is_admin && isset($_POST["port"])) {
+            outputMessage("error", [["message", "Only administrators can choose a forwarding port. Please try again later."]], true);
+        }
+
         // get service VMID
         if ($is_admin) {
             $service_sql = "SELECT `proxmox_vmid` FROM {$service_type} WHERE `uuid` = ?";
@@ -82,7 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         $service_result = $service_stmt->get_result();
 
         if ($service_result->num_rows != 1) {
-            outputMessage("error", [["message", "You do not have the permission to perform actions on service #{$uuid}"]], true);
+            outputMessage("error", [["message", "You do not have the permission to perform this action on service #{$uuid}."]], true);
         }
 
         $service_row = $service_result->fetch_assoc();
@@ -119,7 +138,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
             $check_result = $check_stmt->get_result();
             if ($check_result->num_rows != 0) {
                 $check_row = $check_result->fetch_assoc();
-                outputMessage("error", [["message", "You cannot enable service multiple times. Below is your access URL for port :{$port}"], ["access_url", $check_row["forward_url"]]], true);
+                outputMessage("error", [["message", "You cannot enable service multiple times. Below is your access URL for port :{$port}."], ["access_url", $check_row["forward_url"]]], true);
             }
 
             //          Add a new port forwarding to cloudflare tunnel configuration
@@ -152,7 +171,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
                 "ttl" => 1
             ];
 
-            // put DNS record on selfvmhost cloudflare account
+            // put DNS record on cloudflare account
             $dns_record = cloudflare_request("POST", "zones/{$creds['cloudflare_zone_id']}/dns_records", $dns_data);
 
             // save to database
@@ -167,11 +186,14 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
             }
         } else if ($action == "remove") {
             // Remove specific port forwarding from cloudflare tunnel configuration
-            $rule_sql = "SELECT `forward_url`, `forward_dnsrecord` FROM `forwarding` WHERE `port` = ? AND `uuid` = ?";
+            $rule_sql = "SELECT `forward_url`, `forward_dnsrecord` FROM `forwarding` WHERE `port` = ? AND `uuid` = ? AND `owner` = ?";
             $rule_stmt = $conn->prepare($rule_sql);
-            $rule_stmt->bind_param("is", $port, $uuid);
+            $rule_stmt->bind_param("iss", $port, $uuid, $username);
             $rule_stmt->execute();
             $rule_result = $rule_stmt->get_result()->fetch_assoc();
+            if (!$rule_result) {
+                outputMessage("error", [["message", "Could not find the forwarding rule for this service. Please try again later."]], true);
+            }
 
             // remove rule with the hostname
             $ingress = array_values(array_filter($ingress, fn($rule) => ($rule["hostname"] ?? "") !== $rule_result["forward_url"]));
@@ -190,15 +212,15 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
             cloudflare_request("DELETE", "zones/{$creds['cloudflare_zone_id']}/dns_records/{$rule_result['forward_dnsrecord']}");
 
             // save to database
-            $delete_servicesql = "DELETE FROM `forwarding` WHERE `forward_url` = ?";
+            $delete_servicesql = "DELETE FROM `forwarding` WHERE `forward_url` = ? AND `uuid` = ? AND `owner` = ?";
             $delete_service_stmt = $conn->prepare($delete_servicesql);
-            $delete_service_stmt->bind_param("s", $rule_result["forward_url"]);
+            $delete_service_stmt->bind_param("sss", $rule_result["forward_url"], $uuid, $username);
             if ($delete_service_stmt->execute()) {
                 createLog("Successfully removed port :{$port} (UUID: {$uuid})");
                 outputMessage("ok", [["message", "Successfully removed port (:{$port}) forwarding."]], true);
             } else {
                 createLog("Could not remove port :{$port} from database. (UUID: {$uuid})");
-                outputMessage("error", [["message", "Could not remove port (:{$port}) forwarding from database."]], true);
+                outputMessage("error", [["message", "Could not remove port (:{$port}) forwarding from database. Please try again later."]], true);
             }
         }
     } else {

@@ -14,7 +14,7 @@ require_once 'proxmox/fetch_details.php';
 // Check for session
 $username = "";
 if (!isset($_SESSION["username"])) {
-    outputMessage("error", [["message", "You must be logged in in order to see this page."]], true);
+    outputMessage("error", [["message", "You must be logged in in order to see this page. Please try again later."]], true);
 } else {
     $username = $_SESSION["username"];
 }
@@ -50,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
     // Parsing UPTIME configuration
     if (checkIfAdmin($username) && isset($_POST["check_config"])) {
         if ($uptime_config) {
-            outputMessage("ok", [["message", "Successfully parsed uptime configuration"], ["uptime_config", json_encode($uptime_config)]], true);
+            outputMessage("ok", [["message", "Successfully parsed uptime configuration."], ["uptime_config", json_encode($uptime_config)]], true);
         }
     }
 
@@ -74,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
             "network_in" => $uptime_config->enable_network ? $network_in : "",
             "network_out" => $uptime_config->enable_network ? $network_out : ""
         ];
-        outputMessage("ok", [["message", "Successfully parsed uptime statistics"], ["uptime", $statistics]], true);
+        outputMessage("ok", [["message", "Successfully parsed uptime statistics."], ["uptime", $statistics]], true);
     } else {
         outputMessage("error", [["message", "Could not parse uptime statistics. Please try again later."]], true);
     }

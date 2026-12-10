@@ -65,7 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         $timestamp = date("Y-m-d H:i:s");
         $ticket_replies = "{}";
         $status = "opened";
-
+        
         $new_ticketsql = "INSERT INTO `tickets` (`subject`, `affected_service`, `more_info`, `ticket_replies`, `status`, `owner`, `open_date`) VALUES (?, ?, ?, ?, ?, ?, ?)";
         $new_ticketstmt = $conn->prepare($new_ticketsql);
         $new_ticketstmt->bind_param("sssssss", $subject, $affected_service, $more_info, $ticket_replies, $status, $username, $timestamp);

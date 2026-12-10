@@ -1,7 +1,7 @@
 <?php
-// if (!defined('is_backend')){
-//     die('Direct access is not permitted.');
-// }
+if (!defined('is_backend')){
+    die('Direct access is not permitted.');
+}
 
 require __DIR__ . '/../vendor/autoload.php';
 

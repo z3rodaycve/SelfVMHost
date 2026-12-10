@@ -51,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
     $old_replies_result = $old_replies_stmt->get_result();
     $ticket_row = $old_replies_result->fetch_assoc();
     if (!$ticket_row) {
-        outputMessage("error", [["message", "Could not find ticket with ID #{$ticket_id}"]], true);
+        outputMessage("error", [["message", "Could not find ticket with ID #{$ticket_id}. Please try again later."]], true);
     }
 
     // return error if the ticket is closed
@@ -77,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
     $update_stmt = $conn->prepare($update_sql);
     $update_stmt->bind_param("si", $reply_json, $ticket_id);
     if ($update_stmt->execute()) {
-        outputMessage("ok", [["message", "Successfully replied to ticket #{$ticket_id}"]], true);
+        outputMessage("ok", [["message", "Successfully replied to ticket #{$ticket_id}."]], true);
     } else {
         outputMessage("error", [["message", "Could not reply to the ticket. Please try again later."]], true);
     }

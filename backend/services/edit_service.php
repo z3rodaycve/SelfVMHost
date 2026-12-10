@@ -30,6 +30,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }
 
     $service_type = $_POST["service_type"];
+    if (!in_array($service_type, ["virtual_machines", "web_hosting"], true)) {
+        outputMessage("error", [["message", "Unknown service type. Please try again later."]], true);
+    }
+
+    if (!isset($_POST["uuid"]) || !isset($_POST["friendly_name"]) || !isset($_POST["owner"])) {
+        outputMessage("error", [["message", "Service UUID / friendly name / owner is required."]], true);
+    }
+
     $uuid = $_POST["uuid"];
     $vmid = empty($_POST["vmid"]) ? 0 : $_POST["vmid"];
     $friendly_name = $_POST["friendly_name"];
@@ -40,8 +48,34 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $domain = empty($_POST["domain"]) ? null : $_POST["domain"];
     $owner = empty($_POST["owner"]) ? null : $_POST["owner"];
 
-    $prefered_node = getDBConfig()["nodes"];
+    $service_sql = "SELECT `proxmox_vmid`, `proxmox_node`, `owner` FROM `$service_type` WHERE `uuid` = ?";
+    $service_check = $conn->prepare($service_sql);
+    $service_check->bind_param("s", $uuid);
+    $service_check->execute();
+    $service_record = $service_check->get_result()->fetch_assoc();
+    if (!$service_record || (string)$service_record["proxmox_vmid"] !== (string)$vmid || $service_record["proxmox_node"] !== getDBConfig()["nodes"]) {
+        outputMessage("error", [["message", "Could not find a matching service."]], true);
+    }
 
+    $owner_sql = "SELECT `username` FROM `accounts` WHERE `username` = ? AND `role` <> 'banned'";
+    $owner_check = $conn->prepare($owner_sql);
+    $owner_check->bind_param("s", $owner);
+    $owner_check->execute();
+    if ($owner_check->get_result()->num_rows !== 1) {
+        outputMessage("error", [["message", "The selected service owner does not exist / is unavailable."]], true);
+    }
+
+    if ($owner !== $service_record["owner"]) {
+        $service_sql = "SELECT `uuid` FROM `services` WHERE `uuid` = ?";
+        $service_check = $conn->prepare($service_sql);
+        $service_check->bind_param("s", $uuid);
+        $service_check->execute();
+        if ($service_check->get_result()->num_rows !== 1) {
+            outputMessage("error", [["message", "Service record is incomplete; please try again."]], true);
+        }
+    }
+
+    $prefered_node = $service_record["proxmox_node"];
     $update_response = updateVirtualMachine($prefered_node, $vmid, $vcpu, $ram_memory, $network_face, $system_disk);
 
     $table = "";
@@ -60,7 +94,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $change_stmt = $conn->prepare($change_sql);
             $change_stmt->bind_param("ss", $domain, $uuid);
             if (!$change_stmt->execute()) {
-                outputMessage("error", [["message", "Error while trying to update domain name for web-hosting - VMID {$vmid}"]], true);
+                outputMessage("error", [["message", "Error while trying to update domain name for web-hosting - VMID {$vmid}."]], true);
             }
         }
     }
@@ -71,8 +105,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $check_owner_stmt->bind_param("s", $uuid);
     $check_owner_stmt->execute();
     $check_owner_result = $check_owner_stmt->get_result();
-    $original_owner = $check_owner_result->fetch_assoc()["owner"];
+    $owner_row = $check_owner_result->fetch_assoc();
+    if (!$owner_row) {
+        outputMessage("error", [["message", "Could not find the service owner."]], true);
+    }
 
+    $original_owner = $owner_row["owner"];
     if ($owner != $original_owner) {
         // get new owner ssh keys
         $ssh_key_sql = "SELECT `ssh_keys` FROM `accounts` WHERE `username` = ?";
@@ -90,7 +128,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $edit_owner_stmt = $conn->prepare($edit_owner_sql);
     $edit_owner_stmt->bind_param("ss", $owner, $uuid);
     if (!$edit_owner_stmt->execute()) {
-        outputMessage("error", [["message", "Could not update $table owner."]], true);
+        outputMessage("error", [["message", "Could not update {$table} owner."]], true);
     }
 
     $service_owner_sql = "UPDATE `services` SET `owner` = ? WHERE `uuid` = ?";
@@ -116,18 +154,18 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $change_stmt->bind_param("ss", $friendly_name, $uuid);
     if ($change_stmt->execute()) {
         if ($update_response->data) {
-            outputMessage("ok", [["message", "Successfully updated virtual machine - VMID {$vmid}"]], true);
+            outputMessage("ok", [["message", "Successfully updated virtual machine - VMID {$vmid}."]], true);
         } else {
             if ($system_disk > 0) {
-                outputMessage("ok", [["message", "Successfully updated virtual machine - VMID {$vmid}"]], true);
+                outputMessage("ok", [["message", "Successfully updated virtual machine - VMID {$vmid}."]], true);
             } else if ($vcpu == 0 && $ram_memory == 0 && $network_face == 0 && $system_disk == 0) {
-                outputMessage("ok", [["message", "Successfully updated virtual machine - VMID {$vmid}"]], true);
+                outputMessage("ok", [["message", "Successfully updated virtual machine - VMID {$vmid}."]], true);
             } else {
-                outputMessage("error", [["message", "Error while trying to update service - VMID {$vmid}"]], true);
+                outputMessage("error", [["message", "Error while trying to update service - VMID {$vmid}."]], true);
             }
         }
     } else {
-        outputMessage("error", [["message", "Error while trying to update service friendly name - VMID {$vmid}"]], true);
+        outputMessage("error", [["message", "Error while trying to update service friendly name - VMID {$vmid}."]], true);
     }
 } else {
     outputMessage("error", [["message", "This endpoint does not allow " . $_SERVER["REQUEST_METHOD"] . " request method."]], true);

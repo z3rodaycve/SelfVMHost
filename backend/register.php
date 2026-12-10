@@ -18,11 +18,18 @@ $db_config = getDBConfig();
 $domain =  boolval($db_config["panel_https"]) == true ? "https://{$db_config['panel_url']}/" : "http://{$db_config['panel_url']}/";
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    if (!$_SESSION["username"] or checkIfAdmin($_SESSION["username"])) {
+    $is_admin = isset($_SESSION["username"]) && checkIfAdmin($_SESSION["username"]);
+    if (!isset($_SESSION["username"]) || $is_admin) {
+        if (isset($_SESSION["username"]) && !$is_admin) {
+            outputMessage("error", [["message", "Only administrators can create accounts while logged in."]], true);
+        }
         $temp_create = false;
 
         if (isset($_POST["tempcreate"]) && $_POST["tempcreate"] == 1) {
             $temp_create = true;
+            if (!$is_admin) {
+                outputMessage("error", [["message", "Only administrators can create temporary accounts."]], true);
+            }
             if (!isset($_POST["username"]) or !isset($_POST["email"])) {
                 outputMessage("error", [["message", "Username and email are required for temporary account creation."]], true);
             }

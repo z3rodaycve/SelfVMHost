@@ -92,6 +92,8 @@ if ($_SERVER["REQUEST_METHOD"] == "GET") {
         $table = "virtual_machines";
     } else if ($_POST["service_type"] == "web_hosting") {
         $table = "web_hosting";
+    } else {
+        outputMessage("error", [["message", "Invalid service type."]], true);
     }
 
     if (checkIfAdmin($username)) {

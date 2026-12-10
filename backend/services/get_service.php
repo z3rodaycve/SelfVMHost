@@ -48,9 +48,22 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $service_status_data = [];
 
     // parse basic info about service
-    $service_sql = "SELECT * FROM `$table` WHERE `uuid` = ? AND `owner` = ?";
+    $is_admin = checkIfAdmin($username);
+    
+    $service_sql = "";
+    if ($is_admin){ 
+        $service_sql = "SELECT * FROM `$table` WHERE `uuid` = ?";
+    } else {
+        $service_sql = "SELECT * FROM `$table` WHERE `uuid` = ? AND `owner` = ?";
+    }
     $service_stmt = $conn->prepare($service_sql);
-    $service_stmt->bind_param("ss", $uuid, $username);
+    
+    if ($is_admin) {
+        $service_stmt->bind_param("s", $uuid);
+    } else {
+        $service_stmt->bind_param("ss", $uuid, $username);
+    }
+    
     $service_stmt->execute();
     if (!$service_result = $service_stmt->get_result()) {
         outputMessage("error", [["message", "Could not lookup information about service under provided UUID. Do you have permission/s to lookup the service?"]], true);
@@ -68,9 +81,20 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         // get port forwarding
         $portforward_data = [];
 
-        $portforward_sql = "SELECT `forward_url`, `port`  FROM `forwarding` WHERE `uuid` = ? AND `owner` = ?";
+        $portforward_sql = "";
+        if ($is_admin){
+            $portforward_sql = "SELECT `forward_url`, `port` FROM `forwarding` WHERE `uuid` = ?";
+        } else {
+            $portforward_sql = "SELECT `forward_url`, `port` FROM `forwarding` WHERE `uuid` = ? AND `owner` = ?";
+        }
         $portforward_stmt = $conn->prepare($portforward_sql);
-        $portforward_stmt->bind_param("ss", $uuid, $username);
+        
+        if ($is_admin) {
+            $portforward_stmt->bind_param("s", $uuid);
+        } else {
+            $portforward_stmt->bind_param("ss", $uuid, $username);
+        }
+        
         $portforward_stmt->execute();
         $portforward_result = $portforward_stmt->get_result();
         if ($portforward_result->num_rows > 0){

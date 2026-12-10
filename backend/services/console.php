@@ -30,9 +30,6 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
 
     $command = $_POST["command"];
     $uuid = $_POST["uuid"];
-    $db_config = getDBConfig();
-    $preferred_node = $db_config["nodes"];
-
     // get service_type from uuid
     $check_sql = "SELECT `service_type` FROM `services` WHERE `owner` = ? AND `uuid` = ?";
     $check_stmt = $conn->prepare($check_sql);
@@ -44,13 +41,21 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         $check_row = $check_result->fetch_assoc();
 
         // get service VMID
-        $service_sql = "SELECT `proxmox_vmid` FROM {$check_row['service_type']} WHERE `uuid` = ?";
+        $service_table = $check_row['service_type'] === 'virtual_machines' ? 'virtual_machines' : ($check_row['service_type'] === 'web_hosting' ? 'web_hosting' : null);
+        if ($service_table === null) {
+            outputMessage("error", [["message", "Invalid service type."]], true);
+        }
+        $service_sql = "SELECT `proxmox_vmid`, `proxmox_node` FROM `$service_table` WHERE `uuid` = ? AND `owner` = ?";
         $service_stmt = $conn->prepare($service_sql);
-        $service_stmt->bind_param("s", $uuid);
+        $service_stmt->bind_param("ss", $uuid, $username);
         $service_stmt->execute();
         $service_result = $service_stmt->get_result()->fetch_assoc();
 
+        if (!$service_result) {
+            outputMessage("error", [["message", "Service details could not be found."]], true);
+        }
         $vmid = $service_result["proxmox_vmid"];
+        $preferred_node = $service_result["proxmox_node"];
 
         $command_response = executeCommandVirtualMachine($preferred_node, $vmid, $command);
 

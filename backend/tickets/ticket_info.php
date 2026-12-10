@@ -20,7 +20,7 @@ if (!isset($_SESSION["username"])) {
 
 if ($_SERVER['REQUEST_METHOD'] == "POST") {
     if (!isset($_POST["uid"])) {
-        outputMessage("error", [["message", "UID is required. Please try again."]], true);
+        outputMessage("error", [["message", "UID parameter is required. Please try again."]], true);
     }
 
     if (checkIfAdmin($username)) {
@@ -50,9 +50,9 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
             "open_date" => $ticket_row["open_date"]
         ];
 
-        outputMessage("ok", [["message", "Successfully fetched information about ticket #{$ticket_row['id']}"], ["ticket", json_encode($ticket_data)]], true);
+        outputMessage("ok", [["message", "Successfully fetched information about ticket #{$ticket_row['id']}."], ["ticket", json_encode($ticket_data)]], true);
     } else {
-        outputMessage("error", [["message", "Could not find ticket with the UID #{$_POST['uid']}"]], true);
+        outputMessage("error", [["message", "Could not find ticket with the UID #{$_POST['uid']}."]], true);
     }
 } else {
     outputMessage("error", [["message", "This endpoint does not allow " . $_SERVER["REQUEST_METHOD"] . " request method."]], true);

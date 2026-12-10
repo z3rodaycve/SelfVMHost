@@ -49,9 +49,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     }
                 }
 
-                outputMessage("ok", [["message", "Successfully parsed information about {$domain}"], ["whois", json_encode($whois_data)]], true);
+                outputMessage("ok", [["message", "Successfully parsed information about {$domain}."], ["whois", json_encode($whois_data)]], true);
             } else {
-                outputMessage("error", [["Error thrown on WHOIS API endpoint"], ["error_log", $whois_response]], true);
+                outputMessage("error", [["Error thrown on WHOIS API endpoint. Please try again later."], ["error_log", $whois_response]], true);
             }
         }
     } else {

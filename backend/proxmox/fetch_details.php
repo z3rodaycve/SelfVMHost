@@ -1,12 +1,12 @@
 <?php
-// if (!defined('is_backend')){
-//     die('Direct access is not permitted.');
-// }
+if (!defined('is_backend')){
+    die('Direct access is not permitted.');
+}
 
+require_once 'config.php';
 require __DIR__ . '/../vendor/autoload.php';
 
 define('is_backend', true);
-require_once 'config.php';
 
 use Proxmox\Request;
 use Proxmox\Nodes;
@@ -85,15 +85,6 @@ function parseStorageOptions($node)
 
 function parseNetworkOptions($node)
 {
-    // $login_data = [
-    //     'hostname' => getHost(),
-    //     'username' => $username,
-    //     'realm' => 'pve',
-    //     'token_name' => $tokenid,
-    //     'token_value' => $token_value
-    // ];
-    // Request::Login($login_data);
-
     Request::Login(privilegeLogin());
     $nodes = new Nodes();
 

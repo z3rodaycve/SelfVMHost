@@ -70,13 +70,14 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
 
         $fetched_webhosting[$webhost_row["proxmox_vmid"]] = $webhost_data;
     }
-
+    $db_config = getDBConfig();
     $fetched_data = [
         'users' => $fetched_users,
         'vms' => $fetched_vms,
-        'webhost' => $fetched_webhosting
+        'webhost' => $fetched_webhosting,
+        'brand_name' => $db_config['brand_name']
     ];
-    outputMessage("ok", [["message", "Successfully parsed information"], ["data", $fetched_data]], true);
+    outputMessage("ok", [["message", "Successfully parsed information."], ["data", $fetched_data]], true);
 } else {
     outputMessage("error", [["message", "This endpoint does not allow " . $_SERVER["REQUEST_METHOD"] . " request method."]], true);
 }

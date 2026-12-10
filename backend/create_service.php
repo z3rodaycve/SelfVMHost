@@ -14,12 +14,22 @@ require 'proxmox/assign_resources.php';
 require_once 'proxmox/config.php';
 require_once 'proxmox/actions.php';
 
+if (!isset($_SESSION["username"]) || !checkIfAdmin($_SESSION["username"])) {
+    outputMessage("error", [["message", "You do not have permission to create services."]], true);
+}
+
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     if (checkIfAdmin($_SESSION["username"])) {
         $username = $_SESSION["username"];
 
         // service configuration
         $service_owner = isset($_POST["service_owner"]) ? $_POST["service_owner"] : $username;
+        $owner_check = $conn->prepare("SELECT `username` FROM `accounts` WHERE `username` = ? AND `role` <> 'banned'");
+        $owner_check->bind_param("s", $service_owner);
+        $owner_check->execute();
+        if ($owner_check->get_result()->num_rows !== 1) {
+            outputMessage("error", [["message", "Selected service owner does not exist / is  unavailable."]], true);
+        }
         $service_type = $_POST["service_type"];
         $service_length = isset($_POST["service_length"]) ? (int)$_POST["service_length"] : 'N/A';
 
@@ -64,7 +74,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         } else if ($service_type == "web_hosting") {
             $db_table = "web_hosting";
         } else {
-            outputMessage("error", [["message", "Unknown service type"]], true);
+            outputMessage("error", [["message", "Unknown service type."]], true);
         }
 
         $vmid_sql = "SELECT `proxmox_vmid` FROM (SELECT `proxmox_vmid` FROM `virtual_machines` WHERE `proxmox_vmid` BETWEEN ? AND ? UNION ALL SELECT `proxmox_vmid` FROM `web_hosting` WHERE `proxmox_vmid` BETWEEN ? AND ?) AS vmids ORDER BY `proxmox_vmid` DESC LIMIT 1";
@@ -107,7 +117,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         actionVirtualMachine($preferred_node, $api_token_value, $username, $service_vmid, "start");
 
         // save service to user
-        $friendly_name = $friendly_name != null || $friendly_name != '' ? $friendly_name : randomFriendlyName();
+        $friendly_name = $friendly_name != null && $friendly_name != '' ? $friendly_name : randomFriendlyName();
         $current_date = date("Y-m-d H:i:s");
 
         $domain =  boolval($db_config["panel_https"]) == true ? "https://{$db_config['panel_url']}/" : "http://{$db_config['panel_url']}/";

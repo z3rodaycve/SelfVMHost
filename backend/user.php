@@ -7,12 +7,17 @@ error_reporting(E_ERROR | E_PARSE);
 header('Access-Control-Allow-Origin: http://localhost:5173');
 header('Access-Control-Allow-Credentials: true');
 
+require_once 'proxmox/config.php';
+if ($_SERVER['REQUEST_METHOD'] === "POST" && isset($_POST["get_brand"])) {
+    $public_config = getDBConfig();
+    outputMessage("ok", [["brand_name", $public_config["brand_name"]], ["brand_logo", $public_config["brand_logo"]]], true);
+}
+
 require_once 'misc/database.php';
 require_once 'misc/misc.php';
 require_once 'misc/emailer.php';
 require_once 'services/services_overview.php';
 require_once 'proxmox/assign_resources.php';
-require_once 'proxmox/config.php';
 require 'twofactor.php';
 
 // Check for session
@@ -120,8 +125,8 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
                         "email_hash" => $verification_hash,
                         "username" => $username
                     ];
-                    send_email("confirm_email", $new_email, $data);
-                    outputMessage("ok", [["message", "Successfully updated email!"]], true);
+                send_email("confirm_email", $new_email, $data);
+                outputMessage("ok", [["message", "Successfully updated email!"]], true);
                 } else {
                     outputMessage("error", [["message", "Failed to update email. Please contact administrator."]], true);
                 }
@@ -206,7 +211,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
                 outputMessage("ok", [["admin", true], ["brand_name", $db_brand_name], ["brand_logo", $db_brand_logo]], true);
             }
         } else {
-            outputMessage("error", [["message", "You do not have the permission to view this page."], ["brand_logo", $db_brand_logo], ["brand_name", $db_brand_name]], true);
+            outputMessage("ok", [["admin", false], ["brand_logo", $db_brand_logo], ["brand_name", $db_brand_name]], true);
         }
     } else if (isset($_POST["ssh_pubkey"])) {
         $ssh_pubkey = $_POST["ssh_pubkey"];
