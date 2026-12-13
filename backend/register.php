@@ -4,8 +4,10 @@ define('is_backend', TRUE);
 
 // hide error reporting
 error_reporting(E_ERROR | E_PARSE);
-header('Access-Control-Allow-Origin: http://localhost:5173');
-header('Access-Control-Allow-Credentials: true');
+// cors
+$protocol = isset($_SERVER['HTTPS']) ? 'https' : 'http';
+header("Access-Control-Allow-Origin: {$protocol}://localhost");
+header("Access-Control-Allow-Credentials: true");
 
 require_once 'misc/database.php';
 require_once 'misc/misc.php';
@@ -75,7 +77,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 ];
                 send_email("temp_password", $email, $data);
 
-                $create_sql = "INSERT INTO `accounts` (`username`, `password`, `email`, `email_hash`, `email_verified`, `2FA`, `role`, `proxmox_tokenid`, `proxmox_api`, `cloudflare_apikey`, `registry_date`, `lastlogin_date`, `login_history`) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, '')";
+                $create_sql = "INSERT INTO `accounts` (`username`, `password`, `email`, `email_hash`, `email_verified`, `2FA`, `role`, `proxmox_tokenid`, `proxmox_api`, `ssh_keys`, `cloudflare_apikey`, `registry_date`, `lastlogin_date`, `login_history`) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, '', ?, ?, ?, '')";
                 $create_stmt = $conn->prepare($create_sql);
                 $create_stmt->bind_param("sssssssssss", $username, $temp_password_hash, $email, $verification_hash, $email_verified, $user_role, $api[0], $api_hashedkey, $cloudflare_apikey, $current_date, $current_date);
                 if ($create_stmt->execute()) {
@@ -90,7 +92,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     outputMessage("ok", [["message", "Successfully registered a new account."]], true);
                 }
             } else {
-                $create_sql = "INSERT INTO `accounts` (`username`, `password`, `email`, `email_hash`, `email_verified`, `2FA`, `role`, `proxmox_tokenid`, `proxmox_api`, `cloudflare_apikey`, `registry_date`, `lastlogin_date`, `login_history`) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, '')";
+                $create_sql = "INSERT INTO `accounts` (`username`, `password`, `email`, `email_hash`, `email_verified`, `2FA`, `role`, `proxmox_tokenid`, `proxmox_api`, `ssh_keys`, `cloudflare_apikey`, `registry_date`, `lastlogin_date`, `login_history`) VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, '', ?, ?, ?, '')";
                 $create_stmt = $conn->prepare($create_sql);
                 $create_stmt->bind_param("sssssssssss", $username, $password_hash, $email, $verification_hash, $email_verified, $user_role, $api[0], $api_hashedkey, $cloudflare_apikey, $current_date, $current_date);
                 if ($create_stmt->execute()) {

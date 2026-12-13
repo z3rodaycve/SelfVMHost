@@ -4,8 +4,10 @@ define('is_backend', true);
 
 // hide error reporting
 error_reporting(E_ERROR | E_PARSE);
-header('Access-Control-Allow-Origin: http://localhost:5173');
-header('Access-Control-Allow-Credentials: true');
+// cors
+$protocol = isset($_SERVER['HTTPS']) ? 'https' : 'http';
+header("Access-Control-Allow-Origin: {$protocol}://localhost");
+header("Access-Control-Allow-Credentials: true");
 
 require_once '../cloudflare/config.php';
 require_once __DIR__ . '/../misc/database.php';

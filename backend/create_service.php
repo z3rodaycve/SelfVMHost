@@ -4,8 +4,10 @@ define('is_backend', TRUE);
 
 // hide error reporting
 error_reporting(E_ERROR | E_PARSE);
-header('Access-Control-Allow-Origin: http://localhost:5173');
-header('Access-Control-Allow-Credentials: true');
+// cors
+$protocol = isset($_SERVER['HTTPS']) ? 'https' : 'http';
+header("Access-Control-Allow-Origin: {$protocol}://localhost");
+header("Access-Control-Allow-Credentials: true");
 
 require_once 'misc/database.php';
 require_once 'misc/misc.php';
@@ -125,7 +127,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         $service_sql = "INSERT INTO `services` (`service_type`, `uuid`, `owner`, `created_date`) VALUES (?, ?, ?, ?)";
         $service_stmt = $conn->prepare($service_sql);
-        $service_stmt->bind_param("sssss", $service_type, $uuid, $service_owner, $current_date);
+        $service_stmt->bind_param("ssss", $service_type, $uuid, $service_owner, $current_date);
         if (!$service_stmt->execute()) {
             outputMessage("error", [["message", "Failed to save service to the service owner. Please try again."]], true);
         }

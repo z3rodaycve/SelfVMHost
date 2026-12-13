@@ -4,8 +4,10 @@ define('is_backend', TRUE);
 
 // hide error reporting
 error_reporting(E_ERROR | E_PARSE);
-header('Access-Control-Allow-Origin: http://localhost:5173');
-header('Access-Control-Allow-Credentials: true');
+// cors
+$protocol = isset($_SERVER['HTTPS']) ? 'https' : 'http';
+header("Access-Control-Allow-Origin: {$protocol}://localhost");
+header("Access-Control-Allow-Credentials: true");
 
 require_once '../misc/database.php';
 require_once '../misc/misc.php';
@@ -36,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
 
         $change_sql = "UPDATE `config` SET `brand_name` = ?, `brand_logo` = ?, `whois_api` = ?";
         $change_stmt = $conn->prepare($change_sql);
-        $change_stmt->bind_param("ss", $brand_name, $brand_logo, $whois_api);
+        $change_stmt->bind_param("sss", $brand_name, $brand_logo, $whois_api);
         if ($change_stmt->execute()) {
             $trimmed_logo = trim($brand_logo, 10);
             createLog("Successfully updated brand personalization | Brand Name: {$brand_name}, Brand Logo: {$trimmed_logo}...");
@@ -53,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] == "GET") {
 
         $change_sql = "UPDATE `config` SET `mailtrap_api` = '', `mailtrap_sender` = '', `smtp_host` = ?, `smtp_port` = ?, `smtp_username` = ?, `smtp_password` = ?";
         $change_stmt = $conn->prepare($change_sql);
-        $change_stmt->bind_param("ssss", $smtp_host, $smtp_port, $smtp_username, $smtp_password);
+        $change_stmt->bind_param("siss", $smtp_host, $smtp_port, $smtp_username, $smtp_password);
         if ($change_stmt->execute()) {
             createLog("Successfully updated email configuration | SMTP Host: {$smtp_host}, SMTP Port: {$smtp_port}, SMTP Username: {$smtp_username}");
             outputMessage("ok", [["message", "Successfully updated email configuration."]], true);

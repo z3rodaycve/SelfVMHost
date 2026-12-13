@@ -4,8 +4,10 @@ define('is_backend', TRUE);
 
 // hide error reporting
 error_reporting(E_ERROR | E_PARSE);
-header('Access-Control-Allow-Origin: http://localhost:5173');
-header('Access-Control-Allow-Credentials: true');
+// cors
+$protocol = isset($_SERVER['HTTPS']) ? 'https' : 'http';
+header("Access-Control-Allow-Origin: {$protocol}://localhost");
+header("Access-Control-Allow-Credentials: true");
 
 require_once __DIR__ . '/../misc/database.php';
 require_once __DIR__ . '/../misc/misc.php';
@@ -83,7 +85,9 @@ function fetch_overview()
     return [["message", "Successfully fetched information about {$username}."], ["vm_data", $vm_data], ["webhost_data", $webhost_data]];
 }
 
-if ($_SERVER["REQUEST_METHOD"] == "GET") {
+if (basename(__FILE__) != basename($_SERVER["SCRIPT_FILENAME"])) {
+    // workaround fix for require_once/require
+} else if ($_SERVER["REQUEST_METHOD"] == "GET") {
     outputMessage("ok", fetch_overview(), true);
 } else if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST["uuid"]) && isset($_POST["service_type"])) {
     $table = '';
@@ -118,9 +122,6 @@ if ($_SERVER["REQUEST_METHOD"] == "GET") {
             outputMessage("error", [["message", "Could not retrieve service status. Please try again later."]], true);
         }
     }
-} else if (basename(__FILE__) != basename($_SERVER["SCRIPT_FILENAME"])) {
-    // workaround fix for require_once/require
-} 
-else {
+} else {
     outputMessage("error", [["message", "This endpoint does not allow " . $_SERVER["REQUEST_METHOD"] . " request method."]], true);
 }

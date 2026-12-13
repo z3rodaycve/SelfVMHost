@@ -48,9 +48,6 @@ function create_user($username, $email)
 function delete_user($username)
 {
     $pve_username = "{$username}@pve";
-    $current_date = date("Y-m-d H:i:s");
-    $password = bin2hex(openssl_random_pseudo_bytes(16)); // random password for the proxmox user
-
     Request::Login(privilegeLogin());
     $access = new Access();
 
