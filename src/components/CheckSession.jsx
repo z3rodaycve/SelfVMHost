@@ -9,7 +9,7 @@ export default function UseCheckSession() {
 
     useEffect(() => {
         async function checkSession() {
-            const services_response = await fetch("http://localhost/selfvmhost/backend/login.php", { method: "POST", body: new URLSearchParams({ session_check: true }), credentials: "include" });
+            const services_response = await fetch("/backend/login.php", { method: "POST", body: new URLSearchParams({ session_check: true }), credentials: "include" });
             const services_result = await services_response.json();
             if (!services_result.username) {
                 if (location.pathname != "/") {

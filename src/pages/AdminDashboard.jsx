@@ -13,6 +13,7 @@ import { ChevronDown } from 'lucide-react';
 import { Server } from 'lucide-react';
 
 import '../index.css';
+import { convert_time } from '../time.js';
 
 function AdminDashboard() {
     const navigate = useNavigate();
@@ -20,7 +21,6 @@ function AdminDashboard() {
 
     // option tabs
     const [option_opened, setOptionOpen] = useState();
-    const [tab_opened, setTabOpen] = useState();
 
     // search
     const [search_bar, showSearchBar] = useState();
@@ -39,7 +39,7 @@ function AdminDashboard() {
     const [parsed_details, setParsedDetails] = useState(null);
 
     async function checkIfAdmin() {
-        const check_request = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: true }), credentials: 'include' });
+        const check_request = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: true }), credentials: 'include' });
         const check_result = await check_request.json();
 
         if (check_result.status == "error") {
@@ -50,7 +50,7 @@ function AdminDashboard() {
     }
 
     async function parseDetails() {
-        const details_request = await fetch("http://localhost/selfvmhost/backend/admin/fetch_info.php", { credentials: 'include' });
+        const details_request = await fetch("/backend/admin/fetch_info.php", { credentials: 'include' });
         const details_result = await details_request.json();
         setParsedDetails(details_result);
     }
@@ -243,7 +243,7 @@ function AdminDashboard() {
                                                         let webhost_rows = [];
                                                         
                                                         if ((parsed_details.data.webhost).length < 1){
-                                                            return (<><p class="text-center text-current/90">No web-hosting yet.</p></>);
+                                                            return (<><p class="text-center pl-2 text-current/90">No web-hosting yet.</p></>);
                                                         }
 
                                                         Object.entries(parsed_details.data.webhost)

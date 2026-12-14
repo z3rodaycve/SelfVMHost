@@ -18,7 +18,7 @@ function ServiceStatus({ service_status, machine_data }) {
     }
 
     async function changeStatus(action_type) {
-        const base_response = await fetch("http://localhost/selfvmhost/backend/services/status.php", { method: "POST", body: new URLSearchParams({ uuid: machine_data.uuid, service_type: machine_data.service_type, action_type: action_type }), credentials: 'include' });
+        const base_response = await fetch("/backend/services/status.php", { method: "POST", body: new URLSearchParams({ uuid: machine_data.uuid, service_type: machine_data.service_type, action_type: action_type }), credentials: 'include' });
         await showLoading();
     }
 

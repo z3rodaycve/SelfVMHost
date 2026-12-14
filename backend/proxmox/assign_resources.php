@@ -1,5 +1,5 @@
 <?php
-if (!defined('is_backend')){
+if (!defined('is_backend')) {
     die('Direct access is not permitted.');
 }
 
@@ -55,8 +55,18 @@ function createVirtualMachine($node, $username, $uuid, $vmid, $vcpu, $sockets, $
     // get the template id
     $config = getDBConfig();
     $template_storage = json_decode($config["template_storage"], true);
-    if (isset($template_storage[$template])) {
-        $template = (int)$template_storage[$template];
+
+    $template_id = null;
+    if (is_array($template_storage)) {
+        foreach ($template_storage as $template_entry) {
+            if (isset($template_entry["codename"]) && $template_entry == $template) {
+                $template_id = (int)$template_entry["vmid"];
+                break;
+            }
+        }
+    }
+    if ($template_id !== null) {
+        $template = $template_id;
     } else {
         outputMessage("error", [["message", "Could not find the specified template for the operating system provided."]], true);
     }
@@ -224,7 +234,7 @@ function updateSSHKeys($node, $token_id, $token_value, $username, $vmid, $ssh_ke
     ];
 
     $update_result = $nodes->setQemuConfig($node, $vmid, $vm_data);
-    if (isset($update_result->errors)){
+    if (isset($update_result->errors)) {
         outputMessage("error", [["message", "Failed to update SSH keys: " . json_encode(($update_result->errors))]], true);
     }
 
@@ -251,10 +261,20 @@ function createWebHosting($node, $username, $uuid, $user_password, $vmid, $vcpu,
     // get the template id
     $config = getDBConfig();
     $template_storage = json_decode($config["template_storage"], true);
-    if (isset($template_storage[$template])) {
-        $template = (int)$template_storage[$template];
+
+    $template_id = null;
+    if (is_array($template_storage)) {
+        foreach ($template_storage as $template_entry) {
+            if (isset($template_entry["codename"]) && $template_entry == $template) {
+                $template_id = (int)$template_entry["vmid"];
+                break;
+            }
+        }
+    }
+    if ($template_id !== null) {
+        $template = $template_id;
     } else {
-        outputMessage("error", [["message", "Could not find the specified template for the web-hosting template provided."]], true);
+        outputMessage("error", [["message", "Could not find the specified template for the operating system provided."]], true);
     }
 
     // clone virtual machine for web-hosting
@@ -284,7 +304,7 @@ function createWebHosting($node, $username, $uuid, $user_password, $vmid, $vcpu,
         $resize_vm = $nodes->qemuResize($node, $vmid, $resize_data);
         waitForProxmox($nodes, $node, $resize_vm->data);
     }
-    
+
     // vm configuration
     $vm_data = [
         'cores' => $vcpu,
@@ -365,7 +385,8 @@ function createWebHosting($node, $username, $uuid, $user_password, $vmid, $vcpu,
     return true;
 }
 
-function editOwner($vmid, $old_owner, $new_owner){
+function editOwner($vmid, $old_owner, $new_owner)
+{
     Request::Login(privilegeLogin());
     $access = new Access();
 
@@ -378,7 +399,7 @@ function editOwner($vmid, $old_owner, $new_owner){
     ];
 
     $remove_result = $access->updateAcl($remove_permissions);
-    if (isset($remove_result->errors)){
+    if (isset($remove_result->errors)) {
         createLog("Could not edit owner for the VMID {$vmid} | Error: Error while removing Proxmox permissions ({$remove_result->errors}) | Old owner: {$old_owner}, New owner: {$new_owner}");
         outputMessage("error", [["message", "Error while removing Proxmox permissions"], ["error", $remove_result->errors]], true);
     }
@@ -391,7 +412,7 @@ function editOwner($vmid, $old_owner, $new_owner){
     ];
 
     $add_result = $access->updateAcl($add_permissions);
-    if (isset($add_result->errors)){
+    if (isset($add_result->errors)) {
         createLog("Could not edit owner for the VMID {$vmid} | Error: Error while granting Proxmox permissions ({$remove_result->errors}) | Old owner: {$old_owner}, New owner: {$new_owner}");
         outputMessage("error", [["message", "Error while granting Proxmox permissions"], ["error", $remove_result->errors]], true);
     } else {

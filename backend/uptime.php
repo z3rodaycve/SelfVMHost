@@ -4,8 +4,10 @@ define('is_backend', TRUE);
 
 // hide error reporting
 error_reporting(E_ERROR | E_PARSE);
-header('Access-Control-Allow-Origin: http://localhost:5173');
-header('Access-Control-Allow-Credentials: true');
+// cors
+$protocol = isset($_SERVER['HTTPS']) ? 'https' : 'http';
+header("Access-Control-Allow-Origin: {$protocol}://localhost");
+header("Access-Control-Allow-Credentials: true");
 
 require_once 'misc/database.php';
 require_once 'misc/misc.php';
@@ -20,7 +22,6 @@ if (!isset($_SESSION["username"])) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] == "POST") {
-
     // Changing UPTIME configuration
     if (checkIfAdmin($username) && isset($_POST["enable_cpu"]) && isset($_POST["enable_ram"]) && isset($_POST["enable_iodelay"]) && isset($_POST["enable_network"])) {
         $new_config = [

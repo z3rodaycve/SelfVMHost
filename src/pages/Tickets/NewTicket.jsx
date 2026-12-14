@@ -26,7 +26,7 @@ function NewTicketPage() {
     const [ticket_moreinfo, setTicketMoreInfo] = useState("");
 
     async function createTicket() {
-        const ticket_query = await fetch("http://localhost/selfvmhost/backend/tickets/create_ticket.php", { method: "POST", body: new URLSearchParams({ subject: ticket_subject, more_info: ticket_moreinfo, affected_service: ticket_affectedservice }), credentials: "include" });
+        const ticket_query = await fetch("/backend/tickets/create_ticket.php", { method: "POST", body: new URLSearchParams({ subject: ticket_subject, more_info: ticket_moreinfo, affected_service: ticket_affectedservice }), credentials: "include" });
         const ticket_result = await ticket_query.json();
         if (ticket_result.status == "ok") {
             navigate(`/ticket/${ticket_result.ticket_id}`);

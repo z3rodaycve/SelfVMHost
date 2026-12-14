@@ -11,6 +11,8 @@ import { Trash } from 'lucide-react';
 import { Copy } from 'lucide-react';
 import { RefreshCcw } from 'lucide-react';
 
+import { convert_time } from '../time.js';
+
 function Modal({ modal_type, data, id, onClose }) {
     const navigate = useNavigate();
 
@@ -110,7 +112,7 @@ function Modal({ modal_type, data, id, onClose }) {
     //                  Hosting Functions
     async function changeNodeInfo(service_type) {
         if (service_type == "create_vm" || service_type == "create_webhost") {
-            const status_request = await fetch("http://localhost/selfvmhost/backend/services/get_nodeinfo.php", { credentials: "include" });
+            const status_request = await fetch("/backend/services/get_nodeinfo.php", { credentials: "include" });
             const status_response = await status_request.json();
 
             if (status_response.status == "ok") {
@@ -124,7 +126,7 @@ function Modal({ modal_type, data, id, onClose }) {
                 uuid = data.data.webhost[id].webhost_db.uuid;
             }
 
-            const status_request = await fetch("http://localhost/selfvmhost/backend/services/get_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: service_type }), credentials: 'include' });
+            const status_request = await fetch("/selfvmhost/backend/services/get_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: service_type }), credentials: 'include' });
             const status_response = await status_request.json();
 
             if (status_response.status == "ok") {
@@ -141,12 +143,12 @@ function Modal({ modal_type, data, id, onClose }) {
         } else if (service_type == "web_hosting") {
             uuid = data.data.webhost[id].webhost_db.uuid;
         }
-        const base_request = await fetch("http://localhost/selfvmhost/backend/services/status.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: service_type, action_type: action_type }), credentials: 'include' });
+        const base_request = await fetch("/backend/services/status.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: service_type, action_type: action_type }), credentials: 'include' });
         setStatus("Performing action...");
     }
 
     async function getStatus(uuid, service_type) {
-        const status_response = await fetch("http://localhost/selfvmhost/backend/services/services_overview.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: service_type }), credentials: "include" });
+        const status_response = await fetch("/backend/services/services_overview.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: service_type }), credentials: "include" });
         const status_result = await status_response.json();
         if (status_result.status === "ok") {
             setServiceStatus(JSON.parse(status_result.service_status));
@@ -160,9 +162,9 @@ function Modal({ modal_type, data, id, onClose }) {
         let service_response;
         if (service_type == "web_hosting") {
             const friendly_name = web_domain.length > 1 ? web_domain : vm_friendlyname;
-            service_response = await fetch("http://localhost/selfvmhost/backend/create_service.php", { method: "POST", body: new URLSearchParams({ service_owner: service_owner, service_type: service_type, vcpu: vm_vcpu, cpu_sockets: vm_cpusocket, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, iso: vm_os, vm_friendlyname: friendly_name, domain_name: web_domain }), credentials: "include" });
+            service_response = await fetch("/backend/create_service.php", { method: "POST", body: new URLSearchParams({ service_owner: service_owner, service_type: service_type, vcpu: vm_vcpu, cpu_sockets: vm_cpusocket, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, iso: vm_os, vm_friendlyname: friendly_name, domain_name: web_domain }), credentials: "include" });
         } else {
-            service_response = await fetch("http://localhost/selfvmhost/backend/create_service.php", { method: "POST", body: new URLSearchParams({ service_owner: service_owner, service_type: service_type, vcpu: vm_vcpu, cpu_sockets: vm_cpusocket, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, iso: vm_os, vm_friendlyname: vm_friendlyname }), credentials: "include" });
+            service_response = await fetch("/backend/create_service.php", { method: "POST", body: new URLSearchParams({ service_owner: service_owner, service_type: service_type, vcpu: vm_vcpu, cpu_sockets: vm_cpusocket, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, iso: vm_os, vm_friendlyname: vm_friendlyname }), credentials: "include" });
         }
 
         const service_result = await service_response.json();
@@ -176,7 +178,7 @@ function Modal({ modal_type, data, id, onClose }) {
     }
 
     async function refreshWhoIS(uuid, domain) {
-        const whois_response = await fetch("http://localhost/selfvmhost/backend/services/get_domain.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, domain: domain, action: "whois", save_res: true }), credentials: "include" });
+        const whois_response = await fetch("/backend/services/get_domain.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, domain: domain, action: "whois", save_res: true }), credentials: "include" });
         const whois_result = await whois_response.json();
         setStatus(whois_result.message);
     }
@@ -199,14 +201,14 @@ function Modal({ modal_type, data, id, onClose }) {
             domain = web_domain;
         }
 
-        const edit_request = await fetch("http://localhost/selfvmhost/backend/services/edit_service.php", { method: "POST", body: new URLSearchParams({ service_type: service_type, uuid: uuid, vmid: vmid, friendly_name: friendly_name, vcpu: vm_vcpu, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, domain: domain, owner: machine_owner }), credentials: "include" });
+        const edit_request = await fetch("/backend/services/edit_service.php", { method: "POST", body: new URLSearchParams({ service_type: service_type, uuid: uuid, vmid: vmid, friendly_name: friendly_name, vcpu: vm_vcpu, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, domain: domain, owner: machine_owner }), credentials: "include" });
         const edit_response = await edit_request.json();
         setStatus(edit_response.message);
     }
 
     //                  Proxmox Configuration Functions
     async function getServiceStatistics(network = '') {
-        const stats_response = await fetch("http://localhost/selfvmhost/backend/services/service_statistics.php", { method: "POST", body: new URLSearchParams({ network_interface: network }), credentials: "include" });
+        const stats_response = await fetch("/backend/services/service_statistics.php", { method: "POST", body: new URLSearchParams({ network_interface: network }), credentials: "include" });
         const stats_result = await stats_response.json();
         if (stats_result.status === "ok") {
             return stats_result.data;
@@ -214,25 +216,25 @@ function Modal({ modal_type, data, id, onClose }) {
     }
 
     async function setServiceEndpoints() {
-        const endpoints_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ webftp_endpoint: webftp_endpoint, phpmyadmin_endpoint: phpmyadmin_endpoint }), credentials: "include" });
+        const endpoints_response = await fetch("/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ webftp_endpoint: webftp_endpoint, phpmyadmin_endpoint: phpmyadmin_endpoint }), credentials: "include" });
         const endpoints_result = await endpoints_response.json();
         setStatus(endpoints_result.message);
     }
 
     async function createTemplate() {
-        const template_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ template_name: template_name, template_codename: template_codename, template_vmid: template_vmid }), credentials: "include"});
+        const template_response = await fetch("/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ template_name: template_name, template_codename: template_codename, template_vmid: template_vmid }), credentials: "include"});
         const template_result = await template_response.json();
         setStatus(template_result.message);
     }
 
     async function deleteTemplate(codename) {
-        const template_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ template_delete: true, template_codename: codename }), credentials: "include"});
+        const template_response = await fetch("/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ template_delete: true, template_codename: codename }), credentials: "include"});
         const template_result = await template_response.json();
         setStatus(template_result.message);
     }
 
     async function getNodeInfo() {
-        const node_response = await fetch("http://localhost/selfvmhost/backend/services/get_nodeinfo.php", { credentials: "include" });
+        const node_response = await fetch("/backend/services/get_nodeinfo.php", { credentials: "include" });
         const node_result = await node_response.json();
 
         if (node_result.status === "ok") {
@@ -243,12 +245,12 @@ function Modal({ modal_type, data, id, onClose }) {
                     setProxmoxNetworkStats({ ...proxmoxnetwork_stats });
                 });
             } else if (modal == "service_templates" || modal == "create_vm" || modal == "create_webhost") {
-                const template_response = await fetch("http://localhost/selfvmhost/backend/services/service_statistics.php", { method: "POST", body: new URLSearchParams({ service_templates: 1 }), credentials: "include" });
+                const template_response = await fetch("/backend/services/service_statistics.php", { method: "POST", body: new URLSearchParams({ service_templates: 1 }), credentials: "include" });
                 const template_result = await template_response.json();
                 if (template_result.status === "ok") {
                     const template_data = JSON.parse(template_result.data);
                     setProxmoxTemplateStats(template_data);
-                    setVmOS(template_data.most_used);
+                    setVmOS(template_data.most_used || templates[0]?.codename); // if no template has statistics pick the first one
                     setPHPMyAdminEndpoint(template_data.phpmyadmin_endpoint);
                     setWebFTPEndpoint(template_data.webftp_endpoint);
                 }
@@ -258,7 +260,7 @@ function Modal({ modal_type, data, id, onClose }) {
 
     //                  Branding options
     async function getBrand() {
-        const brand_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { credentials: "include" });
+        const brand_response = await fetch("/backend/admin/customization.php", { credentials: "include" });
         const brand_result = await brand_response.json();
 
         if (brand_result.status === "ok") {
@@ -281,7 +283,7 @@ function Modal({ modal_type, data, id, onClose }) {
     }
 
     async function setBrand() {
-        const setbrand_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ brand_name: brand_name, brand_logo: brand_logo, whois_api: whois_api }), credentials: "include" });
+        const setbrand_response = await fetch("/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ brand_name: brand_name, brand_logo: brand_logo, whois_api: whois_api }), credentials: "include" });
         const setbrand_result = await setbrand_response.json();
         setStatus(setbrand_result.message);
     }
@@ -290,9 +292,9 @@ function Modal({ modal_type, data, id, onClose }) {
     async function setEmailConfig() {
         let setemailcfg_response;
         if (mailtrap_api != '') {
-            setemailcfg_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ mailtrap_api: mailtrap_api, mailtrap_sender: mailtrap_sender }), credentials: "include" });
+            setemailcfg_response = await fetch("/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ mailtrap_api: mailtrap_api, mailtrap_sender: mailtrap_sender }), credentials: "include" });
         } else {
-            setemailcfg_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ smtp_host: smtp_host, smtp_port: smtp_port, smtp_username: smtp_username, smtp_password: smtp_password }), credentials: "include" });
+            setemailcfg_response = await fetch("/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ smtp_host: smtp_host, smtp_port: smtp_port, smtp_username: smtp_username, smtp_password: smtp_password }), credentials: "include" });
         }
         const setemailcfg_result = await setemailcfg_response.json();
         setStatus(setemailcfg_result.message);
@@ -302,52 +304,52 @@ function Modal({ modal_type, data, id, onClose }) {
     }
 
     async function sendTestEmail() {
-        const sendtest_response = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ test_email: true }), credentials: "include" });
+        const sendtest_response = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ test_email: true }), credentials: "include" });
         const sendtest_result = await sendtest_response.json();
         setStatus(sendtest_result.message);
     }
 
     //                  Port forwarding
     async function setPortForwarding(action, uuid) {
-        const portforward_response = await fetch("http://localhost/selfvmhost/backend/services/enable_service.php", { method: "POST", body: new URLSearchParams({ action: action, uuid: uuid, port: port_to_forward, hostname: url_to_forward }), credentials: "include" });
+        const portforward_response = await fetch("/backend/services/enable_service.php", { method: "POST", body: new URLSearchParams({ action: action, uuid: uuid, port: port_to_forward, hostname: url_to_forward }), credentials: "include" });
         const portforward_result = await portforward_response.json();
         setStatus(portforward_result.message);
     }
 
     //                   User Functions
     async function createUser() {
-        const createuser_request = await fetch("http://localhost/selfvmhost/backend/register.php", { method: "POST", body: new URLSearchParams({ username: username, email: useremail, tempcreate: 1 }) });
+        const createuser_request = await fetch("/backend/register.php", { method: "POST", body: new URLSearchParams({ username: username, email: useremail, tempcreate: 1 }) });
         const createuser_response = await createuser_request.json();
         setStatus(createuser_response.message);
     }
 
     async function banUser() {
-        const banuser_request = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: 1, ban_user: data.data.users[id].username }), credentials: "include" });
+        const banuser_request = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: 1, ban_user: data.data.users[id].username }), credentials: "include" });
         const banuser_response = await banuser_request.json();
         setStatus(banuser_response.message);
     }
 
     async function unbanUser() {
-        const unbanuser_request = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: 1, unban_user: data.data.users[id].username }), credentials: "include" });
+        const unbanuser_request = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: 1, unban_user: data.data.users[id].username }), credentials: "include" });
         const unbanuser_response = await unbanuser_request.json();
         setStatus(unbanuser_response.message);
     }
 
     async function resetUserPass() {
-        const resetuserpass_request = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: 1, resetpass_user: data.data.users[id].username }), credentials: "include" });
+        const resetuserpass_request = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: 1, resetpass_user: data.data.users[id].username }), credentials: "include" });
         const resetuserpass_response = await resetuserpass_request.json();
         setStatus(resetuserpass_response.message);
     }
 
     //                  Tickets
     async function replyToTicket() {
-        const reply_request = await fetch("http://localhost/selfvmhost/backend/tickets/ticket_reply.php", { method: "POST", body: new URLSearchParams({ message: ticket_message, id: id }), credentials: "include" });
+        const reply_request = await fetch("/backend/tickets/ticket_reply.php", { method: "POST", body: new URLSearchParams({ message: ticket_message, id: id }), credentials: "include" });
         const reply_response = await reply_request.json();
         setStatus(reply_response.message);
     }
 
     async function getTicketConfiguration() {
-        const config_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { credentials: "include" });
+        const config_response = await fetch("/backend/admin/customization.php", { credentials: "include" });
         const config_result = await config_response.json();
 
         if (config_result.status === "ok") {
@@ -359,14 +361,14 @@ function Modal({ modal_type, data, id, onClose }) {
     }
 
     async function setTicketConfiguration() {
-        const ticketconfig_response = await fetch("http://localhost/selfvmhost/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ enable_tickets: enable_tickets, tickets_limit: max_tickets }), credentials: "include" });
+        const ticketconfig_response = await fetch("/backend/admin/customization.php", { method: "POST", body: new URLSearchParams({ enable_tickets: enable_tickets, tickets_limit: max_tickets }), credentials: "include" });
         const ticketconfig_result = await ticketconfig_response.json();
         setStatus(ticketconfig_result.message);
     }
 
     //                  Uptime
     async function getUptimeConfig() {
-        const config_request = await fetch("http://localhost/selfvmhost/backend/uptime.php", { method: "POST", body: new URLSearchParams({ check_config: true }), credentials: "include" });
+        const config_request = await fetch("/backend/uptime.php", { method: "POST", body: new URLSearchParams({ check_config: true }), credentials: "include" });
         const config_response = await config_request.json();
         const uptime_config = JSON.parse(config_response.uptime_config);
 
@@ -377,14 +379,14 @@ function Modal({ modal_type, data, id, onClose }) {
     }
 
     async function changeUptimeConfig() {
-        const config_request = await fetch("http://localhost/selfvmhost/backend/uptime.php", { method: "POST", body: new URLSearchParams({ enable_cpu: show_cpu, enable_ram: show_ram, enable_iodelay: show_iodelay, enable_network: show_network }), credentials: "include" });
+        const config_request = await fetch("/backend/uptime.php", { method: "POST", body: new URLSearchParams({ enable_cpu: show_cpu, enable_ram: show_ram, enable_iodelay: show_iodelay, enable_network: show_network }), credentials: "include" });
         const config_response = await config_request.json();
         setStatus(config_response.message);
     }
 
     //                  Logs
     async function getLogs() {
-        const logs_request = await fetch("http://localhost/selfvmhost/backend/admin/logs.php", { method: "GET", credentials: "include" });
+        const logs_request = await fetch("/backend/admin/logs.php", { method: "GET", credentials: "include" });
         const logs_response = await logs_request.json();
         if (logs_response.status == "ok") {
             setLogRetention(logs_response.log_retention);
@@ -393,7 +395,7 @@ function Modal({ modal_type, data, id, onClose }) {
     }
 
     async function exportLogs() {
-        const export_request = await fetch("http://localhost/selfvmhost/backend/admin/logs.php", { method: "POST", body: new URLSearchParams({ export_logs: true }), credentials: "include" });
+        const export_request = await fetch("/backend/admin/logs.php", { method: "POST", body: new URLSearchParams({ export_logs: true }), credentials: "include" });
         if (!export_request.ok) {
             setStatus("Failed to export logs.");
         }
@@ -403,7 +405,7 @@ function Modal({ modal_type, data, id, onClose }) {
     }
 
     async function saveLogsConfiguration() {
-        const logconfig_request = await fetch("http://localhost/selfvmhost/backend/admin/logs.php", { method: "POST", body: new URLSearchParams({ log_retention: log_retention }), credentials: "include" });
+        const logconfig_request = await fetch("/backend/admin/logs.php", { method: "POST", body: new URLSearchParams({ log_retention: log_retention }), credentials: "include" });
         const logconfig_result = await logconfig_request.json();
 
         if (logconfig_result.status) {
@@ -1518,7 +1520,7 @@ function Modal({ modal_type, data, id, onClose }) {
 
             {/* Service Templates */}
             {modal == "service_templates" ? (<>
-                {!proxmoxtemplate_stats.most_used ? (<Loading text="Loading your Proxmox service templates." />) : (
+                {!proxmoxtemplate_stats?.templates ? (<Loading text="Loading your Proxmox service templates." />) : (
                     <>
                         <div class="modal z-10 flex flex-col">
                             {/* Status Message */}
@@ -1559,7 +1561,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                     <div class="flex flex-col gap-1">
                                         <div class="flex items-center justify-between max-sm:flex-col max-sm:gap-2">
                                             <p>Most used template:</p>
-                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{proxmoxtemplate_stats.most_used} ({proxmoxtemplate_stats.most_used_count})</span>
+                                            <span class="bg-(--darker-bg) px-2 rounded-xl">{proxmoxtemplate_stats.most_used ? `${proxmoxtemplate_stats.most_used} (${proxmoxtemplate_stats.most_used_count})` : "No usage statistics yet."}</span>
                                         </div>
 
                                         <div class="flex flex-col mt-2 items-start">

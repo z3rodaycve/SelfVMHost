@@ -13,8 +13,10 @@ function TwoFactorPage() {
     const [otp_code, setOtpCode] = useState("");
     const [brand_name, setBrandName] = useState("");
 
+    UseCheckSession();
+
     async function Login2FA() {
-        const login2fa_response = await fetch("http://localhost/selfvmhost/backend/login.php", { method: "POST", body: new URLSearchParams({ twofactor: otp_code.replace(/\s+/g, '') }), credentials: "include" });
+        const login2fa_response = await fetch("/backend/login.php", { method: "POST", body: new URLSearchParams({ twofactor: otp_code.replace(/\s+/g, '') }), credentials: "include" });
         const login2fa_result = await login2fa_response.json();
         if (login2fa_result.status == "ok") {
             navigate('/dashboard');
@@ -28,11 +30,10 @@ function TwoFactorPage() {
 
     useEffect(() => {
         const checkSession = async () => {
-            UseCheckSession();
-
-            const brand_result = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ get_brand: true }) });
+            const brand_result = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ get_brand: true }) });
             const brand_response = await brand_result.json();
             setBrandName(brand_response.brand_name || "");
+            document.title = `${brand_response.brand_name || ""} - Two-Factor Verification`;
         };
         checkSession();
     }, []);

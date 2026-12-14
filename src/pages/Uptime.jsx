@@ -16,7 +16,7 @@ function UptimePage() {
     const [netout_performance, setNetworkOutPerformance] = useState('');
 
     async function parseStatistics() {
-        const statistics_request = await fetch("http://localhost/selfvmhost/backend/uptime.php", { method: "POST", body: new URLSearchParams({ timeframe: "hour" }), credentials: "include" });
+        const statistics_request = await fetch("/backend/uptime.php", { method: "POST", body: new URLSearchParams({ timeframe: "hour" }), credentials: "include" });
         const statistics_result = await statistics_request.json();
 
         setCPUUsage(statistics_result.uptime.cpu_usage);

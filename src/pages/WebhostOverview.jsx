@@ -44,7 +44,7 @@ function WebhostOverview() {
 
     //                  Web-hosting Functions
     async function getWebhostOverview(uuid) {
-        const services_response = await fetch("http://localhost/selfvmhost/backend/services/get_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: 'web_hosting' }), credentials: "include" });
+        const services_response = await fetch("/backend/services/get_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: 'web_hosting' }), credentials: "include" });
         const services_result = await services_response.json();
         if (services_result.status === "ok") {
             setWebhostData(services_result.data[0]);
@@ -56,7 +56,7 @@ function WebhostOverview() {
     }
 
     async function enableService(uuid) {
-        const service_response = await fetch("http://localhost/selfvmhost/backend/services/enable_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, action: "add", service_type: "web_hosting" }), credentials: "include" })
+        const service_response = await fetch("/backend/services/enable_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, action: "add", service_type: "web_hosting" }), credentials: "include" })
         const service_result = await service_response.json();
         if (service_result.status == "ok") {
             const ftp_url = service_result.access;

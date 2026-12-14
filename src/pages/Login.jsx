@@ -17,7 +17,7 @@ function LoginPage() {
   const [brand_name, setBrandName] = useState("");
 
   async function Login() {
-    const login_response = await fetch("http://localhost/selfvmhost/backend/login.php", { method: "POST", body: new URLSearchParams({ username: username, password: password }), credentials: "include" });
+    const login_response = await fetch("/backend/login.php", { method: "POST", body: new URLSearchParams({ username: username, password: password }), credentials: "include" });
     const login_result = await login_response.json();
     if (login_result.status == "ok") {
       setPassword("");
@@ -30,13 +30,13 @@ function LoginPage() {
     }
   };
 
+  UseCheckSession();
   useEffect(() => {
     const checkSession = async () => {
-      UseCheckSession();
-
-      const brand_result = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ get_brand: true }) });
+      const brand_result = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ get_brand: true }) });
       const brand_response = await brand_result.json();
       setBrandName(brand_response.brand_name || "");
+      document.title = `${brand_response.brand_name || ""} - Login`;
     };
     checkSession();
   }, []);

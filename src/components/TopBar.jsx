@@ -20,7 +20,7 @@ function TopBar({ selected, username }) {
     ];
 
     async function checkAdmin() {
-        const check_request = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: true }), credentials: 'include' })
+        const check_request = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: true }), credentials: 'include' })
         const check_result = await check_request.json();
 
         setBrandName(check_result.brand_name || "");
@@ -52,11 +52,11 @@ function TopBar({ selected, username }) {
                             <a className={`nav_btn ${selected === "help" ? "selected" : ""}`} onClick={() => setShowTicketNav(!show_ticketnav)}>{tabs[3].tab_header}</a>
                             <div class={`${show_ticketnav ? "max-md:hidden md:flex" : "flex"} items-center ml-2.5 gap-2 max-sm:self-center`}>
                                 <a className="flex font-black max-sm:mb-2 max-sm:ml-4 max-sm:mt-2">{username}</a>
-                                <a className="nav_btn flex items-center gap-2" onClick={() => document.location = '/user.php?logout'}><LogOut width="18" />Log out</a>
+                                <a className="nav_btn flex items-center gap-2" onClick={() => document.location = '/backend/user.php?logout'}><LogOut width="18" />Log out</a>
                             </div>
                         </div>
                     </div>
-
+                    
                     <div class={`${show_ticketnav ? "flex" : "hidden"} w-full justify-center`}>
                         <div class="flex max-md:flex-col max-md:items-start items-center justify-center w-full bg-(--main-bg) border-b border-x border-(--main-border) p-2 px-5 gap-10 max-md:gap-2.5 rounded-b-4xl">
                             <h2 class="font-bold max-md:mt-2 self-center">Tickets</h2>

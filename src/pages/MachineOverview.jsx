@@ -45,7 +45,7 @@ function MachineOverview() {
 
 
     async function getMachineOverview(uuid) {
-        const services_response = await fetch("http://localhost/selfvmhost/backend/services/get_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: 'virtual_machines' }), credentials: "include" });
+        const services_response = await fetch("/backend/services/get_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: 'virtual_machines' }), credentials: "include" });
         const services_result = await services_response.json();
         if (services_result.status === "ok") {
             setMachineData(services_result.data[0]);
@@ -57,7 +57,7 @@ function MachineOverview() {
     }
 
     async function enableService(uuid) {
-        const service_response = await fetch("http://localhost/selfvmhost/backend/services/enable_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid }), credentials: "include" })
+        const service_response = await fetch("/backend/services/enable_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid }), credentials: "include" })
         const service_result = await service_response.json();
         if (service_result.status == "ok") {
             const access_url = service_result.access;
@@ -77,7 +77,7 @@ function MachineOverview() {
     async function sendCommand(uuid, command) {
         const array_command = JSON.stringify(command.trim().split(/\s+/));
 
-        const command_response = await fetch("http://localhost/selfvmhost/backend/services/console.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, command: array_command }), credentials: "include" })
+        const command_response = await fetch("/backend/services/console.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, command: array_command }), credentials: "include" })
         const command_result = await command_response.json();
         if (command_result.status == "ok") {
             if (command_result.exitcode == 0) {

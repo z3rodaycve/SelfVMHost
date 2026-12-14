@@ -15,7 +15,7 @@ function DashboardPage() {
     const username = UseCheckSession(); // check for session
 
     async function fetchServices() {
-        const services_response = await fetch("http://localhost/selfvmhost/backend/services/services_overview.php", { credentials: "include" });
+        const services_response = await fetch("/backend/services/services_overview.php", { credentials: "include" });
         const services_result = await services_response.json();
         if (services_result.status === "ok") {
             setVMServices(services_result.vm_data);
@@ -24,7 +24,7 @@ function DashboardPage() {
 
             // parse status for virtual machines
             await Promise.all(services_result.vm_data.map((async (service) => {
-                const status_response = await fetch("http://localhost/selfvmhost/backend/services/services_overview.php", { method: "POST", body: new URLSearchParams({ uuid: service.uuid, service_type: service.service_type }), credentials: "include" });
+                const status_response = await fetch("/backend/services/services_overview.php", { method: "POST", body: new URLSearchParams({ uuid: service.uuid, service_type: service.service_type }), credentials: "include" });
                 const status_result = await status_response.json();
                 if (status_result.status === "ok") {
                     statuses_data[service.uuid] = status_result.service_status;
@@ -33,7 +33,7 @@ function DashboardPage() {
 
             // parse status for web hosting
             await Promise.all(services_result.webhost_data.map((async (service) => {
-                const status_response = await fetch("http://localhost/selfvmhost/backend/services/services_overview.php", { method: "POST", body: new URLSearchParams({ uuid: service.uuid, service_type: service.service_type }), credentials: "include" });
+                const status_response = await fetch("/backend/services/services_overview.php", { method: "POST", body: new URLSearchParams({ uuid: service.uuid, service_type: service.service_type }), credentials: "include" });
                 const status_result = await status_response.json();
                 if (status_result.status === "ok") {
                     statuses_data[service.uuid] = status_result.service_status;

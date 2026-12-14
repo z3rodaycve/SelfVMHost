@@ -16,7 +16,7 @@ function AdminTicketPage() {
     const [closed_tickets, setClosedTickets] = useState([]);
 
     async function checkIfAdmin() {
-        const check_request = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: true }), credentials: 'include' });
+        const check_request = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: true }), credentials: 'include' });
         const check_result = await check_request.json();
 
         if (check_result.status == "error") {
@@ -27,7 +27,7 @@ function AdminTicketPage() {
     }
 
     async function parseTicketQuery() {
-        const query_request = await fetch("http://localhost/selfvmhost/backend/tickets/ticket_query.php", { credentials: "include" });
+        const query_request = await fetch("/backend/tickets/ticket_query.php", { credentials: "include" });
         const query_result = await query_request.json();
         setOpenedTickets(JSON.parse(query_result.opened_tickets));
         setClosedTickets(JSON.parse(query_result.closed_tickets));
@@ -75,7 +75,7 @@ function AdminTicketPage() {
                                                         let open_tickets = [];
 
                                                         if (opened_tickets.length < 1) {
-                                                            return (<><p class="text-center text-current/90">No opened tickets yet.</p></>);
+                                                            return (<><p class="text-center pl-2 text-current/90">No opened tickets yet.</p></>);
                                                         }
 
                                                         opened_tickets
@@ -126,7 +126,7 @@ function AdminTicketPage() {
                                                         let close_tickets = [];
 
                                                         if (closed_tickets.length < 1) {
-                                                            return (<><p class="text-center text-current/90">No closed tickets.</p></>);
+                                                            return (<><p class="text-center pl-2 text-current/90">No closed tickets.</p></>);
                                                         }
 
                                                         closed_tickets.filter(opent_row =>

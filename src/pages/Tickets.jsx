@@ -11,7 +11,7 @@ function TicketsPage() {
     const [tickets, setTickets] = useState(null);
 
     async function parseTicketQuery() {
-        const query_request = await fetch("http://localhost/selfvmhost/backend/tickets/ticket_query.php", { credentials: "include" });
+        const query_request = await fetch("/backend/tickets/ticket_query.php", { credentials: "include" });
         const query_result = await query_request.json();
 
         let tickets = JSON.parse(query_result.opened_tickets);

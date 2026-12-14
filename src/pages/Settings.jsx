@@ -32,33 +32,33 @@ function SettingsPage() {
 
         if (new_username.length > 0 && current_password.length > 0) {
             // username change
-            const userchange_req = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ new_username: new_username }), credentials: "include" });
+            const userchange_req = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ new_username: new_username }), credentials: "include" });
             const userchange_res = await userchange_req.json();
             status_msg = userchange_res.message;
         } else if (current_password.length > 0 && new_password.length > 0) {
             // change password
-            const change_pass = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ current_password: current_password, new_password: new_password }), credentials: "include" });
+            const change_pass = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ current_password: current_password, new_password: new_password }), credentials: "include" });
             const change_pass_res = await change_pass.json();
             status_msg = change_pass_res.message;
         } else if (new_email.length > 0 && current_password.length > 0) {
             // change email
-            const newemail_req = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ new_email: new_email, current_password: current_password }), credentials: "include" });
+            const newemail_req = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ new_email: new_email, current_password: current_password }), credentials: "include" });
             const newemail_res = await newemail_req.json();
             status_msg = newemail_res.message;
         } else if (ssh_pubkey.length > 0) {
             // add/remove ssh public keys
-            const sshpubkey_req = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ ssh_pubkey: ssh_pubkey }), credentials: "include" });
+            const sshpubkey_req = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ ssh_pubkey: ssh_pubkey }), credentials: "include" });
             const sshpubkey_res = await sshpubkey_req.json();
             status_msg = sshpubkey_res.message;
         } else if (twofa != null) {
             // parse user ssh public keys
-            const sshfetch_req = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ ssh_pubkey: "fetch" }), credentials: "include" });
+            const sshfetch_req = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ ssh_pubkey: "fetch" }), credentials: "include" });
             const sshfetch_res = await sshfetch_req.json();
             setSSHPubKey(sshfetch_res.ssh_pubkeys);
 
             if (twofa == "enable") {
                 // enable 2FA
-                const enable_req = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ twofactor: "enable" }), credentials: "include" });
+                const enable_req = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ twofactor: "enable" }), credentials: "include" });
                 const enable_res = await enable_req.json();
                 if (enable_res.secret) {
                     setQRCodeValue(`otpauth://totp/${encodeURIComponent(username || "account")}?secret=${enable_res.secret}&issuer=${encodeURIComponent(brand_name)}`);
@@ -68,13 +68,13 @@ function SettingsPage() {
                 setHasTwoFactor(true);
             } else if (twofa == "disable") {
                 // disable 2FA
-                const disable_req = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ twofactor: "disable" }), credentials: "include" });
+                const disable_req = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ twofactor: "disable" }), credentials: "include" });
                 const disable_res = await disable_req.json();
                 status_msg = disable_res.message;
                 setHasTwoFactor(false);
             } else if (twofa == "check") {
                 // check if 2FA is enabled
-                const checktwofa_req = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ twofactor: "check" }), credentials: "include" });
+                const checktwofa_req = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ twofactor: "check" }), credentials: "include" });
                 const checktwofa_res = await checktwofa_req.json();
                 if (checktwofa_res.twofactor) {
                     setHasTwoFactor(true);
@@ -102,7 +102,7 @@ function SettingsPage() {
         const fetchSettings = async () => {
             saveSettings("check");
 
-            const brand_result = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ get_brand: true }) });
+            const brand_result = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ get_brand: true }) });
             const brand_response = await brand_result.json();
             setBrandName(brand_response.brand_name || "");
         };
@@ -180,7 +180,6 @@ function SettingsPage() {
                     <div class="flex flex-col gap-10">
                         <h1 class="font-bold">Logged-in sessions</h1>
                         <div class="flex flex-col gap-5">
-                            {console.log(login_history)}
                             {login_history.length > 0 ? (<>
                                 <div class="flex flex-col gap-4">
                                     <div className="overflow-x-auto rounded-lg mt-5 border border-(--main-border)">

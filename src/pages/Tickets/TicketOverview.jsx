@@ -35,7 +35,7 @@ function TicketOverviewPage() {
     }
 
     async function checkIfAdmin() {
-        const check_request = await fetch("http://localhost/selfvmhost/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: true }), credentials: 'include' });
+        const check_request = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ check_admin: true }), credentials: 'include' });
         const check_result = await check_request.json();
 
         if (check_result.status == "ok") {
@@ -44,7 +44,7 @@ function TicketOverviewPage() {
     }
 
     async function parseTicket() {
-        const ticket_request = await fetch("http://localhost/selfvmhost/backend/tickets/ticket_info.php", { method: "POST", body: new URLSearchParams({ uid: uid }), credentials: "include" });
+        const ticket_request = await fetch("/backend/tickets/ticket_info.php", { method: "POST", body: new URLSearchParams({ uid: uid }), credentials: "include" });
         const ticket_result = await ticket_request.json();
         if (ticket_result.status == "ok") {
             setTicketInfo(JSON.parse(ticket_result.ticket)[0]);
@@ -54,13 +54,13 @@ function TicketOverviewPage() {
     }
 
     async function changeStatusTicket(action) {
-        const status_request = await fetch("http://localhost/selfvmhost/backend/tickets/ticket_actions.php", { method: "POST", body: new URLSearchParams({ id: uid, action: action }), credentials: "include" });
+        const status_request = await fetch("/backend/tickets/ticket_actions.php", { method: "POST", body: new URLSearchParams({ id: uid, action: action }), credentials: "include" });
         const status_result = await status_request.json();
         setStatus(status_result.message);
     }
 
     async function saveTicketTranscript() {
-        const transcript_request = await fetch("http://localhost/selfvmhost/backend/tickets/email_transcript.php", { method: "POST", body: new URLSearchParams({ id: uid }), credentials: "include" });
+        const transcript_request = await fetch("/backend/tickets/email_transcript.php", { method: "POST", body: new URLSearchParams({ id: uid }), credentials: "include" });
         const transcript_result = await transcript_request.json();
         if (!transcript_request.ok){
             setStatus(transcript_result.message);
