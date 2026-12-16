@@ -74,10 +74,14 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
     if ($is_admin) {
         $update_sql = "UPDATE `tickets` SET `ticket_replies` = ?, `status` = 'replied' WHERE `id` = ?";
     } else {
-        $update_sql = "UPDATE `tickets` SET `ticket_replies` = ? WHERE `id` = ?";
+        $update_sql = "UPDATE `tickets` SET `ticket_replies` = ?, `status` = 'customer-replied' WHERE `id` = ? AND `owner` = ?";
     }
     $update_stmt = $conn->prepare($update_sql);
-    $update_stmt->bind_param("si", $reply_json, $ticket_id);
+    if ($is_admin) {
+        $update_stmt->bind_param("si", $reply_json, $ticket_id);
+    } else {
+        $update_stmt->bind_param("sis", $reply_json, $ticket_id, $username);
+    }
     if ($update_stmt->execute()) {
         outputMessage("ok", [["message", "Successfully replied to ticket #{$ticket_id}."]], true);
     } else {

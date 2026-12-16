@@ -143,7 +143,6 @@ function MachineOverview() {
                                                             <a class={`nav_btn ${tab == "overview" ? "selected" : ""}`} onClick={() => setTab("overview")}>Overview</a>
                                                             <a class={`nav_btn ${tab == "vnc" ? "selected" : ""}`} onClick={() => setTab("vnc")}>VNC</a>
                                                             <a class={`nav_btn ${tab == "portforward" ? "selected" : ""}`} onClick={() => setTab("portforward")}>Port Forwarding</a>
-                                                            <a class={`nav_btn ${tab == "file_manager" ? "selected" : ""}`} onClick={() => setTab("file_manager")}>File Manager</a>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -251,14 +250,6 @@ function MachineOverview() {
                                                                     })()}
                                                                 </div>
                                                             </div>
-                                                        </div>
-                                                    </div>
-
-                                                    {/* File Manager */}
-                                                    <div class={`container ${tab == "file_manager" ? "" : "hidden"}`}>
-                                                        <p class="font-bold mb-2">File Manager</p>
-                                                        <div class="flex gap-2 items-center mt-4">
-                                                            <button>Open file manager</button>
                                                         </div>
                                                     </div>
                                                 </div>

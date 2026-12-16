@@ -14,6 +14,33 @@ require 'misc/misc.php';
 require 'twofactor.php';
 require_once 'admin/logs.php';
 
+if (isset($_POST["session_check"])) {
+    if (isset($_SESSION["2fa_user"]) && !isset($_SESSION["username"])) {
+        outputMessage("ok", [["two_factor_pending", true]], true);
+    }
+    if (!isset($_SESSION["username"])) {
+        outputMessage("error", [["message", "You are not logged in."]], true);
+    }
+
+    // check if user email is confirmed
+    $check_sql = "SELECT `email_verified`, `role`, `2FA` FROM `accounts` WHERE `username` = ?";
+    $check_stmt = $conn->prepare($check_sql);
+    $check_stmt->bind_param("s", $_SESSION["username"]);
+    $check_stmt->execute();
+    $check_result = $check_stmt->get_result();
+    if ($check_result->num_rows == 1) {
+        $row = $check_result->fetch_assoc();
+        if ($row["role"] == "banned") {
+            outputMessage("error", [["username", $_SESSION["username"]], ["message", "Your account is banned. Contact administrator and try again later."], ["banned", true]], true);
+        } else if ($row["email_verified"] == 1) {
+            outputMessage("ok", [["username", $_SESSION["username"]]], true);
+        } else if ($row["email_verified"] == 0) {
+            outputMessage("error", [["message", "Please verify your email to continue."], ["username", $_SESSION["username"]]], true);
+        }
+    }
+    outputMessage("error", [["message", "Could not verify session."]], true);
+}
+
 if (!isset($_SESSION["username"]) and !isset($_SESSION["2fa_user"])) {
     if (!isset($_POST["username"]) or !isset($_POST["password"])) {
         outputMessage("error", [["message", "Username/password is required to login."]], true);
@@ -37,8 +64,7 @@ if (!isset($_SESSION["username"]) and !isset($_SESSION["2fa_user"])) {
             session_regenerate_id(true);
             if ($two_factor != "") {
                 $_SESSION["2fa_user"] = $username;
-                header('Location: /two_factor');
-                die();
+                outputMessage("ok", [["two_factor_required", true]], true);
             }
             $_SESSION["2fa"] = false;
             $_SESSION["username"] = $username;
@@ -82,24 +108,6 @@ if (!isset($_SESSION["username"]) and !isset($_SESSION["2fa_user"])) {
         }
     } else {
         outputMessage("error", [["message", "Username or password does not match. Please try again."]], true);
-    }
-} else if (isset($_POST["session_check"]) && isset($_SESSION["username"])) {
-    // check if user email is confirmed
-    $check_sql = "SELECT `email_verified`, `role`, `2FA` FROM `accounts` WHERE `username` = ?";
-    $check_stmt = $conn->prepare($check_sql);
-    $check_stmt->bind_param("s", $_SESSION["username"]);
-    $check_stmt->execute();
-    $check_result = $check_stmt->get_result();
-
-    if ($check_result->num_rows == 1) {
-        $row = $check_result->fetch_assoc();
-        if ($row["role"] == "banned") {
-            outputMessage("error", [["username", $_SESSION["username"]], ["message", "Your account is banned."], ["banned", true]], true);
-        } else if ($row["email_verified"] == 1) {
-            outputMessage("ok", [["username", $_SESSION["username"]]], true);
-        } else if ($row["email_verified"] == 0) {
-            outputMessage("error", [["message", "Please verify your email to continue."], ["username", $_SESSION["username"]]], true);
-        }
     }
 } else if (isset($_POST["twofactor"]) && isset($_SESSION["2fa_user"])) {
     // parse user 2FA secret

@@ -143,8 +143,23 @@ function Modal({ modal_type, data, id, onClose }) {
         } else if (service_type == "web_hosting") {
             uuid = data.data.webhost[id].webhost_db.uuid;
         }
-        const base_request = await fetch("/backend/services/status.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: service_type, action_type: action_type }), credentials: 'include' });
         setStatus("Performing action...");
+
+        const base_request = await fetch("/backend/services/status.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: service_type, action_type: action_type }), credentials: 'include' });
+        const base_response = await base_request.text();
+
+        if (!base_response.trim()){
+            return;
+        }
+
+        try {
+            const base_json = JSON.parse(base_response);
+            if (base_json?.message){
+                setStatus(base_json.message);   
+            }
+        } catch {
+            setStatus("Performing action...");
+        }
     }
 
     async function getStatus(uuid, service_type) {

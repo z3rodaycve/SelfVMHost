@@ -59,7 +59,7 @@ function createVirtualMachine($node, $username, $uuid, $vmid, $vcpu, $sockets, $
     $template_id = null;
     if (is_array($template_storage)) {
         foreach ($template_storage as $template_entry) {
-            if (isset($template_entry["codename"]) && $template_entry == $template) {
+            if (isset($template_entry["codename"]) && $template_entry["codename"] == $template) {
                 $template_id = (int)$template_entry["vmid"];
                 break;
             }
@@ -262,10 +262,11 @@ function createWebHosting($node, $username, $uuid, $user_password, $vmid, $vcpu,
     $config = getDBConfig();
     $template_storage = json_decode($config["template_storage"], true);
 
+    print_r($template_storage);
     $template_id = null;
     if (is_array($template_storage)) {
         foreach ($template_storage as $template_entry) {
-            if (isset($template_entry["codename"]) && $template_entry == $template) {
+            if (isset($template_entry["codename"]) && $template_entry["codename"] == $template) {
                 $template_id = (int)$template_entry["vmid"];
                 break;
             }

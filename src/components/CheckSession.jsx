@@ -11,7 +11,11 @@ export default function UseCheckSession() {
         async function checkSession() {
             const services_response = await fetch("/backend/login.php", { method: "POST", body: new URLSearchParams({ session_check: true }), credentials: "include" });
             const services_result = await services_response.json();
-            if (!services_result.username) {
+            if (services_result.two_factor_pending) {
+                if (location.pathname !== "/two_factor") {
+                    navigate('/two_factor');
+                }
+            } else if (!services_result.username) {
                 if (location.pathname != "/") {
                     navigate('/');
                 }

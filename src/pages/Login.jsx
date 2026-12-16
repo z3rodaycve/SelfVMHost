@@ -19,7 +19,9 @@ function LoginPage() {
   async function Login() {
     const login_response = await fetch("/backend/login.php", { method: "POST", body: new URLSearchParams({ username: username, password: password }), credentials: "include" });
     const login_result = await login_response.json();
-    if (login_result.status == "ok") {
+    if (login_result.two_factor_required) {
+      navigate('/two_factor');
+    } else if (login_result.status == "ok") {
       setPassword("");
       navigate('/dashboard');
     } else {

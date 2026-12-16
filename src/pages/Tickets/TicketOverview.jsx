@@ -115,7 +115,7 @@ function TicketOverviewPage() {
                                 <div>
                                     <h1 class="font-bold">Ticket #{uid}</h1>
                                     <span class="flex items-center">Status:
-                                        {ticket_info.status == "no_reply" ? (<><div class="status_ico down mx-2"></div>No reply yet</>) : ticket_info.status == "closed" ? (<><div class="status_ico red mx-2"></div>Closed</>) : ticket_info.status == "replied" ? (<><div class="status_ico down mx-2"></div>Support replied</>) : ticket_info.status == "opened" ? (<><div class="status_ico green mx-2"></div>Opened</>) : ''}
+                                        {ticket_info.status == "no_reply" ? (<><div class="status_ico down mx-2"></div>No reply yet</>) : ticket_info.status == "closed" ? (<><div class="status_ico red mx-2"></div>Closed</>) : ticket_info.status == "customer-replied" ? (<><div class="status_ico down mx-2"></div>Your reply sent</>) : ticket_info.status == "replied" ? (<><div class="status_ico down mx-2"></div>Support replied</>) : ticket_info.status == "opened" ? (<><div class="status_ico green mx-2"></div>Opened</>) : ''}
                                     </span>
                                 </div>
 
