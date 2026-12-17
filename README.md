@@ -30,7 +30,7 @@ Built using React.js (nodejs.org) + Tailwind CSS, based on __Proxmox VE PHP API_
 2. [Composer](https://getcomposer.org/) installed to install the required dependencies
 3. A Cloudflare account with a domain linked to it (Full DNS setup is required)
 4. [Proxmox Virtual Enviroment](https://www.proxmox.com/en/products/proxmox-virtual-environment/overview) version 9 or later (tested on v9.1.1)
-5. SMTP credentials or [Mailgun](https://mailgun.com) account
+5. SMTP credentials or [Mailtrap](https://mailtrap.io/) account
 
 ### Guides on how to install
 - You can install the application by following the automated installation process located in /backend/install/.
