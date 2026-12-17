@@ -105,7 +105,7 @@ function send_email($email_type, $recipient, $data)
                 '{{brand_logo}}' => $db_config["brand_logo"] != "" ? "<img src='" . htmlspecialchars($db_config["brand_logo"], ENT_QUOTES, 'UTF-8') . "' alt='" . htmlspecialchars($data["username"], ENT_QUOTES, 'UTF-8') . " logo' width='450px'>" : "",
                 '{{brand_name}}' => htmlspecialchars($db_config["brand_name"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
                 '{{username}}' => htmlspecialchars($data["username"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-                '{{url}}' => htmlspecialchars("{$data['domain']}register.php?verify_email={$email_hash}", ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                '{{url}}' => htmlspecialchars("{$data['domain']}/backend/register.php?verify_email={$email_hash}", ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
                 '{{domain}}' => htmlspecialchars($data["domain"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
             ];
             $mail_template = str_replace(array_keys($template_replace), array_values($template_replace), $mail_template);

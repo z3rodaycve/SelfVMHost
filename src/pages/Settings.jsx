@@ -30,22 +30,47 @@ function SettingsPage() {
     async function saveSettings(twofa = null) {
         let status_msg = '';
 
-        if (new_username.length > 0 && current_password.length > 0) {
+        if ((new_username.trim() ?? "").length > 0) {
             // username change
-            const userchange_req = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ new_username: new_username }), credentials: "include" });
-            const userchange_res = await userchange_req.json();
-            status_msg = userchange_res.message;
-        } else if (current_password.length > 0 && new_password.length > 0) {
+            if ((current_password ?? "").length > 0) {
+                const userchange_req = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ new_username: new_username }), credentials: "include" });
+                const userchange_res = await userchange_req.json();
+                status_msg = userchange_res.message;
+            } else {
+                showStatus(true);
+                setStatusMessage("Password is required for username change.");
+                await sleep(2000);
+                showStatus(false);
+                return;
+            }
+        } else if (new_password.length > 0) {
             // change password
-            const change_pass = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ current_password: current_password, new_password: new_password }), credentials: "include" });
-            const change_pass_res = await change_pass.json();
-            status_msg = change_pass_res.message;
-        } else if (new_email.length > 0 && current_password.length > 0) {
+            if ((current_password ?? "").length > 0) {
+                const change_pass = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ current_password: current_password, new_password: new_password }), credentials: "include" });
+                const change_pass_res = await change_pass.json();
+                status_msg = change_pass_res.message;
+            } else {
+                showStatus(true);
+                setStatusMessage("Password is required for password change.");
+                await sleep(2000);
+                showStatus(false);
+                return;
+            }
+        } else if ((new_email ?? "").length > 0) {
             // change email
-            const newemail_req = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ new_email: new_email, current_password: current_password }), credentials: "include" });
-            const newemail_res = await newemail_req.json();
-            status_msg = newemail_res.message;
-        } else if (ssh_pubkey.length > 0) {
+
+            if ((current_password ?? "").length > 0) {
+                const newemail_req = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ new_email: new_email, current_password: current_password }), credentials: "include" });
+                const newemail_res = await newemail_req.json();
+                status_msg = newemail_res.message;
+            } else {
+                showStatus(true);
+                setStatusMessage("Password is required for email.");
+                await sleep(2000);
+                showStatus(false);
+                return;
+            }
+        } else if ((ssh_pubkey ?? "").length > 0) {
             // add/remove ssh public keys
             const sshpubkey_req = await fetch("/backend/user.php", { method: "POST", body: new URLSearchParams({ ssh_pubkey: ssh_pubkey }), credentials: "include" });
             const sshpubkey_res = await sshpubkey_req.json();
@@ -169,7 +194,7 @@ function SettingsPage() {
                             <h2>SSH Public Keys</h2>
                             <div>
                                 <div class="flex flex-col mb-2 max-sm:gap-10">
-                                    <textarea type="text" placeholder="ssh-rsa AAAAB3NzaC1yc2EAAAABJQAAAIBmhLUTJiP == username-20060227" value={ssh_pubkey} onChange={(e) => setSSHPubKey(e.target.value)} />
+                                    <textarea type="text" placeholder="ssh-rsa AAAAB3NzaC1yc2EAAAABJQAAAIBmhLUTJiP == username-20060227" value={ssh_pubkey ?? ""} onChange={(e) => setSSHPubKey(e.target.value)} />
                                 </div>
                                 <small>Enter each one on a new line</small>
                             </div>
