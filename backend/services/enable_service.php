@@ -93,10 +93,6 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
             outputMessage("error", [["message", "Invalid service type."]], true);
         }
 
-        if ($service_type === "web_hosting" && !$is_admin) {
-            outputMessage("error", [["message", "You do not have permission to manage this service type. Please try again later."]], true);
-        }
-
         if (!$is_admin && isset($_POST["port"])) {
             outputMessage("error", [["message", "Only administrators can choose a forwarding port. Please try again later."]], true);
         }

@@ -174,6 +174,12 @@ function Modal({ modal_type, data, id, onClose }) {
         const service_owner = vm_assign.length > 1 ? vm_assign : username;
         setLoading(true);
 
+        if (vm_cpusocket.length == 0 || vm_cpusocket == 0) {
+            setLoading(false);
+            setStatus("Number of CPU sockets is required.");
+            return;
+        }
+
         let service_response;
         if (service_type == "web_hosting") {
             const friendly_name = web_domain.length > 1 ? web_domain : vm_friendlyname;
@@ -218,7 +224,11 @@ function Modal({ modal_type, data, id, onClose }) {
         }
 
         if (owner.length < 1) {
-            owner = data.data.vms[id].vm_db.owner;
+            if (service_type == "virtual_machines"){
+                owner = data.data.vms[id].vm_db.owner;
+            } else if (service_type == "web_hosting") {
+                owner = data.data.webhost[id].webhost_db.owner;
+            }
         }
         const edit_request = await fetch("/backend/services/edit_service.php", { method: "POST", body: new URLSearchParams({ service_type: service_type, uuid: uuid, vmid: vmid, friendly_name: friendly_name, vcpu: vm_vcpu, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, domain: domain, owner: owner }), credentials: "include" });
         const edit_response = await edit_request.json();
@@ -1988,7 +1998,7 @@ function Modal({ modal_type, data, id, onClose }) {
                                                             if (logs.length > 0) {
                                                                 let logs_rows = [];
 
-                                                                Object.entries(logs).forEach(([key, log]) => {
+                                                                Object.entries(logs).slice(-10).forEach(([key, log]) => {
                                                                     logs_rows.push(
                                                                         <tr key={key} className="max-sm:text-sm">
                                                                             <td>{log.log_date}</td>

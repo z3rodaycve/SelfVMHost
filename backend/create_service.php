@@ -55,8 +55,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $ftpuser_password = base64_encode(openssl_random_pseudo_bytes(32)); // ftp password
         $ftp_user = "debian"; // default linux username
 
+        $db_config = getDBConfig();
+        $preferred_node = $db_config["nodes"];
         if (empty($service_type)) {
             outputMessage("error", [["message", "Service type cannot be empty. Please try again."]], true);
+        } else if ($service_type == "web_hosting") {
+            if ($db_config["whois_api"] == "" || strlen($db_config["whois_api"])) {
+                outputMessage("error", [["message",  "In order to create web-hosting, enter your WHO.is API key in settings."]], true);
+            }
         }
 
         // proxmox user api
@@ -64,11 +70,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $api_token_id = $owner_api[0];
         $api_token_value = $owner_api[1];
         
-        $vmid = 0;
-        $db_config = getDBConfig();
-        $preferred_node = $db_config["nodes"];
-
         // get usable vmid
+        $vmid = 0;
         $vmid_range = explode('-', $db_config["vmid_range"]);
         $service_vmid = 0;
         $db_table = '';
