@@ -78,7 +78,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $vm_details = json_decode(parseVMDetails($proxmox_vmid, $proxmox_node, $api_token_id, $api_token_value, $username), true);
         
         // parse service status
-        $service_status_data = json_decode(parseVMStatus($proxmox_vmid, $proxmox_node, $api_token_id, $api_token_value, $username), true);
+        if ($is_admin) {
+            $service_status_data = json_decode(parseVMStatus($proxmox_vmid, $proxmox_node, $api_token_id, $api_token_value, $username, true), true);
+        } else {
+            $service_status_data = json_decode(parseVMStatus($proxmox_vmid, $proxmox_node, $api_token_id, $api_token_value, $username), true);
+        }
 
         // get port forwarding
         $portforward_data = [];

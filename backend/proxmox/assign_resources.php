@@ -43,7 +43,7 @@ function waitForProxmox($nodes, $node, $upid, $timeout = 600)
     outputMessage("error", [["message", "Proxmox task timed out"]], true);
 }
 
-function createVirtualMachine($node, $username, $uuid, $vmid, $vcpu, $sockets, $ram, $network, $template, $ssh_keys, $system_disk, $scsi_disk = null, $virtio_disk = null, $ide_disk = null, $sata_disk = null)
+function createVirtualMachine($node, $owner, $uuid, $vmid, $vcpu, $sockets, $ram, $network, $template, $ssh_keys, $system_disk, $scsi_disk = null, $virtio_disk = null, $ide_disk = null, $sata_disk = null)
 {
     $db_config = getDBConfig();
     $current_date = date("Y-m-d H:i:s");
@@ -171,7 +171,7 @@ function createVirtualMachine($node, $username, $uuid, $vmid, $vcpu, $sockets, $
     $permissions = [
         'path' => "/vms/{$vmid}",
         'roles' => 'PVEVMUser',
-        'users' => "{$username}@pve"
+        'users' => "{$owner}@pve"
     ];
     $access->updateAcl($permissions);
 
@@ -249,7 +249,7 @@ function updateSSHKeys($node, $token_id, $token_value, $username, $vmid, $ssh_ke
     }
 }
 
-function createWebHosting($node, $username, $uuid, $user_password, $vmid, $vcpu, $sockets, $ram, $network, $template, $system_disk, $scsi_disk = null, $virtio_disk = null, $ide_disk = null, $sata_disk = null)
+function createWebHosting($node, $owner, $uuid, $user_password, $vmid, $vcpu, $sockets, $ram, $network, $template, $system_disk, $scsi_disk = null, $virtio_disk = null, $ide_disk = null, $sata_disk = null)
 {
     $db_config = getDBConfig();
     $current_date = date("Y-m-d H:i:s");
@@ -262,7 +262,6 @@ function createWebHosting($node, $username, $uuid, $user_password, $vmid, $vcpu,
     $config = getDBConfig();
     $template_storage = json_decode($config["template_storage"], true);
 
-    print_r($template_storage);
     $template_id = null;
     if (is_array($template_storage)) {
         foreach ($template_storage as $template_entry) {
@@ -378,7 +377,7 @@ function createWebHosting($node, $username, $uuid, $user_password, $vmid, $vcpu,
     $permissions = [
         'path' => "/vms/{$vmid}",
         'roles' => 'PVEVMUser',
-        'users' => "{$username}@pve"
+        'users' => "{$owner}@pve"
     ];
     $access->updateAcl($permissions);
 

@@ -57,6 +57,7 @@ function MachineOverview() {
     }
 
     async function enableService(uuid) {
+        setStatus("Enabling service. Please wait this might take a while.");
         const service_response = await fetch("/backend/services/enable_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid }), credentials: "include" })
         const service_result = await service_response.json();
         if (service_result.status == "ok") {
@@ -141,7 +142,7 @@ function MachineOverview() {
                                                     <div class={`justify-center ${tab_opened ? "flex" : "hidden"}`}>
                                                         <div class="flex justify-around w-full rounded-2xl bg-[#432818] border border-[#BB9457] mt-5 p-1.5 max-sm:flex-col max-sm:rounded-4xl">
                                                             <a class={`nav_btn ${tab == "overview" ? "selected" : ""}`} onClick={() => setTab("overview")}>Overview</a>
-                                                            <a class={`nav_btn ${tab == "vnc" ? "selected" : ""}`} onClick={() => setTab("vnc")}>VNC</a>
+                                                            {/* <a class={`nav_btn ${tab == "vnc" ? "selected" : ""}`} onClick={() => setTab("vnc")}>VNC</a> */}
                                                             <a class={`nav_btn ${tab == "portforward" ? "selected" : ""}`} onClick={() => setTab("portforward")}>Port Forwarding</a>
                                                         </div>
                                                     </div>
@@ -209,7 +210,7 @@ function MachineOverview() {
                                                     </div>
 
                                                     {/* VNC */}
-                                                    <div class={`container ${tab == "vnc" ? "" : "hidden"}`}>
+                                                    {/* <div class={`container ${tab == "vnc" ? "" : "hidden"}`}>
                                                         <p class="font-bold mb-2">VNC</p>
                                                         <div class="flex gap-2 items-center mt-4">
                                                             <button>Reset VNC password</button>
@@ -217,7 +218,7 @@ function MachineOverview() {
                                                         </div>
 
                                                         <div class="console"></div>
-                                                    </div>
+                                                    </div> */}
 
                                                     {/* Port Forwarding */}
                                                     <div class={`container ${tab == "portforward" ? "" : "hidden"}`}>

@@ -33,6 +33,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $uuid = $_POST["uuid"];
     $service_type = $_POST["service_type"];
     $action_type = $_POST["action_type"];
+    $is_admin = checkIfAdmin($username);
     $table = '';
 
     if ($service_type == "virtual_machines") {
@@ -54,7 +55,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $api_token_value = $api[1];
 
     // check for UUID in table
-    $is_admin = checkIfAdmin($username);
     if ($action_type === "delete" && !$is_admin) {
         outputMessage("error", [["message", "Only administrators can delete services."]], true);
     }
@@ -82,8 +82,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         outputMessage("error", [["message", "Could not find {$table} with the provided UUID."]], true);
     }
 
-    $action_result = actionVirtualMachine($proxmox_node, $api_token_value, $username, $proxmox_vmid, $action_type);
-
+    if ($is_admin) {
+        $action_result = actionVirtualMachine($proxmox_node, $api_token_value, $username, $proxmox_vmid, $action_type, true);
+    } else {
+        $action_result = actionVirtualMachine($proxmox_node, $api_token_value, $username, $proxmox_vmid, $action_type);
+    }
     if ($action_result->data) {
         if ($action_type == "delete") {
             $delete_sql = "DELETE FROM `$table` WHERE `uuid` = ?";

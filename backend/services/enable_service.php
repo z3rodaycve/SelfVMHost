@@ -9,11 +9,11 @@ $protocol = isset($_SERVER['HTTPS']) ? 'https' : 'http';
 header("Access-Control-Allow-Origin: {$protocol}://localhost");
 header("Access-Control-Allow-Credentials: true");
 
-require_once '../cloudflare/config.php';
-require_once '../misc/database.php';
-require_once '../misc/misc.php';
-require_once '../proxmox/actions.php';
-require_once '/../admin/logs.php';
+require_once __DIR__ . '/../cloudflare/config.php';
+require_once __DIR__ . '/../misc/database.php';
+require_once __DIR__ . '/../misc/misc.php';
+require_once __DIR__ . '/../proxmox/actions.php';
+require_once __DIR__ . '/../admin/logs.php';
 
 $username = '';
 $api_token_id = '';
@@ -53,21 +53,32 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         $forward_hostname = isset($_POST["hostname"]) ? $_POST["hostname"] : null;
     }
 
-    if ($port == 22 && $forward_hostname == null) {
-        $forward_hostname = "service-{$uuid}.{$db_config['cloudflare_domain']}";
-    } else if ($forward_hostname == null) {
+    $domain = $db_config['cloudflare_domain'];
+    if ($is_admin && !empty($_POST["hostname"])){
+        $subdomain = strtolower(trim($_POST["hostname"]));
+
+        // remove the domain from the subdomain
+        $subdomain = preg_replace('/\.' . preg_quote($domain, '/') . '$/i', '', $subdomain);
+        if (!preg_match('/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/', $subdomain)) {
+            outputMessage("error", [["message", "Invalid forwarding hostname - use only characters and numbers"]], true);
+        }
+
+        $forward_hostname = "{$subdomain}.{$domain}";
+    } else if ($port == 22 && $forward_hostname == null) {
+        $forward_hostname = "service-{$uuid}.{$domain}";
+    } else {
         $time = time();
-        $forward_hostname = "rp-" . substr($uuid, 0, 5) . "-{$time}.{$db_config['cloudflare_domain']}";
+        $forward_hostname = "rp-" . substr($uuid, 0, 5) . "-{$time}.{$domain}";
     }
 
     // check if user owns the UUID
     if ($is_admin) {
-        $check_sql = "SELECT `service_type` FROM `services` WHERE `uuid` = ?";
+        $check_sql = "SELECT `service_type`, `owner` FROM `services` WHERE `uuid` = ?";
         $check_stmt = $conn->prepare($check_sql);
         $check_stmt->bind_param("s", $uuid);
         $check_stmt->execute();
     } else {
-        $check_sql = "SELECT `service_type` FROM `services` WHERE `owner` = ? AND `uuid` = ?";
+        $check_sql = "SELECT `service_type`, `owner` FROM `services` WHERE `owner` = ? AND `uuid` = ?";
         $check_stmt = $conn->prepare($check_sql);
         $check_stmt->bind_param("ss", $username, $uuid);
         $check_stmt->execute();
@@ -76,6 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
     if ($check_result->num_rows == 1) {
         $check_row = $check_result->fetch_assoc();
         $service_type = $check_row["service_type"];
+        $service_owner = $check_row["owner"];
 
         if (!in_array($service_type, ["virtual_machines", "web_hosting"], true)) {
             outputMessage("error", [["message", "Invalid service type."]], true);
@@ -179,7 +191,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
             // save to database
             $enable_servicesql = "INSERT INTO `forwarding` (`uuid`, `forward_url`, `forward_dnsrecord`, `port`, `owner`, `cloudflare_owner`) VALUES (?,?,?,?,?,'SYSTEM')";
             $enable_service_stmt = $conn->prepare($enable_servicesql);
-            $enable_service_stmt->bind_param("sssis", $uuid, $forward_hostname, $dns_record["id"], $port, $username);
+            $enable_service_stmt->bind_param("sssis", $uuid, $forward_hostname, $dns_record["id"], $port, $service_owner);
             if ($enable_service_stmt->execute()) {
                 createLog("Successfully enabled virtual machine (UUID: {$uuid}) | Access: {$forward_hostname}");
                 outputMessage("ok", [["message", "Successfully enabled service."], ["access", $forward_hostname]], true);
@@ -190,7 +202,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
             // Remove specific port forwarding from cloudflare tunnel configuration
             $rule_sql = "SELECT `forward_url`, `forward_dnsrecord` FROM `forwarding` WHERE `port` = ? AND `uuid` = ? AND `owner` = ?";
             $rule_stmt = $conn->prepare($rule_sql);
-            $rule_stmt->bind_param("iss", $port, $uuid, $username);
+            $rule_stmt->bind_param("iss", $port, $uuid, $service_owner);
             $rule_stmt->execute();
             $rule_result = $rule_stmt->get_result()->fetch_assoc();
             if (!$rule_result) {

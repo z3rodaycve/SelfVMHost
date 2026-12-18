@@ -60,9 +60,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
 
         // proxmox user api
-        $api = getUserToken($username);
-        $api_token_id = $api[0];
-        $api_token_value = $api[1];
+        $owner_api = getUserToken($service_owner);
+        $api_token_id = $owner_api[0];
+        $api_token_value = $owner_api[1];
+        
         $vmid = 0;
         $db_config = getDBConfig();
         $preferred_node = $db_config["nodes"];
@@ -106,17 +107,17 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         $uuid = generateUUID();
         if ($service_type == "virtual_machines") {
-            $result = createVirtualMachine($preferred_node, $username, $uuid, $service_vmid, $vcpu, $cpu_sockets, $ram_memory, $network_face, $iso, $ssh_keys, $system_disk, $scsi_disk, $virtio_disk, $ide_disk, $sata_disk);
+            $result = createVirtualMachine($preferred_node, $service_owner, $uuid, $service_vmid, $vcpu, $cpu_sockets, $ram_memory, $network_face, $iso, $ssh_keys, $system_disk, $scsi_disk, $virtio_disk, $ide_disk, $sata_disk);
         } else {
             // same template/iso as virtual machine, but with changed cloud-init config
-            $result = createWebHosting($preferred_node, $username, $uuid, $ftpuser_password, $service_vmid, $vcpu, $cpu_sockets, $ram_memory, $network_face, $iso, $system_disk, $scsi_disk, $virtio_disk, $ide_disk, $sata_disk);
+            $result = createWebHosting($preferred_node, $service_owner, $uuid, $ftpuser_password, $service_vmid, $vcpu, $cpu_sockets, $ram_memory, $network_face, $iso, $system_disk, $scsi_disk, $virtio_disk, $ide_disk, $sata_disk);
         }
         if (!$result) {
             outputMessage("error", [["message", "Failed to create {$service_type}. Please try again later."]], true);
         }
 
         // start the VM
-        actionVirtualMachine($preferred_node, $api_token_value, $username, $service_vmid, "start");
+        actionVirtualMachine($preferred_node, $api_token_value, $service_owner, $service_vmid, "start");
 
         // save service to user
         $friendly_name = $friendly_name != null && $friendly_name != '' ? $friendly_name : randomFriendlyName();

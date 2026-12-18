@@ -91,6 +91,7 @@ if (basename(__FILE__) != basename($_SERVER["SCRIPT_FILENAME"])) {
     outputMessage("ok", fetch_overview(), true);
 } else if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST["uuid"]) && isset($_POST["service_type"])) {
     $table = '';
+    $is_admin = checkIfAdmin($username);
 
     if ($_POST["service_type"] == "virtual_machines") {
         $table = "virtual_machines";
@@ -100,7 +101,7 @@ if (basename(__FILE__) != basename($_SERVER["SCRIPT_FILENAME"])) {
         outputMessage("error", [["message", "Invalid service type."]], true);
     }
 
-    if (checkIfAdmin($username)) {
+    if ($is_admin) {
         $serviceowner_sql = "SELECT `proxmox_vmid`, `proxmox_node` FROM `$table` WHERE `uuid` = ?";
         $serviceowner_stmt = $conn->prepare($serviceowner_sql);
         $serviceowner_stmt->bind_param("s", $_POST["uuid"]);
@@ -115,7 +116,13 @@ if (basename(__FILE__) != basename($_SERVER["SCRIPT_FILENAME"])) {
 
     if ($serviceowner_result->num_rows == 1) {
         $row = $serviceowner_result->fetch_assoc();
-        $service_status = parseVMStatus($row["proxmox_vmid"], $row["proxmox_node"], $api_token_id, $api_token_value, $username);
+
+        if ($is_admin) {
+            $service_status = parseVMStatus($row["proxmox_vmid"], $row["proxmox_node"], $api_token_id, $api_token_value, $username, true);
+        } else {
+            $service_status = parseVMStatus($row["proxmox_vmid"], $row["proxmox_node"], $api_token_id, $api_token_value, $username);
+        }
+
         if (count((array)$service_status) > 0) {
             outputMessage("ok", [["message", "Successfully retrieved service status."], ["service_status", $service_status]], true);
         } else {

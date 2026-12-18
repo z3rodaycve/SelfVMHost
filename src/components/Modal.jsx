@@ -126,7 +126,7 @@ function Modal({ modal_type, data, id, onClose }) {
                 uuid = data.data.webhost[id].webhost_db.uuid;
             }
 
-            const status_request = await fetch("/selfvmhost/backend/services/get_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: service_type }), credentials: 'include' });
+            const status_request = await fetch("/backend/services/get_service.php", { method: "POST", body: new URLSearchParams({ uuid: uuid, service_type: service_type }), credentials: 'include' });
             const status_response = await status_request.json();
 
             if (status_response.status == "ok") {

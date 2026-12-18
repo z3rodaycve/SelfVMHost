@@ -30,16 +30,19 @@ function waitForCommandExec($nodes, $node, $vmid, $upid, $timeout = 600)
     outputMessage("error", [["message", "Proxmox task timed out"]], true);
 }
 
-function actionVirtualMachine($node, $token_value, $username, $vmid, $action_type)
+function actionVirtualMachine($node, $token_value, $username, $vmid, $action_type, $is_admin = false)
 {
     if ($action_type == "delete") {
         Request::Login(privilegeLogin());
+    } else if ($is_admin) { 
+        Request::Login(privilegeLogin());
     } else {
+        $db_config = getDBConfig();
         $login_data = [
             'hostname' => getHost(),
             'username' => $username,
             'realm' => 'pve',
-            'token_name' => 'hostcustomer_' . $username,
+            'token_name' => "{$db_config['proxmox_token_prefix']}_" . $username,
             'token_value' => $token_value
         ];
         Request::Login($login_data);
@@ -74,11 +77,12 @@ function getIPVirtualMachine($node, $token_value, $username, $vmid, $isadmin = f
     if ($isadmin) {
         Request::Login(privilegeLogin());
     } else {
+        $db_config = getDBConfig();
         $login_data = [
             'hostname' => getHost(),
             'username' => $username,
             'realm' => 'pve',
-            'token_name' => 'hostcustomer_' . $username,
+            'token_name' => "{$db_config['proxmox_token_prefix']}_" . $username,
             'token_value' => $token_value
         ];
         Request::Login($login_data);
