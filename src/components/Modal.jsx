@@ -201,6 +201,7 @@ function Modal({ modal_type, data, id, onClose }) {
     async function editService(service_type, uuid, vmid) {
         let friendly_name;
         let domain = "";
+        let owner = machine_owner;
 
         if (vm_friendlyname.length == 0) {
             if (service_type == "virtual_machines") {
@@ -216,7 +217,10 @@ function Modal({ modal_type, data, id, onClose }) {
             domain = web_domain;
         }
 
-        const edit_request = await fetch("/backend/services/edit_service.php", { method: "POST", body: new URLSearchParams({ service_type: service_type, uuid: uuid, vmid: vmid, friendly_name: friendly_name, vcpu: vm_vcpu, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, domain: domain, owner: machine_owner }), credentials: "include" });
+        if (owner.length < 1) {
+            owner = data.data.vms[id].vm_db.owner;
+        }
+        const edit_request = await fetch("/backend/services/edit_service.php", { method: "POST", body: new URLSearchParams({ service_type: service_type, uuid: uuid, vmid: vmid, friendly_name: friendly_name, vcpu: vm_vcpu, ram_memory: vm_ram, network_face: vm_network, system_disk: vm_sys_storage, domain: domain, owner: owner }), credentials: "include" });
         const edit_response = await edit_request.json();
         setStatus(edit_response.message);
     }
