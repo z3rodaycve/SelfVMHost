@@ -1,19 +1,35 @@
 # SelfVMHost
-Easy to use self-hosted Proxmox dashboard for deploying services to end-users.
+Easy to use self-hosted Proxmox dashboard for deploying services to end-users, without you needing to have/share your server IP public address.<br>
 
-Built using React.js (nodejs.org) + Tailwind CSS, based on __Proxmox VE PHP API__ by https://github.com/Saleh7/ProxmoxVE_PHP_API
+This should not be used in production, I ininitally created this project as a fun project for my friend who hosted few game servers for his friends.
+
+<br><i>Built using React.js (nodejs.org) + Tailwind CSS, based on __Proxmox VE PHP API__ by https://github.com/Saleh7/ProxmoxVE_PHP_API</i>
+
 ## Features
-- **Easy VPS / Web-hosting** - Create virtual machine (VPS) hosting / web-hosting services, with automated OS installation
-- **Beginner-friendly service management** - Manage your services all from one place - access WebFTP, manage databases using phpMyAdmin and execute commands directly on your services without needing an active SSH connection
-- **Cloudflare Tunnel Integration** - Automatically configures Cloudflare Tunnels for services, allowing end-users to access their services without directly exposing your server's public IP address
-- **Resource Management** - Resize storage/vCPUs/RAM for existing services without leaving this app
-- **Email Notifications** - Automatically send out emails for password resets and newly provisioned services (SMTP and Mailgun support)
-- **Administration** - Administration panel for configuring services and managing end-user accounts
-- **User accounts** - Each user has their own account where they see their assigned services
-- **Logs** - Automatic logging system (with a scheduled cron-job to delete old logs - based on your configured log retention period)
-- **Tickets** - Allows end-users to submit support tickets/request assistance directly through the application (with option to send saved copy of ticket transcripts in email-form)
+- **Easy VPS / Web-hosting**
+> Create virtual machine (VPS) hosting / web-hosting services, with automated OS installation
 
-## [-] Known limitations
+
+- **Easy service management**
+> Manage your services all from one place - access WebFTP, manage databases using phpMyAdmin and execute commands directly on hosted services without needing an active SSH connection
+
+- **Cloudflare Tunnel Integration**
+> Automatically configures Cloudflare Tunnels for services, allowing useres to access their services without directly exposing your server's **public IP address**
+
+- **Resource Management**
+> Easily resize storage/vCPUs/RAM for existing services in seconds
+
+- **Email Notifications**
+> Automatically send out emails for password resets and newly provisioned services (SMTP and Mailgun support for now)
+
+- **Logs**
+> Automatic logging system (with a scheduled cron-job to delete old logs - based on your configured log retention period)
+
+- **Tickets**
+> Allows users to submit support tickets/request directly through the application
+
+
+## Known limitations
 - Web VNC implementation
 - Only one Proxmox node is currently supported (no multi-node hosting yet)
 - Automatic website-hosting service deployment is not yet available 
