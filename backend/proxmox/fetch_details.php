@@ -191,3 +191,11 @@ function parseUptimeStatistics($node, $timeframe) {
     $rdd_data = $nodes->Rrddata($node, $timeframe);
     return $rdd_data;
 }
+
+function parseNodeVersion($node) {
+    Request::Login(privilegeLogin());
+    $nodes = new Nodes();
+
+    $version_data = $nodes->Version($node);
+    return $version_data;
+}

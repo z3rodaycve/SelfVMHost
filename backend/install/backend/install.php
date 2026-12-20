@@ -278,17 +278,17 @@ function proxmox_configuration()
     // check proxmox credentials
     require_once dirname(__DIR__, 2) . '/proxmox/fetch_details.php';
 
-    $uptime_data = NULL;
+    $version_data = NULL;
     try {
-        $uptime_data = parseUptimeStatistics($proxmox_node, "hour");
+        $version_data = parseNodeVersion($proxmox_node);
     } catch (Throwable $e) {
-        $uptime_data = null;
+        $version_data = null;
 
         echo json_encode(["status" => "error", "message" => "Could not fetch Proxmox endpoint (did you enter your Proxmox credentials?)"]);
         die();
     }
 
-    if (!isset($uptime_data->data)) {
+    if (!isset($version_data->data)) {
         file_put_contents($config_file, $original_content, LOCK_EX);
         echo json_encode(["status" => "error", "message" => "Could not fetch Proxmox endpoint (check Proxmox Hostname/account credentials)"]);
         die();

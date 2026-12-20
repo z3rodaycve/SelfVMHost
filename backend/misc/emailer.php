@@ -49,8 +49,7 @@ function send_email($email_type, $recipient, $data)
 {
     global $db_config;
 
-    $use_mailtrap = $db_config["mailtrap_api"] != "" ? true : false;
-    $use_mailtrap = false;
+    $use_mailtrap = !empty($db_config["mailtrap_api"]);
     $payload = [];
 
 
