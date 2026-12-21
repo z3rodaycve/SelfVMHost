@@ -48,7 +48,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $ide_disk = isset($_POST["ide_disk"]) ? json_decode($_POST["ide_disk"], true) : null;
         $sata_disk = isset($_POST["sata_disk"]) ? json_decode($_POST["sata_disk"], true) : null;
         $friendly_name = isset($_POST["vm_friendlyname"]) ? $_POST["vm_friendlyname"] : null;
-        $allow_portforwarding = isset($_POST["allow_portforwarding"]) ? boolval($_POST["allow_portforwarding"]) : False;
+        $allow_portforwarding = isset($_POST["allow_portforwarding"]) && in_array(strtolower((string)$_POST["allow_portforwarding"]), ["true"], true) ? 1 : 0;
 
         // web hosting
         $domain_name = isset($_POST["domain_name"]) ? $_POST["domain_name"] : '';
@@ -140,7 +140,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         if ($service_type == "virtual_machines") {
             $vm_sql = "INSERT INTO `virtual_machines` (`uuid`, `friendly_name`, `proxmox_vmid`, `proxmox_node`, `allow_portforwarding`, `date_of_creation`, `os_name`, `network`, `owner`) VALUES (?,?,?,?,?,?,?,?,?)";
             $vm_stmt = $conn->prepare($vm_sql);
-            $vm_stmt->bind_param("sssssssss", $uuid, $friendly_name, $service_vmid, $preferred_node, $allow_portforwarding, $current_date, $iso, $network_face, $service_owner);
+            $vm_stmt->bind_param("ssissssss", $uuid, $friendly_name, $service_vmid, $preferred_node, $allow_portforwarding, $current_date, $iso, $network_face, $service_owner);
             $vm_stmt->execute();
 
             $overview_url .= "vm_overview/{$uuid}";
