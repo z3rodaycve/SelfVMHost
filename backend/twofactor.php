@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/vendor/autoload.php';
-require_once __DIR__ . '/misc/PSRClock.php';
+require_once __DIR__ . '/misc/psrclock.php';
 
 use OTPHP\TOTP;
 use SelfVMHost\PSRClock;
